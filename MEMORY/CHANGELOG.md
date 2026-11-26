@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-11-26 - P0-20: secrets backup and backup watchdog
+
+- Staging now keeps verified copies of its secrets, one collected encrypted off-host, and alerts on backups that stop ([record](./records/2026-11-26-P0-20-secrets-backup-watchdog.md)). Telegram delivery awaits configuration.
+
 ### 2026-11-26 - P0-14: staging recovered and `main` deployed
 
 - `~/auth-state` had been emptied again; it was rebuilt with new keys, migrations 046 and 047 applied, and console and public site restored ([record](./records/2026-11-26-P0-14-staging-state-recovery.md)).

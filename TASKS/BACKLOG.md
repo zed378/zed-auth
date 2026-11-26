@@ -707,6 +707,8 @@ So Part A's parenthetical takes two manager roles and offers them as examples of
 
 ### PG-29 — The backup cannot restore the one secret the recovery procedure depends on
 
+**Status 2026-11-26**: addressed on staging by `P0-20`'s secrets backup and watchdog ([record](../MEMORY/records/2026-11-26-P0-20-secrets-backup-watchdog.md)). A full restore drill against a rebuilt host is still owed.
+
 **Affects**: `docs/PLAN/15-DISASTER-RECOVERY.md`, `deploy/vm/backup.sh`, the nightly `zed-auth-backup.timer`, and any recovery of this service anywhere.
 
 `docs/PLAN/15` line 9 states it as a design decision:
@@ -1095,6 +1097,8 @@ Three options when it is taken up:
 ---
 
 ### BL-01 — Nothing watches for a backup that stops happening
+
+**Status 2026-11-26**: an hourly watchdog on staging alerts on the age of the last success ([record](../MEMORY/records/2026-11-26-P0-20-secrets-backup-watchdog.md)). Open until a Telegram message has been delivered; a VM that is down still reports nothing.
 
 **Affects**: `P0-20`, and `docs/PLAN/15-DISASTER-RECOVERY.md` § Restore Testing.
 
