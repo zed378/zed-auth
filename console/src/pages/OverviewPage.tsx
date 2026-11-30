@@ -106,7 +106,7 @@ export function OverviewPage() {
         <CollectionStateBoundary loading={organization.isPending} failed={organization.isError}
           count={organization.data ? 1 : 0} what="organization settings" loadingLabel="Loading organization settings"
           skeleton={<Skeleton className="mt-2 h-24 w-full" />}
-          errorKind={(organization.error as ApiFailure | null)?.kind === "network" ? "network" : "server"}
+          errorKind={errorKind(organization.error)}
           onRetry={() => void organization.refetch()}>
           <dl className="mt-2 grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
             <div>
@@ -166,7 +166,7 @@ function Kpi({
         permitted={!denied(query)} count={query.data === undefined ? 0 : 1}
         what={label.toLowerCase()} loadingLabel={`Loading ${label.toLowerCase()}`}
         skeleton={<Skeleton className="mt-1 h-8 w-16" />}
-        errorKind={(query.error as ApiFailure | null)?.kind === "network" ? "network" : "server"}
+        errorKind={errorKind(query.error)}
         onRetry={() => void query.refetch()}>
         <span className="mt-1 block text-heading-1 font-medium text-text-primary">
           {atLeast ? (
@@ -211,7 +211,7 @@ function ActivityTrend({
     permitted={!denied(query)} count={query.data === undefined ? 0 : 1}
     what="recent activity" loadingLabel="Loading recent activity"
     skeleton={<Skeleton className="mt-2 h-24 w-full" />}
-    errorKind={(query.error as ApiFailure | null)?.kind === "network" ? "network" : "server"}
+    errorKind={errorKind(query.error)}
     onRetry={() => void query.refetch()}>
     <ActivityData events={query.data ?? []} />
   </CollectionStateBoundary>;
@@ -300,6 +300,10 @@ function lastSevenDays(): string[] {
 export type { ApiFailure };
 
 type DashboardQuery = { isPending: boolean; isError: boolean; error: unknown; data?: unknown; refetch: () => unknown };
+
+function errorKind(error: unknown): "network" | "server" {
+  return error instanceof TypeError || (error as ApiFailure | null)?.kind === "network" ? "network" : "server";
+}
 
 function denied(query: DashboardQuery): boolean {
   return query.isError && (query.error as ApiFailure | null)?.kind === "permission";

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,9 +92,82 @@ describe("Users invitation form adoption", () => {
     });
   });
 
+  it("checks availability inline and ignores a delayed result after the address changes", async () => {
+    const resolveChecks: Array<(response: Response) => void> = [];
+    const searches: string[] = [];
+    mount(async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/projects")) return json({ projects: [] });
+      if (request.method === "GET" && url.searchParams.has("search")) {
+        searches.push(url.searchParams.get("search") ?? "");
+        return new Promise<Response>((resolve) => resolveChecks.push(resolve));
+      }
+      return json({ users: [] });
+    });
+    await screen.findByRole("table", { name: "Users in this organization" });
+    await userEvent.click(screen.getByRole("button", { name: "Invite user" }));
+    const email = screen.getByLabelText("Email address");
+    await userEvent.type(email, "first@example.test");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(await screen.findByText("Checking…")).toBeInTheDocument();
+    expect(email).not.toBeDisabled();
+    expect(screen.getByText("Step 1 of 2")).toBeInTheDocument();
+
+    await userEvent.click(email);
+    await userEvent.clear(email);
+    await userEvent.type(email, "second@example.test");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(searches).toEqual(["first@example.test", "second@example.test"]));
+
+    await act(async () => { resolveChecks[0](json({ users: [] })); });
+    expect(screen.getByText("Step 1 of 2")).toBeInTheDocument();
+    expect(email).toHaveValue("second@example.test");
+
+    await act(async () => { resolveChecks[1](json({ users: [] })); });
+    expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("This email is available.")).toBeInTheDocument();
+  });
+
+  it("finds exact case-insensitive duplicates across search pages and prevents advancing", async () => {
+    const searchTokens: Array<string | null> = [];
+    let posts = 0;
+    mount(async (request) => {
+      const url = new URL(request.url);
+      if (request.method === "POST") posts += 1;
+      if (url.pathname.endsWith("/projects")) return json({ projects: [] });
+      if (request.method === "GET" && url.searchParams.has("search")) {
+        searchTokens.push(url.searchParams.get("page_token"));
+        if (url.searchParams.has("page_token")) {
+          return json({ users: [{ id: "u2", email: "EXISTING@example.test" }] });
+        }
+        return json({
+          users: [{ id: "u3", email: "preexisting@example.test" }],
+          page_info: { next_page_token: "next" },
+        });
+      }
+      return json({ users: [] });
+    });
+    await screen.findByRole("table", { name: "Users in this organization" });
+    await userEvent.click(screen.getByRole("button", { name: "Invite user" }));
+    const email = screen.getByLabelText("Email address");
+    await userEvent.type(email, "existing@example.test");
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This email is already in use in this organization.");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveFocus();
+    expect(screen.getByText("Step 1 of 2")).toBeInTheDocument();
+    expect(searchTokens).toEqual([null, "next"]);
+    expect(posts).toBe(0);
+  });
+
   it("maps API field details back to the email and retains the draft after rejection", async () => {
     let posts = 0;
     mount(async (request: Request) => {
+      const url = new URL(request.url);
+      if (request.method === "GET" && url.searchParams.has("search")) throw new TypeError("offline");
       if (request.method === "POST") {
         posts += 1;
         return json({ error: {

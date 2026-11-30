@@ -8,7 +8,9 @@ let savedPadding = "";
 export function useDialog(open: boolean, onClose: () => void, dismissible = true) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
+  const canDismiss = useRef(dismissible);
   useEffect(() => { close.current = onClose; }, [onClose]);
+  useEffect(() => { canDismiss.current = dismissible; }, [dismissible]);
 
   useEffect(() => {
     const element = panel.current;
@@ -32,7 +34,7 @@ export function useDialog(open: boolean, onClose: () => void, dismissible = true
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isTop()) return;
-      if (event.key === "Escape" && dismissible) {
+      if (event.key === "Escape" && canDismiss.current) {
         event.preventDefault();
         event.stopPropagation();
         close.current();
@@ -67,6 +69,6 @@ export function useDialog(open: boolean, onClose: () => void, dismissible = true
       }
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-  }, [open, dismissible]);
+  }, [open]);
   return panel;
 }

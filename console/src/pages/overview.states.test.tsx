@@ -47,6 +47,37 @@ beforeEach(() => {
 });
 
 describe("Overview shared state adoption", () => {
+  it.each([
+    ["organization settings", "/v1/organizations/org-1", "Organization settings"],
+    ["projects", "/v1/organizations/org-1/projects", "Key figures"],
+    ["users", "/v1/organizations/org-1/users", "Key figures"],
+    ["recent activity", "/v1/organizations/org-1/events", "Recent activity"],
+  ])("offers connection guidance and request-local recovery for offline %s", async (_label, failedPath, region) => {
+    let offline = true;
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      requests.push(path);
+      if (offline && path === failedPath) throw new TypeError("Failed to fetch");
+      return json(success(path));
+    });
+    mount();
+    const section = screen.getByRole("region", { name: region });
+    const alerts = await within(section).findAllByRole("alert");
+    for (const alert of alerts) {
+      expect(alert).toHaveTextContent("Could not reach the service");
+      expect(alert).toHaveTextContent("Check your connection and try again.");
+      expect(alert).not.toHaveTextContent("Failed to fetch");
+    }
+    const before = requests.length;
+    offline = false;
+    await userEvent.click(within(alerts[0]!).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(within(section).queryByRole("alert")).not.toBeInTheDocument());
+    expect(requests.slice(before)).toEqual([failedPath]);
+    expect(screen.getByLabelText("Current location")).toHaveTextContent(/^\/$/);
+    expect(screen.getByText("Required")).toBeInTheDocument();
+  });
+
   it("retries a failed KPI without navigating to its drill-down destination", async () => {
     let fail = true;
     const requests: string[] = [];

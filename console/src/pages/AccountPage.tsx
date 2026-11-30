@@ -28,8 +28,8 @@ export function AccountPage() {
   const { claims } = useAuth();
 
   const me = useQuery({
-    queryKey: ["me", orgId],
-    enabled: orgId !== null,
+    queryKey: ["me", orgId, claims?.subject],
+    enabled: orgId !== null && claims !== null,
     queryFn: async () => {
       const { data, error, response } = await api.GET("/v1/me");
       if (error !== undefined) throw asFailure(error, response.status);
@@ -81,7 +81,7 @@ export function AccountPage() {
         <h2 id="password-heading" className="text-heading-2 font-medium text-text-primary">
           Password
         </h2>
-        {!accessDenied && me.data !== undefined ? <PasswordForm policy={me.data.password_policy} /> : null}
+        {!accessDenied && me.data !== undefined ? <PasswordForm key={`${orgId}:${claims?.subject}:${me.data.id}`} policy={me.data.password_policy} /> : null}
       </section>
 
       <section aria-labelledby="mfa-heading">

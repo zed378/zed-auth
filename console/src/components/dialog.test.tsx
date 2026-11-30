@@ -75,6 +75,36 @@ it("keeps a non-dismissible secret modal inside the focus boundary with no tab s
   expect(screen.queryByRole("button", { name: "Close dialog" })).not.toBeInTheDocument();
 });
 
+it("preserves the focused control when dismissal becomes unavailable and restores the original trigger", () => {
+  const close = vi.fn();
+  const view = render(<><button>Open settings</button><Modal open={false} title="Settings" onClose={close}><label>Name<input /></label></Modal></>);
+  const trigger = screen.getByRole("button", { name: "Open settings" });
+  trigger.focus();
+  view.rerender(<><button>Open settings</button><Modal open title="Settings" onClose={close}><label>Name<input /></label></Modal></>);
+  const input = screen.getByRole("textbox", { name: "Name" });
+  input.focus();
+  view.rerender(<><button>Open settings</button><Modal open title="Settings" onClose={close} dismissible={false}><label>Name<input /></label></Modal></>);
+  expect(input).toHaveFocus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(close).not.toHaveBeenCalled();
+  view.rerender(<><button>Open settings</button><Modal open title="Settings" onClose={close}><label>Name<input /></label></Modal></>);
+  expect(input).toHaveFocus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(close).toHaveBeenCalledOnce();
+  view.rerender(<><button>Open settings</button><Modal open={false} title="Settings" onClose={close}><label>Name<input /></label></Modal></>);
+  expect(trigger).toHaveFocus();
+});
+
+it("keeps the upper dialog in charge when a lower modal changes dismissal policy", () => {
+  const outer = vi.fn(), inner = vi.fn();
+  const view = render(<><Modal open title="Outer" onClose={outer}>Outer content</Modal><Modal open title="Inner" onClose={inner}>Inner content</Modal></>);
+  view.rerender(<><Modal open title="Outer" onClose={outer} dismissible={false}>Outer content</Modal><Modal open title="Inner" onClose={inner}>Inner content</Modal></>);
+  expect(screen.getByRole("dialog", { name: "Inner" })).toHaveFocus();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(inner).toHaveBeenCalledOnce();
+  expect(outer).not.toHaveBeenCalled();
+});
+
 it("rejects destructive confirmations in a side panel", () => {
   expect(() => render(<SidePanel open title="Revoke" purpose="destructive-confirmation" onClose={() => undefined}>Access removal</SidePanel>)).toThrow(/must use Modal/);
 });

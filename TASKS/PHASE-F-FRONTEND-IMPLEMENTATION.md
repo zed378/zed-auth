@@ -590,6 +590,8 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-16 — The Four-State System
 
+2026-11-30 continuation: Overview distinguishes offline reads from server failures with request-local recovery; Account profile cache is scoped by subject and waits for restored identity. Final validation passes 710 component tests, lint/TypeScript/build, 14 Chromium checks, documentation and whitespace. See `MEMORY/records/2026-11-30-PF-16-17-19-account-overview-dialog.md`. Live/manual acceptance remains open.
+
 2026-11-27 continuation: Applications recovers failed project-context reads independently of its application list and retains cached names and registration drafts. See `console/docs/implementation-chain-PF-16-projects-applications.md`; live/manual acceptance remains open.
 
 | | |
@@ -621,6 +623,8 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 ---
 
 ## PF-17 — Form System
+
+2026-11-30 continuation: Account password forms discard credentials and feedback on identity/context changes, including cached destinations and late save completion. Four lifecycle regressions and final integration checks pass (710 component tests, lint/TypeScript/build, 14 Chromium checks). See `console/docs/implementation-chain-PF-17-account-lifecycle.md`. Live/manual acceptance remains open.
 
 2026-11-27 continuation: Policies retains server field errors on unchanged blur, revalidates corrected fields on blur, and clears rejection snapshots on submission, success or discard. See `console/docs/implementation-chain-PF-17-orgsettings.md`; live/manual acceptance remains open.
 
@@ -684,6 +688,8 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 ---
 
 ## PF-19 — Accessibility Infrastructure
+
+2026-11-30 continuation: shared dialog registration stays stable when pending actions change dismissal policy, retaining focused controls, original trigger and nested overlay ownership. Two new regressions and final integration checks pass (710 component tests, lint/TypeScript/build, 14 Chromium checks). See `console/docs/implementation-chain-PF-19-dialog-lifecycle.md`. Manual assistive-technology acceptance remains open.
 
 2026-11-27 continuation: Authorization search selection focuses a stable access region during delayed success/failure; returning restores search focus. See `console/docs/implementation-chain-PF-19-authorizations.md`; manual assistive-technology acceptance remains open.
 
@@ -820,9 +826,11 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 ## PF-24 — User List
 
+2026-11-30 continuation: the invite form checks normalized email availability through paginated organization-scoped search, keeps the input editable, ignores stale results, and leaves create-time conflicts authoritative. Six focused form tests plus console lint and TypeScript pass. See `console/docs/implementation-chain-PF-24-async-email-check.md`; live API/E2E acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — list states and shared two-step invite form implemented; E2E, async email-in-use validation and acceptance pending · **Gate** P1-19 · **Size** L · **Surface** console |
+| **Status** | **WIP** — list states and shared two-step invite form implemented; advisory async email-in-use validation and stale-result tests pass; E2E and acceptance pending · **Gate** P1-19 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/18-DETAILED-PAGE-SPECIFICATIONS.md` § Users List, `docs/UI-UX/04-USER-FLOWS.md` Flow 1, `docs/UI-UX/08` |
 
 **Goal** — Where admins spend most of their time, plus the invite flow — `docs/UI-UX/04` Flow 1, implemented step by step.
@@ -847,9 +855,11 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 ## PF-25 — User Detail Shell and Profile Tab
 
+2026-11-30 continuation: Profile now has an explicit-save editor backed by the generated PATCH operation, shared validation/error mapping, cache refresh, and focus restoration. Component tests pass; a live API/profile/tab-history E2E was added but still needs execution. See `console/docs/implementation-chain-PF-25-profile-edit.md`.
+
 | | |
 |---|---|
-| **Status** | **WIP** — tab/profile baseline and shared detail states implemented; end-to-end and acceptance pending · **Gate** P1-19 · **Size** M · **Surface** console |
+| **Status** | **WIP** — tab/profile baseline and explicit-save profile editing implemented; component tests pass, browser E2E and acceptance pending · **Gate** P1-19 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (User detail — Profile tab), `docs/UI-UX/15-FORM-UX.md` |
 
 **Steps**
@@ -868,9 +878,11 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 ## PF-26 — Audit Log
 
+2026-11-30 continuation: date-only “To” filters now use the following UTC midnight as the exclusive API bound, including an event at 23:59:59.999Z. Six audit-log state tests and console TypeScript pass. See `console/docs/implementation-chain-PF-26-date-range.md`; live acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-20 · **Size** M · **Surface** console |
+| **Status** | **WIP** — readable audit baseline, filters, pagination and redacted detail implemented; date upper-bound regression fixed and component tests pass; acceptance pending · **Gate** P1-20 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Audit Log), `docs/UI-UX/14`, `docs/PLAN/13-OBSERVABILITY.md` |
 
 **Steps**

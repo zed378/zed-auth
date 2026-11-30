@@ -67,7 +67,7 @@ describe("Audit log shared collection states", () => {
     // Date inputs use their native change path; typing is not supported consistently in jsdom.
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-09-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-09-10" } });
-    await waitFor(() => expect(requests.at(-1)?.searchParams.get("to")).toBe("2026-09-10T23:59:59Z"));
+    await waitFor(() => expect(requests.at(-1)?.searchParams.get("to")).toBe("2026-09-11T00:00:00Z"));
     await userEvent.click(await screen.findByRole("button", { name: "Clear the search" }));
     expect(await screen.findByText("No events yet")).toBeInTheDocument();
     expect(screen.getByLabelText("Event type")).toHaveValue("");
@@ -77,6 +77,21 @@ describe("Audit log shared collection states", () => {
     expect(final?.has("event_type")).toBe(false);
     expect(final?.has("from")).toBe(false);
     expect(final?.has("to")).toBe(false);
+  });
+
+  it("includes an event at the last millisecond of the selected end date", async () => {
+    let end: string | null = null;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      end = new URL(request.url).searchParams.get("to");
+      return json({ events: end === "2026-09-11T00:00:00Z"
+        ? [{ ...event, id: "last-millisecond", occurred_at: "2026-09-10T23:59:59.999Z" }]
+        : [] });
+    });
+    mount();
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-09-10" } });
+
+    expect(await screen.findByText("user.login.success")).toBeInTheDocument();
+    expect(end).toBe("2026-09-11T00:00:00Z");
   });
 
   it("retains the table and expanded payload after refresh failure and retries only that request", async () => {

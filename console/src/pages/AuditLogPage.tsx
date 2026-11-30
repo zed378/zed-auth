@@ -49,9 +49,9 @@ export function AuditLogPage() {
             page_size: 25,
             ...(type === "" ? {} : { event_type: [type] }),
             ...(from === "" ? {} : { from: `${from}T00:00:00Z` }),
-            // Exclusive upper bound on the server, so "to 2026-09-10" means
-            // the whole of that day rather than nothing on it.
-            ...(to === "" ? {} : { to: `${to}T23:59:59Z` }),
+            // The server's upper bound is exclusive. Use the next UTC midnight
+            // so the selected day includes events through its last millisecond.
+            ...(to === "" ? {} : { to: exclusiveDateEnd(to) }),
             ...(cursor === undefined ? {} : { page_token: cursor }),
           },
         },
@@ -288,4 +288,10 @@ function kindOf(error: unknown): "network" | "server" | "permission" | "validati
   if (error instanceof TypeError) return "network";
   const failure = error as { kind?: "network" | "server" | "permission" | "validation" } | null;
   return failure?.kind ?? "server";
+}
+
+function exclusiveDateEnd(date: string): string {
+  const end = new Date(`${date}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return end.toISOString().replace(".000Z", "Z");
 }

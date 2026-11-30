@@ -21,7 +21,7 @@ const me = {
   password_policy: { min_length: 14, require_uppercase: true, max_age_days: 90, breach_checked: true },
   password_changed_at: null,
 };
-const key = ["me", "org-1"];
+const key = ["me", "org-1", "admin-1"];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json" },
 });

@@ -10,6 +10,14 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-11-30 - PF-24/25/26: invitation, profile and audit continuation
+
+- Added advisory asynchronous invitation email availability, explicit-save user profile editing, and the audit-log exclusive end-date fix. Focused component tests, lint, TypeScript, production build and documentation checks pass; live E2E/manual acceptance remains open ([record](./records/2026-11-30-PF-24-25-26-console-continuation.md)).
+
+### 2026-11-30 - PF-16/17/19: Account, Overview and dialog lifecycle
+
+- Three parallel sessions, each capped at 20 turns, isolate Account cache/password drafts by identity, classify Overview network failures with request-local recovery, and preserve pending/nested dialog focus ([record](./records/2026-11-30-PF-16-17-19-account-overview-dialog.md)). Ten new regressions fail before repair and pass after. Final validation passes 710 component tests, lint/TypeScript/production build, 14 Chromium checks and documentation checks. Parent tasks remain WIP pending live/manual acceptance.
+
 ### 2026-11-27 - PF-16/17/19: project context, policy errors and keyboard focus
 
 - Three parallel sessions, capped at 20 turns each, add isolated Applications project-context recovery, retain unchanged policy field rejections, and restore authorization search/access focus ([record](./records/2026-11-27-PF-16-17-19-context-focus-recovery.md)). Final component suite passes 699/699, production build/lint, Chromium workbench 14/14, documentation and diff checks pass. Parent tasks remain WIP pending wider and live/manual acceptance.
