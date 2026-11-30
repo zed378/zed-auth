@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -96,6 +96,8 @@ describe("personal account settings", () => {
     const current = screen.getByLabelText("Current password");
     expect(await screen.findByText("is not correct")).toBeInTheDocument();
     expect(current).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(current).toHaveFocus());
+    expect(current).toHaveValue("wrong");
     expect(screen.getByLabelText("New password")).toHaveAttribute("aria-invalid", "false");
   });
 
@@ -111,9 +113,65 @@ describe("personal account settings", () => {
     await userEvent.type(screen.getByLabelText("New password"), "one thing");
     await userEvent.type(screen.getByLabelText("Confirm new password"), "another");
 
+    expect(screen.queryByText("The two new passwords do not match.")).not.toBeInTheDocument();
+    await userEvent.tab();
     expect(screen.getByText("The two new passwords do not match.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Change password" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+    await waitFor(() => expect(screen.getByLabelText("Confirm new password")).toHaveFocus());
     expect(posted).toBe(0);
+  });
+
+  it("validates untouched fields on submit and announces the first invalid field", async () => {
+    const post = vi.fn(() => ({ status: 204, body: null }));
+    api(post);
+    renderScreen(<AccountPage />);
+    const current = await screen.findByLabelText("Current password");
+    await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+    await waitFor(() => expect(current).toHaveFocus());
+    expect(screen.getByRole("status")).toHaveTextContent("Check 3 fields: Current password, New password, Confirm new password.");
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("reads autofilled passwords on submit without requiring change events", async () => {
+    const post = vi.fn(() => ({ status: 204, body: null }));
+    api(post);
+    renderScreen(<AccountPage />);
+    const current = await screen.findByLabelText("Current password") as HTMLInputElement;
+    current.value = "autofilled current";
+    (screen.getByLabelText("New password") as HTMLInputElement).value = "Autofilled New Password";
+    (screen.getByLabelText("Confirm new password") as HTMLInputElement).value = "Autofilled New Password";
+    fireEvent.submit(current.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(await screen.findByText(/Your password is changed/)).toBeInTheDocument();
+    expect(current).toHaveValue("");
+    expect(screen.getByLabelText("New password")).toHaveValue("");
+    expect(screen.getByLabelText("Confirm new password")).toHaveValue("");
+  });
+
+  it("retains passwords only in memory after a network failure and allows retry", async () => {
+    let requests = 0;
+    api(() => {
+      requests++;
+      if (requests === 1) throw new TypeError("offline");
+      return { status: 204, body: null };
+    });
+    const { unmount } = renderScreen(<AccountPage />);
+    const current = await screen.findByLabelText("Current password");
+    await userEvent.type(current, "current secret");
+    await userEvent.type(screen.getByLabelText("New password"), "New Secret Password");
+    await userEvent.type(screen.getByLabelText("Confirm new password"), "New Secret Password");
+    await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+    expect(await screen.findByText(/Changes could not be saved/)).toHaveTextContent("Try again.");
+    expect(current).toHaveValue("current secret");
+    expect(screen.getByLabelText("New password")).toHaveValue("New Secret Password");
+    expect(screen.getByLabelText("Confirm new password")).toHaveValue("New Secret Password");
+    expect(JSON.stringify(sessionStorage)).not.toContain("Secret Password");
+    expect(JSON.stringify(localStorage)).not.toContain("Secret Password");
+    await userEvent.click(screen.getByRole("button", { name: "Change password" }));
+    expect(await screen.findByText(/Your password is changed/)).toBeInTheDocument();
+    unmount();
+    renderScreen(<AccountPage />);
+    expect(await screen.findByLabelText("Current password")).toHaveValue("");
   });
 
   it("says the change happened and that other sessions were signed out", async () => {

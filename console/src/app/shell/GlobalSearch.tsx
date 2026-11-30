@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../lib/auth/AuthProvider";
 import { api } from "../../lib/api/client";
-import { asFailure, collectPages, PAGE_SIZE, useAdministeredOrganizations, useOrgId } from "../../lib/api/queries";
+import { ApiFailure, asFailure, collectPages, PAGE_SIZE, useAdministeredOrganizations, useOrgId } from "../../lib/api/queries";
 import { Modal } from "../../components/Modal";
+import { ErrorState } from "../../components/states";
 import { buildSearchResults, isResourceIdQuery, type GlobalSearchResult } from "./searchResults";
 
 /** Keyboard-reachable, permission-scoped console directory lookup (PF-14). */
@@ -127,7 +128,15 @@ export function GlobalSearch() {
   const loading = (rawQuery.trim().length >= 2 && rawQuery.trim() !== query)
     || projects.isFetching || projectById.isFetching || users.isFetching || (organizations.isFetching && canSearch);
   const failure = projects.error ?? projectById.error ?? users.error ?? (organizations.error && canSearch ? organizations.error : null);
-  const showLoading = loading && slowQuery === query;
+  const errorKind = failure instanceof ApiFailure ? failure.kind
+    : failure instanceof TypeError ? "network" : "server";
+  const showLoading = !failure && loading && slowQuery === query;
+
+  function retryFailedSearch() {
+    for (const directory of [projects, projectById, users, organizations]) {
+      if (directory.isError && !directory.isFetching) void directory.refetch();
+    }
+  }
 
   useEffect(() => {
     if (!loading || query.length < 2) return;
@@ -157,6 +166,7 @@ export function GlobalSearch() {
   }
 
   function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown" && selectable.length > 0) {
       event.preventDefault();
       setActive((index) => (index + 1) % selectable.length);
@@ -179,14 +189,18 @@ export function GlobalSearch() {
     <Modal open={open} title="Search the console" onClose={close}>
       <label htmlFor="global-search-input" className="sr-only">Search organizations, projects, and users</label>
       <input ref={input} id="global-search-input" type="search" value={rawQuery} onChange={(event) => { setActive(0); setRawQuery(event.target.value); }}
-        onKeyDown={onInputKeyDown} role="combobox" aria-expanded={query.length >= 2}
+        onKeyDown={onInputKeyDown} role="combobox" aria-expanded={open}
         aria-controls="global-search-results" aria-activedescendant={selectable[selectedIndex] ? `global-search-option-${selectedIndex}` : undefined}
         aria-autocomplete="list" placeholder="Name, email, or ID" autoComplete="off"
         className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-body text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" />
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {current && results.length > 0 ? `${results.length} matching ${results.length === 1 ? "resource" : "resources"}.` : ""}
+      </p>
+      {failure ? <div className="mt-3"><ErrorState kind={errorKind} onRetry={retryFailedSearch}
+        detail="Search could not finish. Your search text has been kept." /></div> : null}
       <div id="global-search-results" role="listbox" aria-label="Search results" className="mt-3 max-h-96 overflow-y-auto">
         {rawQuery.trim().length < 2 ? <p className="py-4 text-small text-text-secondary">Type at least two characters to search.</p> : null}
         {showLoading ? <p role="status" aria-live="polite" className="py-4 text-small text-text-secondary">Searching…</p> : null}
-        {!loading && failure ? <p role="alert" className="py-4 text-small text-danger">Search failed. Try again in a moment.</p> : null}
         {current && results.length === 0 ? <p role="status" className="py-4 text-small text-text-secondary">No matching resources.</p> : null}
         {selectable.length > 0 ? <GroupedResults results={selectable} active={selectedIndex} onChoose={choose} onActiveChange={setActive} /> : null}
       </div>

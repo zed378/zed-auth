@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
@@ -46,6 +46,7 @@ function ScopedAuthorizationsPage({ orgId, projectId }: { orgId: string | null; 
 
   const [typed, setTyped] = useState("");
   const [selected, setSelected] = useState<User | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   // The input is controlled by the raw value so it never lags behind the
   // keyboard; only the request waits (`P2-12` step 2).
@@ -90,6 +91,7 @@ function ScopedAuthorizationsPage({ orgId, projectId }: { orgId: string | null; 
           Find a user
         </label>
         <input
+          ref={searchInput}
           id="user-search"
           type="search"
           value={typed}
@@ -125,7 +127,10 @@ function ScopedAuthorizationsPage({ orgId, projectId }: { orgId: string | null; 
             onRetryRoles={() => void roles.refetch()}
             grants={grants}
             mayManage={mayManage}
-            onClear={() => setSelected(null)}
+            onClear={() => {
+              setSelected(null);
+              searchInput.current?.focus();
+            }}
           />
         ) : (
           <SearchResults
@@ -251,15 +256,19 @@ function UserAccessPanel({
 }) {
   const [editing, setEditing] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => { panel.current?.focus(); }, []);
 
   const grant = ((grants.data ?? []) as Grant[]).find(
     (candidate) => candidate.project_id === projectId,
   );
 
-  return <CollectionStateBoundary loading={grants.isPending} failed={grants.isError} count={grants.data === undefined ? 0 : 1}
+  return <section ref={panel} tabIndex={-1} aria-label={`Access for ${user.email}`}
+    className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <CollectionStateBoundary loading={grants.isPending} failed={grants.isError} count={grants.data === undefined ? 0 : 1}
     loadingLabel="Loading user access" what="grants" skeleton={<Skeleton className="h-6 w-48" />}
     errorKind={kindOf(grants.error) === "network" ? "network" : "server"} onRetry={() => void grants.refetch()}>
-    <section aria-label={`Access for ${user.email}`}>
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-heading-2 font-medium text-text-primary">{user.email}</h2>
@@ -331,8 +340,8 @@ function UserAccessPanel({
         user={user}
         onClose={() => setRevoking(false)}
       />
-    </section>
-  </CollectionStateBoundary>;
+    </div>
+  </CollectionStateBoundary></section>;
 }
 
 /**

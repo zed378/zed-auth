@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
-import { ErrorState, Skeleton } from "../components/states";
+import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
+import { ErrorState, LoadingRegion, Skeleton } from "../components/states";
 import { api } from "../lib/api/client";
-import { ApiFailure } from "../lib/api/queries";
-import { useOrgId } from "../lib/api/queries";
+import { ApiFailure, asFailure, useOrgId } from "../lib/api/queries";
 import { useAuth } from "../lib/auth/AuthProvider";
 import { MyFactors } from "./MfaTab";
 import { SessionsTab } from "./SessionsTab";
@@ -31,14 +31,14 @@ export function AccountPage() {
     queryKey: ["me", orgId],
     enabled: orgId !== null,
     queryFn: async () => {
-      const { data, error } = await api.GET("/v1/me");
-      if (error !== undefined) {
-        const envelope = error as { error?: { code?: string; message?: string } };
-        throw new ApiFailure(envelope.error?.code ?? "SERVER_ERROR", envelope.error?.message ?? "The request failed.");
-      }
+      const { data, error, response } = await api.GET("/v1/me");
+      if (error !== undefined) throw asFailure(error, response.status);
       return data;
     },
   });
+  const errorKind = me.error instanceof ApiFailure ? me.error.kind
+    : me.error instanceof TypeError ? "network" : "server";
+  const accessDenied = me.isError && errorKind === "permission";
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8">
@@ -48,16 +48,32 @@ export function AccountPage() {
         <h2 id="profile-heading" className="text-heading-2 font-medium text-text-primary">
           Profile
         </h2>
-        {me.isPending ? (
-          <Skeleton className="mt-3 h-20 w-full" />
-        ) : me.isError ? (
-          <ErrorState kind={me.error instanceof ApiFailure ? me.error.kind : "server"} onRetry={() => void me.refetch()} />
-        ) : (
-          <dl className="mt-3 grid grid-cols-1 gap-3">
-            <Row label="Email" value={me.data.email} />
-            <Row label="Name" value={me.data.display_name ?? "—"} />
-            <Row label="Organization" value={me.data.organization.name} />
-          </dl>
+        {accessDenied ? <ErrorState kind="permission" /> : (
+          <>
+            {me.isPending ? (
+              <LoadingRegion label="Loading your profile">
+                <div className="mt-3 grid grid-cols-1 gap-3">
+                  {["Email", "Name", "Organization"].map((label) => (
+                    <div key={label}>
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="mt-1 h-5 w-full" />
+                    </div>
+                  ))}
+                </div>
+              </LoadingRegion>
+            ) : null}
+            {me.isError ? (
+              <ErrorState kind={errorKind} onRetry={() => void me.refetch()}
+                detail={me.data !== undefined ? "Showing last-known profile details. Try again to refresh your profile." : undefined} />
+            ) : null}
+            {me.data !== undefined ? (
+              <dl className="mt-3 grid grid-cols-1 gap-3">
+                <Row label="Email" value={me.data.email} />
+                <Row label="Name" value={me.data.display_name ?? "—"} />
+                <Row label="Organization" value={me.data.organization.name} />
+              </dl>
+            ) : null}
+          </>
         )}
       </section>
 
@@ -65,7 +81,7 @@ export function AccountPage() {
         <h2 id="password-heading" className="text-heading-2 font-medium text-text-primary">
           Password
         </h2>
-        {me.data !== undefined ? <PasswordForm policy={me.data.password_policy} /> : null}
+        {!accessDenied && me.data !== undefined ? <PasswordForm policy={me.data.password_policy} /> : null}
       </section>
 
       <section aria-labelledby="mfa-heading">
@@ -119,46 +135,37 @@ type Policy = {
  * (`P1-02`, card step 2), not only after a refusal.
  */
 function PasswordForm({ policy }: { policy: Policy }) {
-  const [current, setCurrent] = useState("");
-  const [chosen, setChosen] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [done, setDone] = useState(false);
-
-  const change = useMutation({
-    mutationFn: async () => {
+  // Passwords stay in this mounted form only; never persist them as drafts.
+  const form = useExplicitForm({
+    initialValues: { current_password: "", new_password: "", confirm_password: "" },
+    fields: {
+      current_password: { label: "Current password", validate: (value) => value ? undefined : "Enter your current password." },
+      new_password: { label: "New password", validate: (value) => value ? undefined : "Enter a new password." },
+      confirm_password: { label: "Confirm new password", validate: (value, values) => !value
+        ? "Confirm your new password."
+        : value !== values.new_password ? "The two new passwords do not match." : undefined },
+    },
+    onSave: async (values) => {
+      setDone(false);
       const { error, response } = await api.POST("/v1/me/password", {
-        body: { current_password: current, new_password: chosen },
+        body: { current_password: values.current_password, new_password: values.new_password },
       });
       if (error !== undefined) {
         const envelope = error as {
           error?: { code?: string; message?: string; details?: { field: string; issue: string }[] };
         };
-        const failure = new ApiFailure(
-          envelope.error?.code ?? (response.status === 429 ? "RATE_LIMITED" : "SERVER_ERROR"),
-          envelope.error?.message ?? "The password could not be changed.",
-        );
-        const byField: Record<string, string[]> = {};
-        for (const detail of envelope.error?.details ?? []) {
-          (byField[detail.field] ??= []).push(detail.issue);
-        }
-        setFieldErrors(byField);
-        throw failure;
+        throw { error: {
+          ...envelope.error,
+          code: envelope.error?.code ?? (response.status === 429 ? "RATE_LIMITED" : "SERVER_ERROR"),
+          message: `${envelope.error?.message ?? "The password could not be changed."} Review your entries and try again.`,
+        } };
       }
-    },
-    onMutate: () => {
-      setDone(false);
-      setFieldErrors({});
-    },
-    onSuccess: () => {
       setDone(true);
-      setCurrent("");
-      setChosen("");
-      setConfirm("");
+      form.reset();
     },
   });
 
-  const mismatch = confirm !== "" && confirm !== chosen;
   const requirements = [
     `At least ${policy.min_length} characters`,
     ...(policy.require_uppercase ? ["At least one uppercase letter"] : []),
@@ -166,19 +173,14 @@ function PasswordForm({ policy }: { policy: Policy }) {
     "Different from your current password",
   ];
 
-  const failure = change.error instanceof ApiFailure ? change.error : null;
-  const formLevel =
-    failure !== null && Object.keys(fieldErrors).length === 0 ? failure.message : null;
-
   return (
-    <form
+    <FormSystem
+      pattern="explicit"
+      {...form.formProps}
+      onSubmit={(event) => { setDone(false); void form.formProps.onSubmit(event); }}
       className="mt-3 flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!mismatch) change.mutate();
-      }}
-      noValidate
     >
+      <FormSummary message={done ? "Your password is changed. You were signed out everywhere else." : form.summary} />
       <div id="password-requirements">
         <p className="text-body text-text-primary">Your new password needs:</p>
         <ul className="mt-1 list-disc pl-5 text-body text-text-secondary">
@@ -197,50 +199,33 @@ function PasswordForm({ policy }: { policy: Policy }) {
         id="current-password"
         label="Current password"
         autoComplete="current-password"
-        value={current}
-        onChange={setCurrent}
-        errors={fieldErrors.current_password}
+        {...form.field("current_password")}
       />
       <Field
         id="new-password"
         label="New password"
         autoComplete="new-password"
-        value={chosen}
-        onChange={setChosen}
-        errors={fieldErrors.new_password}
+        {...form.field("new_password")}
         describedBy="password-requirements"
       />
       <Field
         id="confirm-password"
         label="Confirm new password"
         autoComplete="new-password"
-        value={confirm}
-        onChange={setConfirm}
-        errors={mismatch ? ["The two new passwords do not match."] : undefined}
+        {...form.field("confirm_password")}
       />
-
-      {formLevel !== null ? (
-        <p role="alert" className="text-body text-text-primary">
-          {formLevel}
-        </p>
-      ) : null}
-      {done ? (
-        <p role="status" className="text-body text-text-primary">
-          Your password is changed. You were signed out everywhere else.
-        </p>
-      ) : null}
 
       <div>
         <Button
           type="submit"
           variant="primary"
-          loading={change.isPending}
-          disabled={current === "" || chosen === "" || confirm === "" || mismatch}
+          loading={form.saving}
+          disabled={form.saving}
         >
           Change password
         </Button>
       </div>
-    </form>
+    </FormSystem>
   );
 }
 
@@ -250,19 +235,25 @@ function Field({
   autoComplete,
   value,
   onChange,
-  errors,
+  onBlur,
+  name,
+  disabled,
+  error,
   describedBy,
 }: {
   id: string;
   label: string;
   autoComplete: string;
   value: string;
-  onChange: (value: string) => void;
-  errors?: string[];
+  onChange: React.ChangeEventHandler<HTMLInputElement>;
+  onBlur: () => void;
+  name: string;
+  disabled: boolean;
+  error?: string;
   describedBy?: string;
 }) {
   const errorId = `${id}-errors`;
-  const invalid = errors !== undefined && errors.length > 0;
+  const invalid = Boolean(error);
   const described = [describedBy, invalid ? errorId : undefined].filter(Boolean).join(" ") || undefined;
 
   return (
@@ -275,17 +266,16 @@ function Field({
         type="password"
         autoComplete={autoComplete}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        name={name}
+        disabled={disabled}
+        onChange={onChange}
+        onBlur={onBlur}
         aria-invalid={invalid}
         aria-describedby={described}
         className="w-full rounded border border-border bg-bg-surface px-3 py-3 text-body text-text-primary"
       />
       {invalid ? (
-        <ul id={errorId} className="text-small text-text-primary">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
+        <p id={errorId} role="alert" className="text-small text-text-primary">{error}</p>
       ) : null}
     </div>
   );

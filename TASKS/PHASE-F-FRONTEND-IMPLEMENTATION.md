@@ -590,12 +590,16 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-16 — The Four-State System
 
+2026-11-27 continuation: Applications recovers failed project-context reads independently of its application list and retains cached names and registration drafts. See `console/docs/implementation-chain-PF-16-projects-applications.md`; live/manual acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — shared boundary adopted by Granted Projects, Projects, Audit Log, Users, Roles, Project Grants, Applications, Authorizations, Sessions/MFA, Policies and User Detail; remaining screens and acceptance pending · **Depends on** PF-04 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — shared states adopted by Granted Projects (including its assignment/member panel), Projects, Audit Log, Users, Roles, Project Grants, Applications, Authorizations, Sessions/MFA, Policies, User Detail, Overview, Account profile and Global Search; OrgSwitcher now retries its failed list request and restores trigger focus after switching scope; acceptance pending · **Depends on** PF-04 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/14-EMPTY-LOADING-ERROR-STATES.md`, `docs/UI-UX/09-INTERACTION-DESIGN.md` |
 
 **Goal** — Loading, empty, error, and permission-denied handled by shared machinery, so `docs/UI-UX/19`'s chain has something concrete to point at on every screen.
+
+2026-11-27 follow-up: Sessions distinguishes network read failure, keeps cached rows during request-local retry, announces failed bulk revocation as an alert with recovery guidance, and explains its unavailable action. See `console/docs/implementation-chain-PF-16-sessions.md`; live/manual acceptance remains open.
 
 **Steps**
 1. Implement **state priority** exactly as `docs/UI-UX/14` specifies: loading beats empty; error beats both once a request has definitively failed. A screen must never show "No results" while a request is in flight.
@@ -618,10 +622,18 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-17 — Form System
 
+2026-11-27 continuation: Policies retains server field errors on unchanged blur, revalidates corrected fields on blur, and clears rejection snapshots on submission, success or discard. See `console/docs/implementation-chain-PF-17-orgsettings.md`; live/manual acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — validation, API field mapping and retained drafts adopted by project, role, user invitation, application/SAML, Project Grant and organization-policy forms; remaining adoption and live/manual acceptance pending · **Depends on** PF-05 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — validation and API field mapping adopted by project, role, user invitation, application/SAML, Project Grant, organization-policy, Account password, delegated-role assignment and MFA enrollment confirmation forms; stale server field errors no longer return after reset during a pending save; passwords and authenticator codes stay only in mounted form memory; remaining adoption and live/manual acceptance pending · **Depends on** PF-05 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/15-FORM-UX.md`, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/PLAN/05-API-CONTRACT.md` § Standard Error Format, `docs/UI-UX/13-ACCESSIBILITY.md` |
+
+2026-11-26 follow-up: unchanged field blur retains server validation errors; edited/autofilled fields validate on blur and explicit submission still retries. See `console/docs/implementation-chain-PF-17-recovery.md`. Wider and live/manual acceptance remain open.
+
+2026-11-27 follow-up: a delayed server rejection after a successful reset no longer repopulates the new draft with stale field errors. A lifecycle regression exercises the pending-save/reset race; see `console/docs/implementation-chain-PF-17-lifecycle.md`.
+
+2026-11-27 follow-up: Project Grant creation retries failed role loading inside the existing modal while retaining the partner draft. The regression verifies request isolation, loading feedback and continuation to review without creating a grant; see `console/docs/implementation-chain-PF-17-projectgrants-lifecycle.md`.
 
 **Goal** — Forms behave identically everywhere, and a server-side validation error lands on the field that caused it.
 
@@ -648,8 +660,10 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** PF-13 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — grid and boundary fixtures have browser coverage; skip link follows the admin responsive guard and personal account remains exempt; full page occupancy and shell/device acceptance pending · **Depends on** PF-13 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md`, `docs/UI-UX/16-MOBILE-UX.md` |
+
+2026-11-27 follow-up: the admin skip link now shares its target's responsive guard; account navigation remains exempt. Component regressions and the existing four-width workbench fixture pass. The actual CSS boundary remains 768px; full shell and device acceptance remain open. See `console/docs/implementation-chain-PF-18-boundary.md`.
 
 **Steps**
 1. Implement the concrete grid: 12-column at ≥1440px (full gutter) and 1024–1439px (reduced gutter), 8-column at 768–1023px, 4-column below 768px for in-scope screens only.
@@ -671,10 +685,16 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-19 — Accessibility Infrastructure
 
+2026-11-27 continuation: Authorization search selection focuses a stable access region during delayed success/failure; returning restores search focus. See `console/docs/implementation-chain-PF-19-authorizations.md`; manual assistive-technology acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — CI axe/lint/contrast and shared focus/live regions exist; 24px checkbox/radio targets have component, compiled-CSS and Chromium tablet regressions; assistive-technology acceptance remains · **Depends on** PF-02 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — CI axe/lint/contrast and shared focus/live regions exist; User Detail tabs keep URL/history selection in sync and preserve valid ARIA panel references; 24px checkbox/radio targets have component, compiled-CSS and Chromium tablet regressions; manual assistive-technology acceptance remains · **Depends on** PF-02 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/13-ACCESSIBILITY.md`, `docs/UI-UX/17-UX-ACCEPTANCE-CRITERIA.md`, `docs/PLAN/02-REQUIREMENTS.md` (WCAG 2.1 AA) |
+
+2026-11-26 follow-up: Global Search announces current result counts and preserves input-method composition keys. See `console/docs/implementation-chain-PF-19-global-search.md`. Manual assistive-technology acceptance remains open.
+
+2026-11-27 follow-up: User Detail tab selection is URL-backed, retains unrelated query parameters and follows browser history; inactive tab panels keep stable `aria-controls` targets. See `console/docs/implementation-chain-PF-19-detail-tabs.md`. Manual assistive-technology acceptance remains open.
 
 **Goal** — Make accessibility a property of the foundation rather than a Phase 5 remediation project. `docs/UI-UX/13` is explicit that retrofitting is far more expensive, and `docs/PLAN/18` R-10 lists exactly this as a medium risk.
 

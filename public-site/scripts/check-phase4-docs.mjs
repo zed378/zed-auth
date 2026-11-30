@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+/**
+ * Keeps the Phase 4 documentation surface aligned with the P4-14 checklist.
+ * Docusaurus catches broken links, but it does not catch a required guide
+ * being removed from the sidebar or a planned feature losing its status label.
+ */
+
+import { readFileSync, existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const SITE = resolve(here, "..");
+const sidebar = readFileSync(resolve(SITE, "sidebars.ts"), "utf8");
+
+const required = [
+  ["docs/concepts/delegation.md", "delegation"],
+  ["docs/guides/create-project-grant.md", "create-project-grant"],
+  ["docs/guides/assign-delegated-roles.md", "assign-delegated-roles"],
+  ["docs/guides/setup-saml.md", "setup-saml"],
+  ["docs/guides/enable-social-login.md", "enable-social-login"],
+  ["docs/guides/consume-webhooks.md", "consume-webhooks"],
+];
+
+const problems = [];
+const pages = new Map();
+
+for (const [relative, id] of required) {
+  const path = resolve(SITE, relative);
+  if (!existsSync(path)) {
+    problems.push(`${relative} is required by P4-14 but does not exist`);
+    continue;
+  }
+
+  const source = readFileSync(path, "utf8");
+  pages.set(id, source);
+  if (!new RegExp(`^id:\\s*${id}\\s*$`, "m").test(source)) {
+    problems.push(`${relative} is missing frontmatter id: ${id}`);
+  }
+  if (!/^title:\s*\S/m.test(source)) {
+    problems.push(`${relative} is missing a frontmatter title`);
+  }
+  if (!new RegExp(`(?:concepts|guides)/${id}`).test(sidebar)) {
+    problems.push(`${id} is not linked from public-site/sidebars.ts`);
+  }
+}
+
+// These features are not accepted yet; keep their pages visibly gated.
+if (pages.has("enable-social-login") && !/in development|not available/i.test(pages.get("enable-social-login"))) {
+  problems.push("enable-social-login must remain marked as in development");
+}
+if (pages.has("consume-webhooks") && !/not available|planned/i.test(pages.get("consume-webhooks"))) {
+  problems.push("consume-webhooks must remain marked as unavailable or planned");
+}
+
+if (problems.length) {
+  console.error("Phase 4 documentation audit failed:\n");
+  for (const problem of problems) console.error(`  ${problem}`);
+  process.exit(1);
+}
+
+console.log(`${required.length} Phase 4 documentation pages present, front-mattered, and linked.`);

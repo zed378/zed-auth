@@ -1,14 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
 import { RoleList, RoleSourceBadge } from "../components/RoleSourceBadge";
 import { SidePanel } from "../components/SidePanel";
 import { Table } from "../components/Table";
 import type { Column } from "../components/Table";
-import { CollectionStateBoundary } from "../components/states";
+import { CollectionStateBoundary, Skeleton } from "../components/states";
 import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import type { components } from "../lib/api/schema.gen";
@@ -223,21 +224,24 @@ function GrantPanel({
   const assignments = useDelegatedUserGrants(orgId, grantId);
   const users = useUsers(grant === null ? null : orgId, "");
 
-  const [chosenUser, setChosenUser] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const rolesRef = useRef<HTMLFieldSetElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Delegated | null>(null);
 
   const queryClient = useQueryClient();
   const ended = grant !== null && grant.status !== "active";
+  const assignmentsDenied = assignments.isError && kindOf(assignments.error) === "permission";
+  const usersDenied = users.isError && kindOf(users.error) === "permission";
 
   function reset() {
-    setChosenUser("");
+    form.reset();
     setSelected(new Set());
     setProblem(null);
   }
 
   function dismiss() {
+    if (form.saving) return;
     reset();
     onClose();
   }
@@ -246,24 +250,30 @@ function GrantPanel({
     void invalidateQueries(queryClient, mutationInvalidations.delegatedGrants(orgId, grantId));
   }
 
-  const assign = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await api.POST(
+  const form = useExplicitForm({
+    initialValues: { user_id: "", role_keys: "" },
+    fields: {
+      user_id: { label: "Person", validate: (value) => value ? undefined : "Choose a person." },
+      role_keys: { label: "Roles", validate: () => selected.size > 0 ? undefined : "Select at least one role." },
+    },
+    onSave: async (values) => {
+      const { error } = await api.POST(
         "/v1/organizations/{org_id}/project-grants/{grant_id}/user-grants",
         {
           params: { path: { org_id: orgId as string, grant_id: grantId as string } },
-          body: { user_id: chosenUser, role_keys: [...selected] },
+          body: { user_id: values.user_id, role_keys: [...selected] },
         },
       );
       if (error !== undefined) throw error;
-      return data;
-    },
-    onSuccess: () => {
       reset();
       refresh();
     },
-    onError: (error: unknown) => setProblem(messageFor(error)),
   });
+  useEffect(() => {
+    if (!form.saving && form.errors.role_keys && !form.errors.user_id) {
+      rolesRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus();
+    }
+  }, [form.errors.role_keys, form.errors.user_id, form.saving]);
 
   const remove = useMutation({
     mutationFn: async (userId: string) => {
@@ -284,8 +294,8 @@ function GrantPanel({
     onError: (error: unknown) => setProblem(messageFor(error)),
   });
 
-  const members = useMemo(() => (users.data?.items ?? []) as User[], [users.data]);
-  const held = useMemo(() => assignments.data ?? [], [assignments.data]);
+  const members = useMemo(() => (usersDenied ? [] : users.data?.items ?? []) as User[], [users.data, usersDenied]);
+  const held = useMemo(() => assignmentsDenied ? [] : assignments.data ?? [], [assignments.data, assignmentsDenied]);
   const nameFor = (userId: string) =>
     members.find((member) => member.id === userId)?.email ?? userId;
 
@@ -298,7 +308,8 @@ function GrantPanel({
     });
   }
 
-  const blocked = chosenUser === "" || selected.size === 0;
+  const blocked = form.values.user_id === "" || selected.size === 0
+    || users.data === undefined || assignments.data === undefined;
 
   return (
     <>
@@ -307,17 +318,20 @@ function GrantPanel({
         title={grant === null ? "" : `${grant.project_name} from ${grant.granting_org_name}`}
         onClose={dismiss}
         footer={
-          ended ? (
+          ended || assignmentsDenied || usersDenied ? (
             <Button onClick={dismiss}>Close</Button>
           ) : (
             <>
-              <Button onClick={dismiss}>Cancel</Button>
+              <Button onClick={dismiss} disabled={form.saving} disabledReason="Wait for the roles to finish saving.">Cancel</Button>
               <Button
                 variant="primary"
-                disabled={blocked || assign.isPending}
-                onClick={() => assign.mutate()}
+                type="submit"
+                form="assign-delegated-roles"
+                loading={form.saving}
+                disabled={blocked || form.saving}
+                disabledReason="Choose a person and at least one role after the assignments and members load."
               >
-                {assign.isPending ? "Assigning…" : "Assign roles"}
+                {form.saving ? "Assigning…" : "Assign roles"}
               </Button>
             </>
           )
@@ -349,13 +363,15 @@ function GrantPanel({
 
             <section className="mt-5">
               <h3 className="text-heading-3 font-medium text-text-primary">Who has these roles</h3>
-              {assignments.isPending ? (
-                <p className="mt-2 text-body text-text-secondary">Loading…</p>
-              ) : assignments.isError ? (
-                <p role="alert" className="mt-2 text-body text-danger">
-                  Those assignments could not be loaded.
-                </p>
-              ) : held.length === 0 ? (
+              <CollectionStateBoundary
+                loading={assignments.isPending} failed={assignments.isError}
+                permitted={!assignmentsDenied} count={assignments.data === undefined ? 0 : 1}
+                what="role assignments" loadingLabel="Loading role assignments"
+                skeleton={<div className="mt-2 flex flex-col gap-2"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div>}
+                errorKind={assignments.error instanceof TypeError || kindOf(assignments.error) === "network" ? "network" : "server"}
+                onRetry={() => void assignments.refetch()}
+              >
+              {held.length === 0 ? (
                 <p className="mt-2 text-body text-text-secondary">
                   Nobody in this organization holds a role through this grant yet.
                 </p>
@@ -380,20 +396,32 @@ function GrantPanel({
                   ))}
                 </ul>
               )}
+              </CollectionStateBoundary>
             </section>
 
-            {ended ? null : (
-              <section className="mt-6">
+            {assignmentsDenied ? null : (
+              <CollectionStateBoundary
+                loading={users.isPending} failed={users.isError} permitted={!usersDenied}
+                count={users.data === undefined ? 0 : 1} what="organization members"
+                loadingLabel="Loading organization members"
+                skeleton={ended ? null : <div className="mt-6"><Skeleton className="h-6 w-48" /><Skeleton className="mt-3 h-10 w-full" /></div>}
+                errorKind={users.error instanceof TypeError || kindOf(users.error) === "network" ? "network" : "server"}
+                onRetry={() => void users.refetch()}
+              >
+              {ended ? null : (
+              <FormSystem id="assign-delegated-roles" pattern="explicit" {...form.formProps} className="mt-6">
                 <h3 className="text-heading-3 font-medium text-text-primary">
                   Give these roles to someone
                 </h3>
+                <FormSummary message={form.summary} />
 
                 <label className="mt-3 flex flex-col gap-1 text-small text-text-secondary">
                   Person
                   <select
                     className="rounded border border-border bg-bg-surface p-2 text-body text-text-primary"
-                    value={chosenUser}
-                    onChange={(event) => setChosenUser(event.target.value)}
+                    {...form.field("user_id")}
+                    aria-invalid={Boolean(form.errors.user_id)}
+                    aria-describedby={form.errors.user_id ? "delegated-person-error" : undefined}
                   >
                     {/*
                       A-2: this organization's own members and nobody else. The
@@ -408,12 +436,16 @@ function GrantPanel({
                       </option>
                     ))}
                   </select>
+                  {form.errors.user_id ? <span id="delegated-person-error" role="alert">{form.errors.user_id}</span> : null}
                 </label>
 
-                <fieldset className="mt-4 border-0 p-0">
+                <fieldset ref={rolesRef} disabled={form.saving} className="mt-4 border-0 p-0"
+                  aria-invalid={Boolean(form.errors.role_keys)}
+                  aria-describedby={form.errors.role_keys ? "delegated-roles-error" : undefined}>
                   <legend className="text-small text-text-secondary">
                     Roles {grant.granting_org_name} has shared
                   </legend>
+                  {form.errors.role_keys ? <p id="delegated-roles-error" role="alert" className="text-small text-text-primary">{form.errors.role_keys}</p> : null}
                   {/*
                     F-5: rendered from `granted_role_keys` and nothing else. The
                     project's other roles are not listed, not disabled, not in
@@ -424,15 +456,20 @@ function GrantPanel({
                       <label key={key} className="flex items-center gap-2 text-body">
                         <input
                           type="checkbox"
+                          name="role_keys"
+                          value={key}
                           checked={selected.has(key)}
                           onChange={() => toggle(key)}
+                          onBlur={form.field("role_keys").onBlur}
                         />
                         <RoleSourceBadge roleKey={key} delegatedFrom={grant.granting_org_name} />
                       </label>
                     ))}
                   </div>
                 </fieldset>
-              </section>
+              </FormSystem>
+              )}
+              </CollectionStateBoundary>
             )}
 
             {problem !== null ? (
@@ -445,7 +482,7 @@ function GrantPanel({
       </SidePanel>
 
       <ConfirmDialog
-        open={grant !== null && removing !== null}
+        open={grant !== null && removing !== null && !assignmentsDenied}
         title="Remove these roles?"
         verb="Remove roles"
         busy={remove.isPending}

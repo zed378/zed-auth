@@ -120,4 +120,17 @@ describe("global search", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
   });
+
+  it("reports the results popup as expanded while the search dialog is open", async () => {
+    const user = userEvent.setup();
+    renderSearch();
+    const opener = screen.getByRole("button", { name: "Search" });
+    await user.click(opener);
+
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveAttribute("aria-expanded", "true");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
 });

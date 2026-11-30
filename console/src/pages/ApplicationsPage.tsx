@@ -23,7 +23,7 @@ import type { SamlDraft, SamlRegistration } from "../components/SamlRegistration
 import { ProjectNav } from "../components/ProjectNav";
 import { Table } from "../components/Table";
 import type { Column } from "../components/Table";
-import { CollectionStateBoundary } from "../components/states";
+import { CollectionStateBoundary, ErrorState } from "../components/states";
 import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { useApplications, useOrgId, useProjects } from "../lib/api/queries";
@@ -149,6 +149,14 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
         </Link>{" "}
         / <span aria-current="page">{accessDenied ? "Project" : project?.name ?? "…"}</span>
       </nav>
+
+      {projects.isError && !accessDenied ? <div className="mt-4">
+        <ErrorState
+          kind={kindOf(projects.error) === "network" ? "network" : "server"}
+          detail={project ? "Showing the last-known project name. Try again to refresh it." : "Could not load the project name. Try again to load it."}
+          onRetry={() => void projects.refetch()}
+        />
+      </div> : null}
 
       <ProjectNav projectId={projectId ?? ""} />
 
@@ -336,6 +344,7 @@ function CreateApplicationModal({
 }
 
 function kindOf(error: unknown): "network" | "server" | "permission" | "validation" {
+  if (error instanceof TypeError) return "network";
   const failure = error as { kind?: "network" | "server" | "permission" | "validation" } | null;
   return failure?.kind ?? "server";
 }

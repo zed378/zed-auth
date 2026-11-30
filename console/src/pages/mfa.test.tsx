@@ -217,7 +217,7 @@ describe("adding an authenticator app", () => {
         if (confirmCalls === 1) {
           return {
             status: 400,
-            body: { error: { code: "VALIDATION_ERROR", message: "no", details: [{ field: "code", issue: "x" }] } },
+            body: { error: { code: "VALIDATION_ERROR", message: "no", details: [{ field: "code", issue: "That code didn't match. Try the one showing now." }] } },
           };
         }
         return {

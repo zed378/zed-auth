@@ -164,7 +164,8 @@ existing grants would keep working and nobody would notice until an audit.
 cannot delegate it onward. Otherwise the set of people who can reach your project would
 grow without any action by you, which is the opposite of what delegation is for.
 
-*Arrives in Phase 4.*
+Built in Phase 4. For the trust boundary and recipient workflow, see
+[delegation between organizations](/docs/concepts/delegation).
 
 ## Layer 3 — Attribute-based policies
 

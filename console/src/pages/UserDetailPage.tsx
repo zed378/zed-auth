@@ -36,11 +36,18 @@ export function UserDetailPage() {
   const orgId = useOrgId();
   // `?tab=` so a return from signing in again, or from the hosted passkey page,
   // lands on the tab the user left rather than on Profile (P3-10).
-  const [search] = useSearchParams();
-  const initial = search.get("tab");
-  const [tab, setTab] = useState<Tab>(
-    initial === "mfa" || initial === "grants" || initial === "sessions" ? initial : "profile",
-  );
+  const [search, setSearch] = useSearchParams();
+  const requestedTab = search.get("tab");
+  const tab: Tab = requestedTab === "mfa" || requestedTab === "grants" || requestedTab === "sessions"
+    ? requestedTab
+    : "profile";
+  function selectTab(nextTab: Tab) {
+    setSearch((current) => {
+      const next = new URLSearchParams(current);
+      next.set("tab", nextTab);
+      return next;
+    }, { preventScrollReset: true });
+  }
 
   const user = useQuery({
     queryKey: [...queryKeys.users, orgId, "detail", userId],
@@ -96,8 +103,20 @@ export function UserDetailPage() {
             aria-selected={tab === key}
             aria-controls={`panel-${key}`}
             tabIndex={tab === key ? 0 : -1}
-            onClick={() => setTab(key)}
-            className={`border-b-2 px-3 py-2 text-body ${
+            type="button"
+            onClick={() => selectTab(key)}
+            onKeyDown={(event) => {
+              const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? []);
+              const index = tabs.indexOf(event.currentTarget);
+              const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1)
+                : event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length]
+                : event.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length] : undefined;
+              if (!next) return;
+              event.preventDefault();
+              next.click();
+              next.focus();
+            }}
+            className={`border-b-2 px-3 py-2 text-body focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               tab === key
                 ? "border-accent text-text-primary"
                 : "border-transparent text-text-secondary"
@@ -113,8 +132,18 @@ export function UserDetailPage() {
         ))}
       </div>
 
-      <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-4">
-        {tab === "profile" ? (
+      {([
+        "profile", "grants", "sessions", "mfa",
+      ] as Tab[]).map((panelTab) => (
+        <div
+          key={panelTab}
+          id={`panel-${panelTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${panelTab}`}
+          hidden={tab !== panelTab}
+          className="mt-4"
+        >
+        {tab !== panelTab ? null : tab === "profile" ? (
           <ProfileTab
             key={`${orgId ?? ""}:${userId ?? ""}:${user.isError && kindOf(user.error) === "permission"}`}
             user={user}
@@ -129,7 +158,8 @@ export function UserDetailPage() {
         ) : (
           <SessionsTab orgId={orgId} userId={userId ?? ""} />
         )}
-      </div>
+        </div>
+      ))}
     </>
   );
 }

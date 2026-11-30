@@ -127,4 +127,57 @@ describe("Policies shared screen states", () => {
     expect(screen.queryByDisplayValue("18")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
   });
+
+  it("retries only failed impact counts while preserving the policy draft", async () => {
+    let failImpact = false;
+    const mutations: string[] = [];
+    const requests = stub((request) => {
+      if (request.method !== "GET") mutations.push(request.method);
+      return request.url.endsWith("/mfa-impact") ? failImpact
+        ? json({ error: { code: "SERVER_ERROR" } }, 500)
+        : json({ members: 12, without_factor: 5, mfa_required: false, grace_period_days: 14, grace_ends_at: null })
+      : json(organization);
+    });
+    const client = mount();
+    const field = await screen.findByLabelText(/minimum length/i);
+    await screen.findByText("5 of 12 active members have no second factor.");
+    await userEvent.clear(field);
+    await userEvent.type(field, "18");
+    failImpact = true;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: [...orgKey, "mfa-impact"], exact: true });
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/last-known impact counts/i);
+    expect(screen.getByText("5 of 12 active members have no second factor.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/minimum length/i)).toHaveValue(18);
+    const beforeRetry = requests.length;
+    failImpact = false;
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(requests.slice(beforeRetry).map((url) => new URL(url).pathname))
+      .toEqual(["/v1/organizations/org-1/mfa-impact"]);
+    expect(mutations).toEqual([]);
+    expect(screen.getByLabelText(/minimum length/i)).toHaveValue(18);
+  });
+
+  it("hides cached impact counts after an HTTP 403 without suppressing permitted policies", async () => {
+    let denied = false;
+    stub((request) => request.url.endsWith("/mfa-impact")
+      ? denied
+        ? json({ error: { message: "Private impact detail" } }, 403)
+        : json({ members: 12, without_factor: 5, mfa_required: false, grace_period_days: 14, grace_ends_at: null })
+      : json(organization));
+    const client = mount();
+    await screen.findByText("5 of 12 active members have no second factor.");
+    denied = true;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: [...orgKey, "mfa-impact"], exact: true });
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/do not have access/i);
+    expect(screen.queryByText(/5 of 12|Private impact detail/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/minimum length/i)).toHaveValue(16);
+  });
 });

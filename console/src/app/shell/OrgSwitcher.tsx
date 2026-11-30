@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Skeleton } from "../../components/states";
+import { InlineErrorBanner } from "../../components/Supporting";
 import { useAdministeredOrganizations, useOrganization } from "../../lib/api/queries";
 import { useOrgContext } from "../../lib/org/OrgProvider";
 
@@ -37,6 +38,8 @@ export function OrgSwitcher() {
   const [filter, setFilter] = useState("");
   const panel = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
 
   // Memoised because `?? []` is a fresh array every render, which would make
   // the filter below recompute whether or not anything changed.
@@ -57,6 +60,13 @@ export function OrgSwitcher() {
     (current.data?.name as string | undefined);
 
   useEffect(() => {
+    if (!open && restoreFocus.current && trigger.current !== null) {
+      trigger.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [open, activeName, switchable]);
+
+  useEffect(() => {
     if (!open) return;
 
     // Focus moves into the popup when it opens, which is what a listbox is
@@ -66,7 +76,10 @@ export function OrgSwitcher() {
     search.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        restoreFocus.current = true;
+        setOpen(false);
+      }
     };
     const onClickAway = (event: MouseEvent) => {
       if (panel.current !== null && !panel.current.contains(event.target as Node)) {
@@ -111,6 +124,7 @@ export function OrgSwitcher() {
         </p>
       ) : (
         <button
+          ref={trigger}
           type="button"
           aria-haspopup="true"
           aria-expanded={open}
@@ -129,6 +143,16 @@ export function OrgSwitcher() {
           </span>
         </button>
       )}
+
+      {administered.isError ? (
+        <div className="mt-2">
+          <InlineErrorBanner
+            message="Couldn't load the organizations you can administer. Try again to refresh the list."
+            onRetry={() => { void administered.refetch(); }}
+            retrying={administered.isFetching}
+          />
+        </div>
+      ) : null}
 
       {/*
         Step 4: unmistakable when it is not the usual one. Text, not a colour
@@ -197,6 +221,7 @@ export function OrgSwitcher() {
                     // one is the page you are on.
                     aria-current={option.id === orgId ? "true" : undefined}
                     onClick={() => {
+                      restoreFocus.current = true;
                       switchTo(option.id);
                       setOpen(false);
                     }}

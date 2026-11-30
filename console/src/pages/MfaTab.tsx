@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
 import { Modal } from "../components/Modal";
 import { QrCode } from "../components/QrCode";
 import { CollectionStateBoundary, LoadingRegion, Skeleton } from "../components/states";
@@ -451,8 +452,7 @@ function EnrolAuthenticator({
   onClose: (issuedCodes: string[] | null) => void;
   onNeedsSignIn: () => void;
 }) {
-  const [code, setCode] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
+  const formId = useId();
 
   const begin = useMutation({
     mutationFn: async () => {
@@ -466,26 +466,43 @@ function EnrolAuthenticator({
   });
 
   const confirm = useMutation({
-    mutationFn: async (factorId: string) => {
+    mutationFn: async ({ factorId, code }: { factorId: string; code: string }) => {
       const { data, error } = await api.POST("/v1/me/mfa/totp/{factor_id}/confirm", {
         params: { path: { factor_id: factorId } },
         body: { code: code.trim() },
       });
-      if (error !== undefined) throw asFailure(error);
+      if (error !== undefined) throw error;
       return data;
     },
     onSuccess: (confirmed) => onClose(confirmed.recovery_codes ?? null),
-    onError: (error) => {
-      if (!(error instanceof ApiFailure)) {
-        setProblem("Something went wrong. Please try again.");
-      } else if (error.code === "VALIDATION_ERROR") {
-        setProblem("That code didn't match. Codes change every 30 seconds — try the one showing now.");
-      } else if (error.code === "NOT_FOUND") {
-        setProblem("This setup expired. Close this and start again.");
-      } else if (error.code === "RATE_LIMITED") {
-        setProblem("Too many attempts. Wait a few minutes and try again.");
-      } else {
-        setProblem(error.message);
+  });
+
+  const form = useExplicitForm({
+    initialValues: { code: "" },
+    fields: { code: { label: "Authenticator code", validate: (value) => /^\d{6}$/.test(value.trim())
+      ? undefined : "Enter the 6-digit code from your authenticator app." } },
+    onSave: async ({ code }) => {
+      if (begin.data === undefined) return;
+      try {
+        await confirm.mutateAsync({ factorId: begin.data.factor_id, code });
+        form.reset();
+      } catch (error) {
+        const failure = asFailure(error);
+        if (failure.code === "NOT_FOUND") {
+          throw { error: { message: "This setup expired. Close this and start again." } };
+        }
+        if (failure.code === "RATE_LIMITED") {
+          throw { error: { message: "Too many attempts. Wait a few minutes and try again." } };
+        }
+        if (failure.code === "VALIDATION_ERROR") {
+          const envelope = error as { error: { details?: { field: string; issue: string }[] } };
+          throw { error: {
+            details: envelope.error.details?.length ? envelope.error.details : [{
+              field: "code", issue: "That code didn't match. Codes change every 30 seconds — try the one showing now.",
+            }],
+          } };
+        }
+        throw { error: { message: "The code could not be confirmed. Your entry is retained. Try again." } };
       }
     },
   });
@@ -505,15 +522,18 @@ function EnrolAuthenticator({
     <Modal
       open
       title="Add an authenticator app"
+      dismissible={!form.saving}
       onClose={() => onClose(null)}
       footer={
         <>
-          <Button onClick={() => onClose(null)}>Cancel</Button>
+          <Button disabled={form.saving} disabledReason="Wait for the authenticator code to finish confirming." onClick={() => onClose(null)}>Cancel</Button>
           <Button
             variant="primary"
-            loading={confirm.isPending}
-            disabled={enrolment === undefined || code.trim().length !== 6}
-            onClick={() => enrolment !== undefined && confirm.mutate(enrolment.factor_id)}
+            type="submit"
+            form={formId}
+            loading={form.saving}
+            disabled={enrolment === undefined || form.saving}
+            disabledReason={enrolment === undefined ? "Wait for authenticator setup to load." : undefined}
           >
             Confirm
           </Button>
@@ -528,7 +548,8 @@ function EnrolAuthenticator({
       ) : null}
 
       {enrolment !== undefined ? (
-        <>
+        <FormSystem id={formId} pattern="explicit" {...form.formProps}>
+          <FormSummary message={form.summary} />
           <ol className="list-decimal space-y-3 pl-5 text-body text-text-primary">
             <li>
               Open your authenticator app and scan this code.
@@ -551,23 +572,23 @@ function EnrolAuthenticator({
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
-                value={code}
+                {...form.field("code")}
                 onChange={(event) => {
-                  setCode(event.target.value.replace(/\D/g, ""));
-                  setProblem(null);
+                  event.currentTarget.value = event.currentTarget.value.replace(/\D/g, "");
+                  form.field("code").onChange(event);
                 }}
-                aria-invalid={problem !== null}
-                aria-describedby={problem !== null ? "totp-code-problem" : undefined}
+                aria-invalid={Boolean(form.errors.code)}
+                aria-describedby={form.errors.code ? "totp-code-problem" : undefined}
                 className="mt-1 w-40 rounded border border-border bg-bg-surface px-3 py-2 font-mono text-body"
               />
-              {problem !== null ? (
+              {form.errors.code ? (
                 <p id="totp-code-problem" role="alert" className="mt-1 text-small text-text-primary">
-                  {problem}
+                  {form.errors.code}
                 </p>
               ) : null}
             </li>
           </ol>
-        </>
+        </FormSystem>
       ) : null}
     </Modal>
   );

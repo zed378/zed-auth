@@ -117,4 +117,35 @@ describe("Users invitation form adoption", () => {
     expect(screen.getByLabelText("Email address")).toHaveAttribute("aria-invalid", "true");
     expect(posts).toBe(1);
   });
+
+  it("keeps a successful invitation successful when refreshing the user list rejects", async () => {
+    const invalidation = vi.spyOn(QueryClient.prototype, "invalidateQueries")
+      .mockRejectedValue(new Error("Refresh failed"));
+    const posts: unknown[] = [];
+    try {
+      mount(async (request) => {
+        if (request.method === "POST") {
+          posts.push(await request.json());
+          return json({ user: { ...existingUser, email: "invite@example.test", status: "invited" } }, 201);
+        }
+        if (new URL(request.url).pathname.endsWith("/projects")) return json({ projects: [] });
+        return json({ users: [existingUser] });
+      });
+      await screen.findAllByText("member@example.test");
+      await userEvent.click(screen.getByRole("button", { name: "Invite user" }));
+      await userEvent.type(screen.getByLabelText("Email address"), "invite@example.test");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+      await userEvent.click(screen.getByLabelText("Invite with no access yet. I will grant access separately."));
+      await userEvent.click(screen.getByRole("button", { name: "Send invitation" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Invite a user" })).not.toBeInTheDocument());
+      expect(posts).toHaveLength(1);
+      expect(invalidation).toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Invite user" }));
+      expect(screen.getByLabelText("Email address")).toHaveValue("");
+      expect(screen.queryByText("Refresh failed")).not.toBeInTheDocument();
+    } finally {
+      invalidation.mockRestore();
+    }
+  });
 });

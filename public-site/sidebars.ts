@@ -21,7 +21,7 @@ const sidebars: SidebarsConfig = {
       // Concepts come before guides deliberately. A guide followed without the
       // model behind it produces a working integration nobody can modify.
       collapsed: false,
-      items: ["concepts/model", "concepts/authorization", "concepts/sessions"],
+      items: ["concepts/model", "concepts/authorization", "concepts/delegation", "concepts/sessions"],
     },
     {
       type: "category",
@@ -40,6 +40,11 @@ const sidebars: SidebarsConfig = {
         "guides/refresh-token-rotation",
         "guides/require-mfa",
         "guides/two-step-verification",
+        "guides/create-project-grant",
+        "guides/assign-delegated-roles",
+        "guides/setup-saml",
+        "guides/enable-social-login",
+        "guides/consume-webhooks",
       ],
     },
     {

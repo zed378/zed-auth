@@ -98,6 +98,7 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
   const formRef = useRef<HTMLFormElement>(null);
   const focusField = useRef<string | null>(null);
   const saving = useRef(false);
+  const rejected = useRef<{ settings: Settings; fields: Record<string, string> } | null>(null);
 
   // Seeded from the server once it arrives, keyed on the organization so a
   // switch does not leave the previous tenant's policy in the form.
@@ -128,13 +129,14 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
     queryKey: [...queryKeys.organizations, orgId, "mfa-impact"],
     enabled: orgId !== null,
     queryFn: async (): Promise<MfaImpact> => {
-      const { data, error } = await api.GET("/v1/organizations/{org_id}/mfa-impact", {
+      const { data, error, response } = await api.GET("/v1/organizations/{org_id}/mfa-impact", {
         params: { path: { org_id: orgId as string } },
       });
-      if (error !== undefined) throw asFailure(error);
+      if (error !== undefined) throw asFailure(error, response.status);
       return data;
     },
   });
+  const impactData = impact.isError && kindOf(impact.error) === "permission" ? null : impact.data ?? null;
 
   const save = useMutation({
     mutationFn: async (settings: Settings) => {
@@ -149,15 +151,17 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
       if (error !== undefined) throw error;
     },
     onSuccess: () => {
+      rejected.current = null;
       void invalidateQueries(queryClient, mutationInvalidations.organization(orgId)).catch(() => undefined);
       setConfirmation(null);
       setProblem(null);
       setProblems({});
       setSaved(true);
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, settings) => {
       setConfirmation(null);
       const mapped = policyFailure(error);
+      rejected.current = { settings, fields: { ...mapped.fields } };
       report(mapped.fields, mapped.message);
     },
     onSettled: () => { saving.current = false; },
@@ -171,8 +175,8 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
   }, [problems, save.isPending, confirming]);
 
   const reductions = useMemo(
-    () => reducesAccess(stored, confirmation ?? current, impact.data ?? null),
-    [stored, confirmation, current, impact.data],
+    () => reducesAccess(stored, confirmation ?? current, impactData),
+    [stored, confirmation, current, impactData],
   );
   const changed = useMemo(
     () => JSON.stringify(normalise(stored)) !== JSON.stringify(normalise(current)),
@@ -216,6 +220,10 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
   function blur(name: string) {
     const next = readSettings();
     setDraft(next);
+    if (problems[name] && rejected.current?.fields[name]) {
+      if (policyValue(next, name) === policyValue(rejected.current.settings, name)) return;
+      delete rejected.current.fields[name];
+    }
     setProblems((previous) => {
       const updated = { ...previous };
       delete updated[name];
@@ -236,10 +244,11 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
     const next = readSettings();
     setDraft(next);
     setSaved(false);
+    rejected.current = null;
     if (!report(validate(next))) return;
     // Step 5: a change that could reduce access for existing users is
     // confirmed; one that cannot is applied.
-    if (reducesAccess(stored, next, impact.data ?? null).length > 0) {
+    if (reducesAccess(stored, next, impactData).length > 0) {
       setConfirmation(next);
       return;
     }
@@ -445,7 +454,13 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
             onChange={(value) => update({ ...current, mfa_required: value })}
           />
 
-          <MandateEffect impact={impact.data ?? null} failed={impact.isError} on={current.mfa_required ?? SETTINGS_DEFAULTS.mfa_required} />
+          <MandateEffect
+            impact={impactData}
+            failed={impact.isError}
+            errorKind={kindOf(impact.error)}
+            onRetry={() => void impact.refetch()}
+            on={current.mfa_required ?? SETTINGS_DEFAULTS.mfa_required}
+          />
         </fieldset>
 
         {problem !== null ? (
@@ -472,6 +487,7 @@ function PoliciesScope({ orgId }: { orgId: string | null }) {
               type="button"
               disabled={save.isPending || confirming}
               onClick={() => {
+                rejected.current = null;
                 update(stored);
                 setProblem(null);
                 setProblems({});
@@ -730,7 +746,13 @@ function reducesAccess(stored: Settings, next: Settings, impact: MfaImpact | nul
  * a copy that can drift. Counts only — the endpoint deliberately never names
  * who has no factor.
  */
-function MandateEffect({ impact, failed, on }: { impact: MfaImpact | null; failed: boolean; on: boolean }) {
+function MandateEffect({ impact, failed, errorKind, onRetry, on }: {
+  impact: MfaImpact | null;
+  failed: boolean;
+  errorKind: "network" | "server" | "permission" | "validation";
+  onRetry: () => void;
+  on: boolean;
+}) {
   const deadline =
     impact?.grace_ends_at !== undefined && impact.grace_ends_at !== null ? new Date(impact.grace_ends_at) : null;
   const [now] = useState(() => Date.now());
@@ -745,8 +767,17 @@ function MandateEffect({ impact, failed, on }: { impact: MfaImpact | null; faile
         authenticator app before they can continue. Nobody is signed out when you save.
       </p>
       {failed ? (
-        <p className="mt-2">Could not count who this affects right now.</p>
-      ) : impact !== null ? (
+        <div className="mt-2">
+          <ErrorState
+            kind={errorKind === "validation" ? "server" : errorKind}
+            detail={impact === null
+              ? "Could not count who this affects right now. Try again to load the impact."
+              : "Showing last-known impact counts. Try again to refresh them."}
+            onRetry={onRetry}
+          />
+        </div>
+      ) : null}
+      {impact !== null ? (
         <p className="mt-2">
           <strong className="font-medium text-text-primary">
             {impact.without_factor} of {impact.members} active{" "}
@@ -770,6 +801,13 @@ function MandateEffect({ impact, failed, on }: { impact: MfaImpact | null; faile
 /** Drops undefined keys, so "absent" and "absent" compare equal. */
 function normalise(settings: Settings): Settings {
   return JSON.parse(JSON.stringify(settings)) as Settings;
+}
+
+function policyValue(settings: Settings, name: string): string | undefined {
+  const field = policyFields.find((field) => field.name === name);
+  return JSON.stringify(field?.path.startsWith("password_policy.")
+    ? settings.password_policy?.[name as keyof PasswordPolicy]
+    : settings[name as keyof Settings]);
 }
 
 function kindOf(error: unknown): "network" | "server" | "permission" | "validation" {

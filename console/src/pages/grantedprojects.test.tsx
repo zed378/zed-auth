@@ -262,7 +262,7 @@ describe("assigning", () => {
     await userEvent.click(panel.getByRole("checkbox", { name: /cashier/ }));
     await userEvent.click(panel.getByRole("button", { name: /^assign roles$/i }));
 
-    expect(await panel.findByRole("alert")).toHaveTextContent("This grant has been revoked.");
+    expect(await panel.findByRole("status")).toHaveTextContent("This grant has been revoked.");
   });
 });
 

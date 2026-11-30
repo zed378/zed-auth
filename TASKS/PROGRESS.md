@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` global DoD item 8).
 
-**Last updated**: 2026-11-26
+**Last updated**: 2026-11-27
 **Current phase**: Phase 4 — Enterprise Interop (9 / 16). The [Phase 4 threat review](../MEMORY/records/2026-09-15-P3-15-phase-4-threat-review.md)'s T4-1 is decided (ADR-025: the stricter of both organizations' policies applies); T4-2, subset validation at the readers, is built (`P4-04`). Phase 3 complete (15 / 15), tagged `v0.3.0-phase3`, **accepted on staging** — [summary](../MEMORY/records/2026-09-15-P3-phase-3-summary.md). Phase 2 complete (17 / 17), tagged `v0.2.0-phase2`. Phase 0 is 21 / 22; `P0-20` stays WIP pending the pull-based deployment re-read
 **Overall**: 92 / 179 tasks done
 
@@ -237,6 +237,8 @@ Sizes: `S` under half a day · `M` one to two days · `L` several days · `XL` m
 
 ## Phase F — Frontend Implementation (Track)
 
+2026-11-27 continuation: three parallel sessions (20-turn cap each) add Applications project-context retry, policy rejection retention and authorization focus recovery. Full component suite passes 699/699, build/lint and Chromium workbench 14/14 pass. See the [implementation record](../MEMORY/records/2026-11-27-PF-16-17-19-context-focus-recovery.md). PF-16/17/19 remain WIP pending wider and live/manual acceptance.
+
 Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-independent — start them as soon as `P0-17` lands, because every page task depends on them. **Page** tasks each carry a binding gate; the gate is `docs/PLAN/16`'s lockstep rule made explicit per screen.
 
 ### Foundation — start early, no phase gate
@@ -258,10 +260,10 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-13 | Navigation chrome and organization context | M | TODO | PF-12, PF-09 |
 | PF-14 | Global search | M | TODO | PF-10, PF-12 |
 | PF-15 | Progressive disclosure rules | S | TODO | PF-13 |
-| PF-16 | Four-state system (loading/empty/error/permission) | M | **WIP** — shared states adopted by Granted Projects, Projects, Audit Log, Users, Roles, Project Grants, Applications, Authorizations, Sessions/MFA, Policies and User Detail; remaining screens and acceptance pending | PF-04 |
-| PF-17 | Form system | L | **WIP** — validation, API field mapping and retained drafts adopted by project, role, user invitation, application/SAML, Project Grant and organization-policy forms; remaining adoption and live/manual acceptance pending | PF-05 |
-| PF-18 | Responsive grid and unsupported-width boundary | M | TODO | PF-13 |
-| PF-19 | Accessibility infrastructure | M | **WIP** — CI axe/lint/contrast, shared focus/live regions and repeatable manual procedure; target-size/manual acceptance pending | PF-02 |
+| PF-16 | Four-state system (loading/empty/error/permission) | M | **WIP** — shared states adopted by Granted Projects (including its assignment/member panel), Projects, Audit Log, Users, Roles, Project Grants, Applications, Authorizations, Sessions/MFA, Policies, User Detail, Overview, Account profile and Global Search; OrgSwitcher now has request-local retry and restores focus after a scope switch; remaining acceptance pending | PF-04 |
+| PF-17 | Form system | L | **WIP** — validation and API field mapping adopted across project, role, user invitation, application/SAML, Project Grant, organization-policy, Account password, delegated-role assignment and MFA confirmation; field errors survive unchanged blur and are not restored after reset during a pending save; password/code values stay in mounted form memory; remaining adoption and live/manual acceptance pending | PF-05 |
+| PF-18 | Responsive grid and unsupported-width boundary | M | **WIP** — grid and boundary fixtures have browser coverage; admin skip link shares its target's responsive guard and personal account remains exempt; full page occupancy and shell/device acceptance pending | PF-13 |
+| PF-19 | Accessibility infrastructure | M | **WIP** — CI axe/lint/contrast and shared focus/live regions; User Detail tabs preserve URL/history selection and stable ARIA panel references; Global Search announces result counts and preserves IME keys; manual assistive-technology acceptance pending | PF-02 |
 | PF-20 | Data layer conventions | M | **WIP** — resource freshness, centralized mutation invalidation and HTTP 403 read mapping; auth-flow acceptance remains | P0-16, P1-21 |
 
 ### Console screens — each gated on its backend task

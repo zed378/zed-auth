@@ -221,7 +221,7 @@ function InvitePanel({
       return data;
     },
     onSuccess: () => {
-      void invalidateQueries(queryClient, mutationInvalidations.users(orgId));
+      void invalidateQueries(queryClient, mutationInvalidations.users(orgId)).catch(() => undefined);
       close();
     },
     onError: () => setStep(1),
