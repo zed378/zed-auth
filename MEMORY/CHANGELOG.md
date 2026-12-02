@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - P4-12: record correction
+
+- The board said the webhook sender was not built. The SSRF-safe sender, request signing and secret encryption have been on `main` since `93f6c6d`; nothing in the service calls them yet ([record](./records/2026-11-27-P4-12-webhook-security-primitives.md)).
+
 ### 2026-12-02 - P4-12: webhook storage with row-level security
 
 - Migration `20261202000048_webhooks` adds `webhook_endpoints` and `webhook_deliveries` with row-level security and least-privilege grants. Nothing reads or writes them yet, so no webhook capability is available. Parent task remains WIP ([record](./records/2026-12-02-P4-12-webhook-storage.md)).

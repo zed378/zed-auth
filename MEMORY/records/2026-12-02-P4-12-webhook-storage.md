@@ -14,7 +14,9 @@
 
 ## What Changed
 
-Migration `20261202000048_webhooks` adds `webhook_endpoints` and `webhook_deliveries` with row-level security and least-privilege grants. Nothing reads or writes them yet, so no webhook capability is available.
+Migration `20261202000048_webhooks` adds `webhook_endpoints` and `webhook_deliveries` with row-level security and least-privilege grants. Nothing reads or writes them yet, so no webhook capability is available. The outbound primitives (`backend/internal/webhook/ssrf.go`, `delivery.go`, `secrets.go`) were already on `main` from the [earlier partial implementation](./2026-11-27-P4-12-webhook-security-primitives.md) and are not yet called by the service.
+
+**Correction (2026-12-02):** the board entry written with this record said the sender was not built. It was.
 
 ## Review Findings
 

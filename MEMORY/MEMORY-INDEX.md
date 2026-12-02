@@ -10,7 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
-| 2026-12-02 | P4-12 | [Webhook storage with row-level security](./records/2026-12-02-P4-12-webhook-storage.md) | Migration 48; FK ignored RLS across organizations, closed by a trigger; no store, API or worker yet |
+| 2026-12-02 | P4-12 | [Webhook storage with row-level security](./records/2026-12-02-P4-12-webhook-storage.md) | Migration 48; FK ignored RLS across organizations, closed by a trigger; sender already on `main`, store, API and worker not |
 | 2026-12-02 | PF-33 | [User detail Sessions tab](./records/2026-12-02-PF-33-sessions-tab.md) | Worked-example gaps closed; Flow 4 E2E passes; pending-spinner placement is a design question |
 | 2026-12-02 | PF-52 | [Console bundle size budget](./records/2026-12-02-PF-52-bundle-budget.md) | Entry and per-route gzip budgets fail CI; an unbudgeted lazy page is a failure too; rest of PF-52 open |
 | 2026-12-02 | P0-14 | [Staging sync with main](./records/2026-12-02-P0-14-staging-sync.md) | `00075c1` deployed with backups first; no migration; acceptance 71/71; watchdog healthy; PC collector working |
