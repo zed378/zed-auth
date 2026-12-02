@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zed378/zed-auth/backend/internal/audit"
 )
 
 type resolverFunc func(context.Context, string) ([]net.IPAddr, error)
@@ -147,5 +149,29 @@ func TestShortSigningKeyIsRejectedBeforeNetwork(t *testing.T) {
 	_, err := Deliver(context.Background(), URLPolicy{}, Endpoint{URL: "https://example.test/hook", SigningKey: []byte("short")}, Event{}, time.Now())
 	if err != ErrSigningKeyTooShort {
 		t.Fatalf("Deliver error = %v, want ErrSigningKeyTooShort", err)
+	}
+}
+
+func TestWebhookEventType(t *testing.T) {
+	tests := []struct {
+		event audit.EventType
+		want  string
+		ok    bool
+	}{
+		{audit.EventUserCreated, "user.created", true},
+		{audit.EventUserDeactivated, "user.deleted", true},
+		{audit.EventRoleAssigned, "role.assigned", true},
+		{audit.EventRoleRevoked, "role.revoked", true},
+		{audit.EventLoginSucceeded, "login.success", true},
+		{audit.EventLoginFailed, "login.failed", true},
+		{audit.EventUserUpdated, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.event), func(t *testing.T) {
+			got, ok := WebhookEventType(tt.event)
+			if got != tt.want || ok != tt.ok {
+				t.Fatalf("WebhookEventType(%q) = (%q, %v), want (%q, %v)", tt.event, got, ok, tt.want, tt.ok)
+			}
+		})
 	}
 }

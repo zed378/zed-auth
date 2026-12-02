@@ -5,8 +5,12 @@ package webhook
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
 	"time"
+
+	"github.com/zed378/zed-auth/backend/internal/audit"
+	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
 func TestStoreCreatesEndpointAndRevealsSecretOnlyOnce(t *testing.T) {
@@ -248,5 +252,87 @@ func TestStoreDeliveryStatusTransitions(t *testing.T) {
 	}
 	if delivered == nil || delivered.Status != "delivered" || delivered.AttemptCount != 1 || delivered.LastResponseStatus == nil || *delivered.LastResponseStatus != 204 {
 		t.Fatalf("delivered transition returned %+v", delivered)
+	}
+}
+
+func TestAuditWriteAtomicallyEnqueuesMappedWebhookEvents(t *testing.T) {
+	f := schemaSetup(t)
+	box, err := NewSecretBox(bytes.Repeat([]byte{11}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewStore(f.db, box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createdEndpoint, _, err := store.CreateEndpoint(context.Background(), f.orgA,
+		"https://receiver.example.test/user-events", []string{"user.created"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loginEndpoint, _, err := store.CreateEndpoint(context.Background(), f.orgA,
+		"https://receiver.example.test/login-events", []string{"login.success"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	writer := audit.NewWriter(f.db, nil, nil)
+	writer.WebhookHook = store.EnqueueAuditEvent
+	ctx := context.Background()
+	rollback := errors.New("force rollback")
+	err = f.db.WithTenant(ctx, f.orgA, func(tx *postgres.Tx) error {
+		if err := writer.Write(ctx, tx, audit.Event{OrgID: f.orgA, Type: audit.EventUserCreated}); err != nil {
+			return err
+		}
+		return rollback
+	})
+	if !errors.Is(err, rollback) {
+		t.Fatalf("transaction error = %v, want forced rollback", err)
+	}
+	for _, endpointID := range []string{createdEndpoint.ID, loginEndpoint.ID} {
+		rows, err := store.ListDeliveries(ctx, f.orgA, endpointID, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != 0 {
+			t.Fatalf("rolled-back audit write left %d deliveries for endpoint %s", len(rows), endpointID)
+		}
+	}
+
+	err = f.db.WithTenant(ctx, f.orgA, func(tx *postgres.Tx) error {
+		for _, eventType := range []audit.EventType{
+			audit.EventUserCreated,
+			audit.EventLoginSucceeded,
+			audit.EventUserUpdated,
+		} {
+			if err := writer.Write(ctx, tx, audit.Event{OrgID: f.orgA, Type: eventType}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("write audit events: %v", err)
+	}
+
+	for _, endpointID := range []string{createdEndpoint.ID, loginEndpoint.ID} {
+		rows, err := store.ListDeliveries(ctx, f.orgA, endpointID, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != 1 {
+			t.Fatalf("endpoint %s has %d deliveries; want exactly one mapped event", endpointID, len(rows))
+		}
+	}
+	due, err := store.ListDueDeliveries(ctx, f.orgA, time.Now().Add(time.Minute), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := make(map[string]bool, len(due))
+	for _, row := range due {
+		types[row.Event.Type] = true
+	}
+	if len(due) != 2 || !types["user.created"] || !types["login.success"] {
+		t.Fatalf("due webhook event types = %v, want user.created and login.success", types)
 	}
 }

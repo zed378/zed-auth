@@ -65,7 +65,8 @@ type Config struct {
 
 	// MFA is the second factor (P3-02, P3-03). Unset means no factor step at
 	// all, which is a valid deployment and says so at startup.
-	MFA MFAConfig
+	MFA     MFAConfig
+	Webhook WebhookConfig
 
 	// Anomaly is login anomaly detection (P3-08). Detection is on by default;
 	// notifying users is off by default.
@@ -230,6 +231,15 @@ type MFAConfig struct {
 // Enabled reports whether the factor framework should be built.
 func (c MFAConfig) Enabled() bool { return c.SealKeyRef != "" }
 
+// WebhookConfig configures the optional outbound webhook service.
+type WebhookConfig struct {
+	AllowedHosts []string
+	SealKeyRef   string
+}
+
+// Enabled reports whether webhook storage and delivery are configured.
+func (c WebhookConfig) Enabled() bool { return c.SealKeyRef != "" }
+
 // AnomalyConfig is login anomaly detection (P3-08).
 //
 // **Three switches, because they are three decisions.** Detection writes an
@@ -366,6 +376,10 @@ func LoadFrom(getenv Getenv) (*Config, error) {
 		MFA: MFAConfig{
 			SealKeyRef: l.optional("AUTH_MFA_SEAL_KEY_REF", ""),
 		},
+		Webhook: WebhookConfig{
+			AllowedHosts: l.list("AUTH_WEBHOOK_ALLOWED_HOSTS"),
+			SealKeyRef:   l.optional("AUTH_WEBHOOK_SEAL_KEY_REF", ""),
+		},
 		Anomaly: AnomalyConfig{
 			Detect:    l.boolean("AUTH_ANOMALY_DETECT", true),
 			Notify:    l.boolean("AUTH_ANOMALY_NOTIFY", false),
@@ -457,7 +471,7 @@ func (l *loader) duration(key string, fallback time.Duration) time.Duration {
 // meant. Whether the remaining entries parse is the caller's question — it is
 // the one that can report a useful error.
 func (l *loader) list(key string) []string {
-	raw := strings.TrimSpace(os.Getenv(key))
+	raw := strings.TrimSpace(l.getenv(key))
 	if raw == "" {
 		return nil
 	}

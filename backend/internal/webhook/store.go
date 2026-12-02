@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/zed378/zed-auth/backend/internal/audit"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
@@ -54,6 +55,46 @@ type DueDelivery struct {
 	Endpoint Endpoint
 	Event    Event
 }
+
+// WebhookEventType maps audit vocabulary to the supported public webhook events.
+func WebhookEventType(eventType audit.EventType) (string, bool) {
+	switch eventType {
+	case audit.EventUserCreated:
+		return "user.created", true
+	case audit.EventUserDeactivated:
+		return "user.deleted", true
+	case audit.EventRoleAssigned:
+		return "role.assigned", true
+	case audit.EventRoleRevoked:
+		return "role.revoked", true
+	case audit.EventLoginSucceeded:
+		return "login.success", true
+	case audit.EventLoginFailed:
+		return "login.failed", true
+	default:
+		return "", false
+	}
+}
+
+// AuditDisableNotifier records endpoint disablement without exposing endpoint data.
+type AuditDisableNotifier struct {
+	Writer *audit.Writer
+}
+
+func (n AuditDisableNotifier) NotifyEndpointDisabled(ctx context.Context, orgID, endpointID string) error {
+	if n.Writer == nil {
+		return errors.New("webhook audit writer is required")
+	}
+	return n.Writer.WriteStandalone(ctx, audit.Event{
+		OrgID: orgID,
+		Type:  audit.EventType("webhook.endpoint.disabled"),
+		Payload: map[string]any{
+			"endpoint_id": endpointID,
+		},
+	})
+}
+
+var _ DisableNotifier = AuditDisableNotifier{}
 
 func NewStore(db *postgres.DB, box *SecretBox) (*Store, error) {
 	if db == nil || box == nil || box.aead == nil {
@@ -177,6 +218,16 @@ func (s *Store) DeleteEndpoint(ctx context.Context, orgID, endpointID string) er
 	})
 }
 
+// EnqueueAuditEvent maps supported audit events to webhook delivery rows in the
+// audit writer's transaction. Unmapped audit events require no webhook work.
+func (s *Store) EnqueueAuditEvent(ctx context.Context, tx *postgres.Tx, orgID string, eventID int64, createdAt time.Time, eventType audit.EventType) error {
+	webhookType, ok := WebhookEventType(eventType)
+	if !ok {
+		return nil
+	}
+	return s.EnqueueDeliveriesTx(ctx, tx, orgID, eventID, createdAt, webhookType)
+}
+
 // EnqueueDeliveries inserts the pending fan-out in its own tenant transaction.
 // Call EnqueueDeliveriesTx when the event and fan-out must commit atomically.
 func (s *Store) EnqueueDeliveries(ctx context.Context, orgID string, eventID int64, eventCreatedAt time.Time, eventType string) error {
@@ -267,6 +318,9 @@ func (s *Store) ListDueDeliveries(ctx context.Context, orgID string, now time.Ti
 			}
 			if data == nil {
 				data = map[string]any{}
+			}
+			if webhookType, ok := WebhookEventType(audit.EventType(eventType)); ok {
+				eventType = webhookType
 			}
 			due.Event = Event{
 				ID:        strconv.FormatInt(due.EventID, 10),
