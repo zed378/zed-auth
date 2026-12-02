@@ -118,6 +118,10 @@ services:
       # (P3-10) — and a factor secret must never be stored unencrypted, so
       # without a key the service refuses to enrol rather than improvising.
       AUTH_MFA_SEAL_KEY_REF: ${AUTH_MFA_SEAL_KEY_REF:-}
+      # Webhooks (P4-12). Off until a 32-byte seal key is referenced; endpoints
+      # can only be registered for the exact hosts listed, comma-separated.
+      AUTH_WEBHOOK_SEAL_KEY_REF: ${AUTH_WEBHOOK_SEAL_KEY_REF:-}
+      AUTH_WEBHOOK_ALLOWED_HOSTS: ${AUTH_WEBHOOK_ALLOWED_HOSTS:-}
       AUTH_LOG_LEVEL: debug
       AUTH_LOG_FORMAT: json
     volumes:

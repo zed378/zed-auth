@@ -116,6 +116,10 @@ services:
       #   sudo ./secrets.sh mfa-seal-key
       #   AUTH_MFA_SEAL_KEY_REF=file:/etc/zed-auth/secrets/mfa-seal-key   (where the secrets directory is mounted below — NOT /run/secrets, which this file does not mount; a set-but-unreadable key is fatal at startup)
       AUTH_MFA_SEAL_KEY_REF: ${AUTH_MFA_SEAL_KEY_REF:-}
+      # Webhooks (P4-12). Off until a 32-byte seal key is referenced; endpoints
+      # can only be registered for the exact hosts listed, comma-separated.
+      AUTH_WEBHOOK_SEAL_KEY_REF: ${AUTH_WEBHOOK_SEAL_KEY_REF:-}
+      AUTH_WEBHOOK_ALLOWED_HOSTS: ${AUTH_WEBHOOK_ALLOWED_HOSTS:-}
       # Login anomaly detection (P3-08). Detection is on and tells nobody;
       # notifications stay OFF until the false-positive rate has been read off
       # auth_login_anomalies_total on real traffic. No geolocation database

@@ -25,6 +25,11 @@ from pathlib import Path
 # Phase 0 ships the operational probes. The identity and authorization
 # endpoints arrive in Phase 1 (P1-05 onward).
 SHIPPED = {
+    # P4-12: six operations across three resource paths.
+    "/v1/organizations/{org_id}/webhooks",
+    "/v1/organizations/{org_id}/webhooks/{endpoint_id}",
+    "/v1/organizations/{org_id}/webhooks/{endpoint_id}/deliveries",
+
     "/login/social/{provider}",
     "/login/social/{provider}/callback",
     # P1-06. The authorization endpoint is served and real; discovery

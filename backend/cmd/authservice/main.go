@@ -59,6 +59,7 @@ import (
 	"github.com/zed378/zed-auth/backend/internal/social"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 	"github.com/zed378/zed-auth/backend/internal/user"
+	"github.com/zed378/zed-auth/backend/internal/webhook"
 )
 
 // version is set at build time: -ldflags "-X main.version=$(git rev-parse --short HEAD)".
@@ -191,6 +192,55 @@ func run() error {
 	// the seam later would mean touching every call site.
 	auditor := audit.NewWriter(db, log, nil)
 	auditor.SetObserver(auditObserver{m: metrics})
+
+	var webhookAPI httpserver.Webhooks
+	if cfg.Webhook.Enabled() {
+		box, err := webhook.NewSecretBox(secrets.webhookSealKey)
+		if err != nil {
+			return fmt.Errorf("construct webhook secret box: %w", err)
+		}
+		webhookStore, err := webhook.NewStore(db, box)
+		if err != nil {
+			return fmt.Errorf("construct webhook store: %w", err)
+		}
+		policy := webhook.URLPolicy{AllowedHosts: cfg.Webhook.AllowedHosts}
+		auditor.WebhookHook = webhookStore.EnqueueAuditEvent
+		webhookAPI = &webhook.Handler{Store: webhookStore, Policy: policy, Audit: auditor}
+
+		go func() {
+			worker := &webhook.Worker{
+				Store:    webhookStore,
+				Policy:   policy,
+				Notifier: webhook.AuditDisableNotifier{Writer: auditor},
+				OnError: func(orgID string, err error) {
+					log.Error("webhook delivery pass failed",
+						slog.String("org_id", orgID), slog.String("error", err.Error()))
+				},
+			}
+			err := worker.Run(ctx, func(orgCtx context.Context) ([]string, error) {
+				var orgIDs []string
+				err := db.WithInstanceScope(orgCtx, "listing active organizations for webhook delivery", func(tx *postgres.Tx) error {
+					rows, err := tx.Query(orgCtx, "SELECT id::text FROM organizations WHERE status = 'active' ORDER BY id")
+					if err != nil {
+						return err
+					}
+					defer rows.Close()
+					for rows.Next() {
+						var orgID string
+						if err := rows.Scan(&orgID); err != nil {
+							return err
+						}
+						orgIDs = append(orgIDs, orgID)
+					}
+					return rows.Err()
+				})
+				return orgIDs, err
+			})
+			if err != nil && ctx.Err() == nil {
+				log.Error("webhook worker stopped")
+			}
+		}()
+	}
 
 	// docs/PLAN/08 Part B requires the cross-tenant database path to be auditable.
 	// A hook rather than a direct call, because audit already imports postgres
@@ -993,6 +1043,7 @@ func run() error {
 		MfaAPI:          mfaAPI,
 		ProjectGrantAPI: projectGrants,
 		AccountAPI:      accountAPI,
+		WebhookAPI:      webhookAPI,
 		// Explicit configuration, not inferred from the environment: see the
 		// comment on config.HTTPConfig.TrustProxyHeaders. Defaults to false,
 		// so a deployment behind a proxy that forwards client headers
@@ -1101,6 +1152,8 @@ type serviceSecrets struct {
 	// mfaSealKey encrypts stored factor secrets (P3-02). Empty means MFA is
 	// not configured, which config.MFAConfig documents as a deliberate state.
 	mfaSealKey []byte
+
+	webhookSealKey []byte
 }
 
 // resolveSecrets reads every configured secret reference.
@@ -1132,6 +1185,14 @@ func resolveSecrets(cfg *config.Config) (serviceSecrets, error) {
 			return out, fmt.Errorf("resolve MFA seal key: %w", err)
 		}
 		out.mfaSealKey = raw
+	}
+
+	if cfg.Webhook.Enabled() {
+		raw, err := resolver.Resolve(config.SecretRef(cfg.Webhook.SealKeyRef))
+		if err != nil {
+			return out, fmt.Errorf("resolve webhook seal key: %w", err)
+		}
+		out.webhookSealKey = raw
 	}
 
 	return out, nil

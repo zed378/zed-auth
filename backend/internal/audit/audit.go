@@ -301,6 +301,8 @@ type Writer struct {
 	// should "ideally" be forwarded; this is the seam, a no-op until P5-08
 	// wires a real one.
 	forwarder Forwarder
+
+	WebhookHook func(ctx context.Context, tx *postgres.Tx, orgID string, eventID int64, createdAt time.Time, eventType EventType) error
 }
 
 // Forwarder ships an event beyond this database.
@@ -360,15 +362,23 @@ func (w *Writer) Write(ctx context.Context, tx *postgres.Tx, e Event) error {
 
 	const q = `
 		INSERT INTO events (org_id, actor_user_id, event_type, payload, ip, request_id)
-		VALUES (NULLIF($1,'')::uuid, NULLIF($2,'')::uuid, $3, $4::jsonb, NULLIF($5,'')::inet, NULLIF($6,''))`
+		VALUES (NULLIF($1,'')::uuid, NULLIF($2,'')::uuid, $3, $4::jsonb, NULLIF($5,'')::inet, NULLIF($6,''))
+		RETURNING id, created_at`
 
 	requestID := e.RequestID
 	if requestID == "" {
 		requestID = observability.RequestIDFromContext(ctx)
 	}
 
-	if _, err := tx.Exec(ctx, q, e.OrgID, e.ActorUserID, string(e.Type), payload, e.IP, requestID); err != nil {
+	var eventID int64
+	var createdAt time.Time
+	if err := tx.QueryRow(ctx, q, e.OrgID, e.ActorUserID, string(e.Type), payload, e.IP, requestID).Scan(&eventID, &createdAt); err != nil {
 		return fmt.Errorf("audit: write %s: %w", e.Type, err)
+	}
+	if w.WebhookHook != nil && !tx.IsInstanceScoped() {
+		if err := w.WebhookHook(ctx, tx, e.OrgID, eventID, createdAt, e.Type); err != nil {
+			return fmt.Errorf("audit: enqueue webhook for %s: %w", e.Type, err)
+		}
 	}
 
 	w.forward(ctx, e)

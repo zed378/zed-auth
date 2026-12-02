@@ -472,3 +472,27 @@ func TestLoadFrom_AnomalyNotificationsDefaultOff(t *testing.T) {
 		t.Errorf("the anomaly settings were not read: %+v", cfg.Anomaly)
 	}
 }
+
+func TestLoadFromWebhookConfig(t *testing.T) {
+	cfg, err := LoadFrom(env(valid()))
+	if err != nil {
+		t.Fatalf("load defaults: %v", err)
+	}
+	if cfg.Webhook.Enabled() || cfg.Webhook.SealKeyRef != "" || len(cfg.Webhook.AllowedHosts) != 0 {
+		t.Fatalf("webhooks should be disabled and have no hosts by default: %+v", cfg.Webhook)
+	}
+
+	m := valid()
+	m["AUTH_WEBHOOK_ALLOWED_HOSTS"] = " hooks.example.test, api.example.test , ,"
+	m["AUTH_WEBHOOK_SEAL_KEY_REF"] = "file:/etc/auth/webhook-seal"
+	cfg, err = LoadFrom(env(m))
+	if err != nil {
+		t.Fatalf("load configured webhook: %v", err)
+	}
+	if !cfg.Webhook.Enabled() || cfg.Webhook.SealKeyRef != "file:/etc/auth/webhook-seal" {
+		t.Fatalf("configured seal key should enable webhooks: %+v", cfg.Webhook)
+	}
+	if got, want := strings.Join(cfg.Webhook.AllowedHosts, ","), "hooks.example.test,api.example.test"; got != want {
+		t.Fatalf("AllowedHosts = %q, want %q", got, want)
+	}
+}

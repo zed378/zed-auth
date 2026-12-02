@@ -442,7 +442,7 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | **WIP** — outbound primitives and storage (migration 48) on `main`, not wired; store, API, delivery worker and remaining abuse cases open |
+| **Status** | **WIP** — backend built and reviewed; notification channel, `user.deleted` mapping, real-receiver and staging acceptance open |
 | **Depends on** | P0-12 |
 | **Plan refs** | `docs/PLAN/05-API-CONTRACT.md` § Rate Limiting, Idempotency, Webhooks, `docs/PLAN/16-IMPLEMENTATION-ROADMAP.md` § Phase 4 |
 | **Spec required** | Yes — outbound requests are an SSRF surface |
