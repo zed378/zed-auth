@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - PF-27: organization settings
+
+- Owners can edit the organization name and domain; branding and domain verification are blocked on missing API ([record](./records/2026-12-02-PF-27-organization-settings.md)).
+
 ### 2026-12-02 - P4-12: owner decisions
 
 - The webhook event is named `user.deactivated`; organization administrators are mailed when an endpoint is disabled (ADR-031, [record](./records/2026-12-02-P4-12-webhooks.md)).

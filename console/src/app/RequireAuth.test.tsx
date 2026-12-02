@@ -117,6 +117,15 @@ describe("a route that needs a role", () => {
 
     expect(await screen.findByText(/Policies/i)).toBeInTheDocument();
   });
+
+  it("blocks /settings for roles without organization-owner access", async () => {
+    signIn(["ORG_ADMIN"]);
+
+    renderAt("/settings");
+
+    expect(await screen.findByText(/do not have access/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Organization settings/i })).not.toBeInTheDocument();
+  });
 });
 
 describe("a route that needs only a session", () => {

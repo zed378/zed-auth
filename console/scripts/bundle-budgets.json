@@ -8,7 +8,7 @@
     "src/pages/AuditLogPage.tsx": 2594,
     "src/pages/AuthorizationsPage.tsx": 6098,
     "src/pages/GrantedProjectsPage.tsx": 6115,
-    "src/pages/PlaceholderPage.tsx": 541,
+    "src/pages/OrganizationSettingsPage.tsx": 4942,
     "src/pages/PoliciesPage.tsx": 6537,
     "src/pages/ProjectGrantsPage.tsx": 7674,
     "src/pages/ProjectsPage.tsx": 3790,
