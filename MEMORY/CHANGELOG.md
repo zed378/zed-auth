@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - P4-12: webhook storage with row-level security
+
+- Migration `20261202000048_webhooks` adds `webhook_endpoints` and `webhook_deliveries` with row-level security and least-privilege grants. Nothing reads or writes them yet, so no webhook capability is available. Parent task remains WIP ([record](./records/2026-12-02-P4-12-webhook-storage.md)).
+
 ### 2026-12-02 - PF-33: user detail Sessions tab
 
 - The Sessions tab marks the current session "This device", shows last activity as relative time, uses the secondary variant for revoke, and keeps a busy control visible while an optimistically removed row is being revoked. Parent task remains WIP ([record](./records/2026-12-02-PF-33-sessions-tab.md)).
