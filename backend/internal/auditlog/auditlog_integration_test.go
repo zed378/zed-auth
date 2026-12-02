@@ -429,6 +429,25 @@ func TestFilteringByActor(t *testing.T) {
 	}
 }
 
+// An event dated in a month before the database was created must be writable.
+//
+// Migrations seed the current month and three ahead, never the past, so a test
+// that wrote an event "two days ago" failed with "no partition of relation
+// events found for row" on the 1st and 2nd of every month and passed on every
+// other day. The harness now creates the two previous months; this is the
+// check that it does.
+func TestEventsAcceptTheTwoPreviousMonths(t *testing.T) {
+	f := setup(t)
+
+	for _, months := range []int{1, 2} {
+		f.factory.Exec(`
+			INSERT INTO events (org_id, actor_user_id, event_type, payload, created_at)
+			VALUES ($1, $2, 'user.login.success', '{}'::jsonb,
+			        date_trunc('month', now() - make_interval(months => $3::int)))`,
+			f.orgA, f.userID, months)
+	}
+}
+
 func TestFilteringByTimeRange(t *testing.T) {
 	f := setup(t)
 	f.grant(management.OrgAdmin, f.orgA)
