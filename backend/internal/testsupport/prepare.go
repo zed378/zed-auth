@@ -55,6 +55,21 @@ func prepare(ctx context.Context, stack *Stack) error {
 		return err
 	}
 
+	// Migrations seed the current month and three ahead, never the past: in a
+	// real deployment the past already exists. A fresh test database has no
+	// partition for last month, so a test that writes an event "two days ago"
+	// failed with "no partition of relation events found for row" on the 1st
+	// and 2nd of every month and passed on every other day.
+	//
+	// Made through the production function, so each partition keeps the
+	// append-only privileges the migrations give it.
+	for _, back := range []int{1, 2} {
+		if _, err := db.ExecContext(ctx,
+			`SELECT ensure_events_partition((CURRENT_DATE - make_interval(months => $1::int))::date)`, back); err != nil {
+			return fmt.Errorf("create the events partition %d month(s) back: %w", back, err)
+		}
+	}
+
 	return nil
 }
 
