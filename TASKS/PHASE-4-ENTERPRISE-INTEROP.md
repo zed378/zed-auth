@@ -442,7 +442,7 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | **WIP** — storage slice only (migration 48); store, API, delivery worker and abuse cases open |
 | **Depends on** | P0-12 |
 | **Plan refs** | `docs/PLAN/05-API-CONTRACT.md` § Rate Limiting, Idempotency, Webhooks, `docs/PLAN/16-IMPLEMENTATION-ROADMAP.md` § Phase 4 |
 | **Spec required** | Yes — outbound requests are an SSRF surface |
