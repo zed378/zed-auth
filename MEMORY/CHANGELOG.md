@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - P0-14: staging synced with `e8ce865`
+
+- Backend and console deployed, migration 48 applied, 71 acceptance checks passed; webhooks off and public site held ([record](./records/2026-12-02-P0-14-staging-sync-e8ce865.md)).
+
 ### 2026-12-02 - P4-12: owner decisions
 
 - The webhook event is named `user.deactivated`; organization administrators are mailed when an endpoint is disabled (ADR-031, [record](./records/2026-12-02-P4-12-webhooks.md)).
