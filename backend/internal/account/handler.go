@@ -23,6 +23,7 @@ import (
 	"github.com/zed378/zed-auth/backend/internal/management"
 	"github.com/zed378/zed-auth/backend/internal/ratelimit"
 	"github.com/zed378/zed-auth/backend/internal/session"
+	"github.com/zed378/zed-auth/backend/internal/social"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
@@ -43,10 +44,29 @@ type Validator interface {
 	Validate(ctx context.Context, tx *postgres.Tx, orgID, userID, password string) error
 }
 
-// Policies reads the organization's password policy. Satisfied by
+// Policies reads the organization's password and login policies. Satisfied by
 // authn.PolicyStore.
 type Policies interface {
 	Policy(ctx context.Context, tx *postgres.Tx, orgID string) (authn.Policy, error)
+	LoginPolicy(ctx context.Context, tx *postgres.Tx, orgID string) (authn.LoginPolicy, error)
+}
+
+// Identities reads and removes a user's linked social identities. Satisfied
+// by social.Store.
+type Identities interface {
+	ListForUser(ctx context.Context, tx *postgres.Tx, userID string) ([]social.Identity, error)
+	UnlinkByProvider(ctx context.Context, tx *postgres.Tx, userID string, provider social.Provider) (social.Identity, error)
+}
+
+// LinkStarts issues single-use hosted link-start handles. Satisfied by
+// social.LinkStartStore.
+type LinkStarts interface {
+	Issue(ctx context.Context, start social.LinkStart) (string, error)
+}
+
+// AccountQuota bounds link starts per account. Satisfied by *ratelimit.Quotas.
+type AccountQuota interface {
+	Consume(ctx context.Context, key string, now time.Time) ratelimit.Verdict
 }
 
 // Limiter is sign-in's per-address bound (P1-13). Satisfied by ratelimit.Limiter.
@@ -66,7 +86,7 @@ type RefreshRevoker interface {
 	RevokeForSessions(ctx context.Context, tx *postgres.Tx, sessionIDs []string) (int64, error)
 }
 
-// Handler implements GetMe and ChangeMyPassword.
+// Handler implements /v1/me, /v1/me/password, and /v1/me/identities.
 type Handler struct {
 	DB          *postgres.DB
 	Audit       management.Recorder
@@ -77,6 +97,15 @@ type Handler struct {
 	Limiter     Limiter
 	Sessions    Sessions
 	Refresh     RefreshRevoker
+
+	// Account linking (P4-11). AccountSettingsURL, Issuer, LinkStarts, and
+	// EnabledProviders must all be set before linking can begin.
+	Identities         Identities
+	LinkStarts         LinkStarts
+	LinkQuota          AccountQuota
+	Issuer             string
+	AccountSettingsURL string
+	EnabledProviders   []social.Provider
 
 	// BreachChecked reports whether new passwords are checked against a corpus,
 	// so the screen states the rule truthfully rather than promising a check

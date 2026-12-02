@@ -32,6 +32,7 @@ SHIPPED = {
 
     "/login/social/{provider}",
     "/login/social/{provider}/callback",
+    "/login/social/{provider}/link",
     # P1-06. The authorization endpoint is served and real; discovery
     # advertises it from the same commit, which is the only way the document
     # stays true.
@@ -79,6 +80,9 @@ SHIPPED = {
     # current password and shares sign-in's bound.
     "/v1/me",
     "/v1/me/password",
+    "/v1/me/identities",
+    "/v1/me/identities/{provider}",
+    "/v1/me/identities/{provider}/link",
     "/v1/me/mfa",
     "/v1/me/mfa/totp",
     "/v1/me/mfa/totp/{factor_id}/confirm",

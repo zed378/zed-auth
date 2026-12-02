@@ -41,6 +41,7 @@ import (
 	"github.com/zed378/zed-auth/backend/internal/session"
 	"github.com/zed378/zed-auth/backend/internal/sessionapi"
 	"github.com/zed378/zed-auth/backend/internal/signing"
+	"github.com/zed378/zed-auth/backend/internal/social"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 	"github.com/zed378/zed-auth/backend/internal/testsupport"
 	"github.com/zed378/zed-auth/backend/internal/user"
@@ -64,12 +65,15 @@ func (c *switchableCorpus) Breached(context.Context, string) (bool, error) { ret
 
 type fixture struct {
 	db       *postgres.DB
+	rdb      *redis.Client
 	factory  *testsupport.Factory
 	handler  http.Handler
 	signer   *signing.Signer
 	sessions *session.Manager
 	corpus   *switchableCorpus
 	users    *authn.UserStore
+	api      *Handler
+	auditor  *audit.Writer
 
 	orgID, clientID, member string
 }
@@ -134,9 +138,17 @@ func setup(t *testing.T) *fixture {
 		Validator: &authn.PasswordValidator{
 			Policies: authn.NewPolicyStore(discard()), Breaches: corpus, Audit: auditor,
 		},
-		Policies: authn.NewPolicyStore(discard()),
-		Limiter:  ratelimit.New(rdb, nil, discard()),
-		Sessions: sessions, Refresh: token.NewRefreshStore(), BreachChecked: true, Log: discard(),
+		Policies:           authn.NewPolicyStore(discard()),
+		Limiter:            ratelimit.New(rdb, nil, discard()),
+		Sessions:           sessions,
+		Refresh:            token.NewRefreshStore(),
+		Identities:         social.NewStore(),
+		LinkStarts:         social.NewLinkStartStore(rdb),
+		Issuer:             issuer,
+		AccountSettingsURL: "https://console.example.test/account",
+		EnabledProviders:   []social.Provider{social.Google, social.Microsoft, social.GitHub},
+		BreachChecked:      true,
+		Log:                discard(),
 	}
 
 	srv := httpserver.New(config.HTTPConfig{
@@ -163,8 +175,8 @@ func setup(t *testing.T) *fixture {
 	})
 
 	return &fixture{
-		db: db, factory: factory, handler: srv.Handler(), signer: signing.NewSigner(keys),
-		sessions: sessions, corpus: corpus, users: users,
+		db: db, rdb: rdb, factory: factory, handler: srv.Handler(), signer: signing.NewSigner(keys),
+		sessions: sessions, corpus: corpus, users: users, api: api, auditor: auditor,
 		orgID: orgID, clientID: clientID, member: member,
 	}
 }

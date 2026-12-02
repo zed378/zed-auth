@@ -91,10 +91,10 @@ const (
 
 // Defines values for OrganizationSettingsAllowedLoginMethods.
 const (
-	Github    OrganizationSettingsAllowedLoginMethods = "github"
-	Google    OrganizationSettingsAllowedLoginMethods = "google"
-	Microsoft OrganizationSettingsAllowedLoginMethods = "microsoft"
-	Password  OrganizationSettingsAllowedLoginMethods = "password"
+	OrganizationSettingsAllowedLoginMethodsGithub    OrganizationSettingsAllowedLoginMethods = "github"
+	OrganizationSettingsAllowedLoginMethodsGoogle    OrganizationSettingsAllowedLoginMethods = "google"
+	OrganizationSettingsAllowedLoginMethodsMicrosoft OrganizationSettingsAllowedLoginMethods = "microsoft"
+	OrganizationSettingsAllowedLoginMethodsPassword  OrganizationSettingsAllowedLoginMethods = "password"
 )
 
 // Defines values for OrganizationUpdateStatus.
@@ -127,6 +127,13 @@ const (
 	Email       SamlAttribute = "email"
 	RoleKeys    SamlAttribute = "role_keys"
 	Username    SamlAttribute = "username"
+)
+
+// Defines values for SocialProvider.
+const (
+	SocialProviderGithub    SocialProvider = "github"
+	SocialProviderGoogle    SocialProvider = "google"
+	SocialProviderMicrosoft SocialProvider = "microsoft"
 )
 
 // Defines values for TokenResponseTokenType.
@@ -862,6 +869,12 @@ type GrantUpdate struct {
 	RoleKeys []RoleKey `json:"role_keys"`
 }
 
+// IdentityLinkStart defines model for IdentityLinkStart.
+type IdentityLinkStart struct {
+	// RedirectUrl Same-origin hosted link-start URL for the user's browser.
+	RedirectUrl string `json:"redirect_url"`
+}
+
 // Introspection RFC 7662's response. When `active` is false it is the ONLY property
 // present - every negative case answers identically, so nothing here can
 // be used to tell them apart.
@@ -913,6 +926,47 @@ type JWK struct {
 // JWKS defines model for JWKS.
 type JWKS struct {
 	Keys []JWK `json:"keys"`
+}
+
+// LinkedIdentity One linked social identity belonging to the caller. Never exposes provider subject or email.
+type LinkedIdentity struct {
+	// Id A resource's stable identifier. Not sequential and not guessable.
+	//
+	// **This was specified as a prefixed, sortable identifier** — `usr_`,
+	// `org_`, `prj_` — and is a UUID instead. The change is deliberate and is
+	// recorded as `PG-23`.
+	//
+	// The prefix has a real benefit: an id pasted into a support ticket is
+	// self-describing, and passing a project id where a user id belongs is
+	// visible on sight rather than at the database. What it cannot survive is
+	// being applied to only part of the surface. `docs/PLAN/04` makes every
+	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
+	// callers store as a user's permanent key.
+	//
+	// Prefixing only the Management API would give the same user two
+	// identifiers and make every consumer convert between them, which is a
+	// larger and more permanent papercut than the one the prefix removes.
+	// Prefixing everything means changing `sub`, which is a protocol field
+	// with its own conventions and a value integrators have already stored.
+	//
+	// So: UUIDs everywhere, and if prefixed identifiers are wanted later they
+	// arrive everywhere at once or not at all.
+	Id       ResourceId `json:"id"`
+	LinkedAt time.Time  `json:"linked_at"`
+
+	// Provider Supported external social identity providers.
+	Provider SocialProvider `json:"provider"`
+}
+
+// LinkedIdentityList defines model for LinkedIdentityList.
+type LinkedIdentityList struct {
+	// AvailableProviders Configured providers permitted for linking by the caller's organization. Empty when linking is unconfigured.
+	AvailableProviders []SocialProvider `json:"available_providers"`
+
+	// HasPassword Whether the caller currently holds a local password as a primary sign-in method.
+	HasPassword bool             `json:"has_password"`
+	Identities  []LinkedIdentity `json:"identities"`
 }
 
 // LivenessStatus The complete `/healthz` response. There are no other fields, and none
@@ -2200,6 +2254,9 @@ type SessionRevocation struct {
 	Revoked int `json:"revoked"`
 }
 
+// SocialProvider Supported external social identity providers.
+type SocialProvider string
+
 // TokenResponse A successful token response (RFC 6749 § 5.1).
 type TokenResponse struct {
 	// AccessToken A JWT with `typ: at+jwt`. Verify it against the JWKS at
@@ -2745,6 +2802,9 @@ type FactorId = ResourceId
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
+// IdentityProvider Supported external social identity providers.
+type IdentityProvider = SocialProvider
+
 // OrganizationId A resource's stable identifier. Not sequential and not guessable.
 //
 // **This was specified as a prefixed, sortable identifier** — `usr_`,
@@ -2929,6 +2989,16 @@ type RateLimited = Error
 // (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
 // writes one error path rather than one per endpoint.
 type Unauthorized = Error
+
+// StartMyIdentityLinkParams defines parameters for StartMyIdentityLink.
+type StartMyIdentityLinkParams struct {
+	// IdempotencyKey A client-generated key making a retried `POST` safe. Replaying a
+	// request with the same key returns the original result rather than
+	// creating a second resource — which matters most for automated
+	// provisioning, where a network timeout is indistinguishable from a
+	// failure (`docs/PLAN/05` Part B).
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
 
 // RegenerateMyRecoveryCodesParams defines parameters for RegenerateMyRecoveryCodes.
 type RegenerateMyRecoveryCodesParams struct {
@@ -3464,6 +3534,15 @@ type ServerInterface interface {
 	// Read the caller's own account
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// Read the caller's linked social identities
+	// (GET /v1/me/identities)
+	ListMyIdentities(w http.ResponseWriter, r *http.Request)
+	// Unlink a social provider from the caller's account
+	// (DELETE /v1/me/identities/{provider})
+	UnlinkMyIdentity(w http.ResponseWriter, r *http.Request, provider IdentityProvider)
+	// Start linking a social provider to the caller's account
+	// (POST /v1/me/identities/{provider}/link)
+	StartMyIdentityLink(w http.ResponseWriter, r *http.Request, provider IdentityProvider, params StartMyIdentityLinkParams)
 	// Read the caller's second factors
 	// (GET /v1/me/mfa)
 	GetMyMfa(w http.ResponseWriter, r *http.Request)
@@ -3701,6 +3780,24 @@ func (_ Unimplemented) CheckAuthorization(w http.ResponseWriter, r *http.Request
 // Read the caller's own account
 // (GET /v1/me)
 func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read the caller's linked social identities
+// (GET /v1/me/identities)
+func (_ Unimplemented) ListMyIdentities(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Unlink a social provider from the caller's account
+// (DELETE /v1/me/identities/{provider})
+func (_ Unimplemented) UnlinkMyIdentity(w http.ResponseWriter, r *http.Request, provider IdentityProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start linking a social provider to the caller's account
+// (POST /v1/me/identities/{provider}/link)
+func (_ Unimplemented) StartMyIdentityLink(w http.ResponseWriter, r *http.Request, provider IdentityProvider, params StartMyIdentityLinkParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4196,6 +4293,112 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyIdentities operation middleware
+func (siw *ServerInterfaceWrapper) ListMyIdentities(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, Oauth2Scopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyIdentities(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlinkMyIdentity operation middleware
+func (siw *ServerInterfaceWrapper) UnlinkMyIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "provider" -------------
+	var provider IdentityProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, Oauth2Scopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlinkMyIdentity(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartMyIdentityLink operation middleware
+func (siw *ServerInterfaceWrapper) StartMyIdentityLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "provider" -------------
+	var provider IdentityProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, Oauth2Scopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartMyIdentityLinkParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartMyIdentityLink(w, r, provider, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7710,6 +7913,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/identities", wrapper.ListMyIdentities)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/me/identities/{provider}", wrapper.UnlinkMyIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/identities/{provider}/link", wrapper.StartMyIdentityLink)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me/mfa", wrapper.GetMyMfa)
 	})
 	r.Group(func(r chi.Router) {
@@ -8151,6 +8363,212 @@ type GetMe500JSONResponse struct{ InternalErrorJSONResponse }
 func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMyIdentitiesRequestObject struct {
+}
+
+type ListMyIdentitiesResponseObject interface {
+	VisitListMyIdentitiesResponse(w http.ResponseWriter) error
+}
+
+type ListMyIdentities200JSONResponse LinkedIdentityList
+
+func (response ListMyIdentities200JSONResponse) VisitListMyIdentitiesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMyIdentities401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListMyIdentities401JSONResponse) VisitListMyIdentitiesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ListMyIdentities429JSONResponse struct{ RateLimitedJSONResponse }
+
+func (response ListMyIdentities429JSONResponse) VisitListMyIdentitiesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type ListMyIdentities500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response ListMyIdentities500JSONResponse) VisitListMyIdentitiesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UnlinkMyIdentityRequestObject struct {
+	Provider IdentityProvider `json:"provider"`
+}
+
+type UnlinkMyIdentityResponseObject interface {
+	VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error
+}
+
+type UnlinkMyIdentity204Response struct {
+}
+
+func (response UnlinkMyIdentity204Response) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UnlinkMyIdentity400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UnlinkMyIdentity400JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UnlinkMyIdentity401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UnlinkMyIdentity401JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UnlinkMyIdentity403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response UnlinkMyIdentity403JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UnlinkMyIdentity404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UnlinkMyIdentity404JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UnlinkMyIdentity409JSONResponse struct{ ConflictJSONResponse }
+
+func (response UnlinkMyIdentity409JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UnlinkMyIdentity429JSONResponse struct{ RateLimitedJSONResponse }
+
+func (response UnlinkMyIdentity429JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type UnlinkMyIdentity500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response UnlinkMyIdentity500JSONResponse) VisitUnlinkMyIdentityResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type StartMyIdentityLinkRequestObject struct {
+	Provider IdentityProvider `json:"provider"`
+	Params   StartMyIdentityLinkParams
+}
+
+type StartMyIdentityLinkResponseObject interface {
+	VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error
+}
+
+type StartMyIdentityLink200JSONResponse IdentityLinkStart
+
+func (response StartMyIdentityLink200JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type StartMyIdentityLink400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response StartMyIdentityLink400JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type StartMyIdentityLink401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response StartMyIdentityLink401JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type StartMyIdentityLink403JSONResponse struct{ ForbiddenJSONResponse }
+
+func (response StartMyIdentityLink403JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type StartMyIdentityLink429JSONResponse struct{ RateLimitedJSONResponse }
+
+func (response StartMyIdentityLink429JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Retry-After", fmt.Sprint(response.Headers.RetryAfter))
+	w.Header().Set("X-RateLimit-Limit", fmt.Sprint(response.Headers.XRateLimitLimit))
+	w.Header().Set("X-RateLimit-Remaining", fmt.Sprint(response.Headers.XRateLimitRemaining))
+	w.Header().Set("X-RateLimit-Reset", fmt.Sprint(response.Headers.XRateLimitReset))
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response.Body)
+}
+
+type StartMyIdentityLink500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response StartMyIdentityLink500JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type StartMyIdentityLink503JSONResponse Error
+
+func (response StartMyIdentityLink503JSONResponse) VisitStartMyIdentityLinkResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -13064,6 +13482,15 @@ type StrictServerInterface interface {
 	// Read the caller's own account
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// Read the caller's linked social identities
+	// (GET /v1/me/identities)
+	ListMyIdentities(ctx context.Context, request ListMyIdentitiesRequestObject) (ListMyIdentitiesResponseObject, error)
+	// Unlink a social provider from the caller's account
+	// (DELETE /v1/me/identities/{provider})
+	UnlinkMyIdentity(ctx context.Context, request UnlinkMyIdentityRequestObject) (UnlinkMyIdentityResponseObject, error)
+	// Start linking a social provider to the caller's account
+	// (POST /v1/me/identities/{provider}/link)
+	StartMyIdentityLink(ctx context.Context, request StartMyIdentityLinkRequestObject) (StartMyIdentityLinkResponseObject, error)
 	// Read the caller's second factors
 	// (GET /v1/me/mfa)
 	GetMyMfa(ctx context.Context, request GetMyMfaRequestObject) (GetMyMfaResponseObject, error)
@@ -13437,6 +13864,83 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListMyIdentities operation middleware
+func (sh *strictHandler) ListMyIdentities(w http.ResponseWriter, r *http.Request) {
+	var request ListMyIdentitiesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListMyIdentities(ctx, request.(ListMyIdentitiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMyIdentities")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMyIdentitiesResponseObject); ok {
+		if err := validResponse.VisitListMyIdentitiesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlinkMyIdentity operation middleware
+func (sh *strictHandler) UnlinkMyIdentity(w http.ResponseWriter, r *http.Request, provider IdentityProvider) {
+	var request UnlinkMyIdentityRequestObject
+
+	request.Provider = provider
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UnlinkMyIdentity(ctx, request.(UnlinkMyIdentityRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlinkMyIdentity")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlinkMyIdentityResponseObject); ok {
+		if err := validResponse.VisitUnlinkMyIdentityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartMyIdentityLink operation middleware
+func (sh *strictHandler) StartMyIdentityLink(w http.ResponseWriter, r *http.Request, provider IdentityProvider, params StartMyIdentityLinkParams) {
+	var request StartMyIdentityLinkRequestObject
+
+	request.Provider = provider
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.StartMyIdentityLink(ctx, request.(StartMyIdentityLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartMyIdentityLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartMyIdentityLinkResponseObject); ok {
+		if err := validResponse.VisitStartMyIdentityLinkResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

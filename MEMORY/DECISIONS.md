@@ -70,6 +70,28 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 
 ## Log
 
+### ADR-032 — A passkey is not a primary sign-in method, and linking returns to one configured address
+
+| | |
+|---|---|
+| **Date** | 2026-12-02 |
+| **Status** | Accepted |
+| **Task** | `P4-11` |
+| **Deciders** | Project owner |
+
+**Context** — The `P4-11` spec counted a passkey as a way to sign in, but the service
+only asks for one after a password or social sign-in. It also required a fixed return
+destination after the provider callback, and none was configured.
+
+**Decision** — Unlinking a provider requires a local password or another linked
+provider. After linking, the browser returns to `AUTH_ACCOUNT_SETTINGS_URL`; linking
+is refused while it is unset. Paths that can remove a primary method lock the user row
+and check in a following statement.
+
+**Consequences** — A user whose only credentials are one provider and a passkey cannot
+unlink that provider. The forced password clear used for compromise containment still
+succeeds even if it leaves no primary method; password reset is the way back.
+
 ### ADR-031 — Webhooks name the event `user.deactivated`, and a disabled endpoint is mailed to the administrators
 
 | | |

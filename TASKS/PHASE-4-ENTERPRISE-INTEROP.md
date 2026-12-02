@@ -412,7 +412,7 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | **WIP** — backend and abuse tests done; console screen, E2E and `P4-10` acceptance open |
 | **Depends on** | P4-10 |
 | **Plan refs** | `docs/PLAN/05-API-CONTRACT.md` § Social login, `docs/UI-UX/08-PAGE-SPECIFICATIONS.md` (Personal account settings — linked social logins) |
 | **Spec required** | Yes — identity binding is an attack surface |

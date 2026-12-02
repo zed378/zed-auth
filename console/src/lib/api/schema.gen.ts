@@ -28,6 +28,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/login/social/{provider}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start hosted authenticated social account linking
+         * @description Consumes a single-use link-start handle issued by
+         *     `POST /v1/me/identities/{provider}/link`, verifies that the browser
+         *     carries the same live session bound to the caller's user and
+         *     organization, sets a Secure, HttpOnly, host-only browser binding cookie,
+         *     and redirects to the configured provider with PKCE, OIDC nonce where
+         *     applicable, and single-use OAuth state (`LinkIntent`). Fails closed to
+         *     the configured `AUTH_ACCOUNT_SETTINGS_URL` with `?social_link=failed`
+         *     when the session, handle, provider, or policy check fails.
+         */
+        get: operations["socialLinkStart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login/social/{provider}/callback": {
         parameters: {
             query?: never;
@@ -38,12 +65,17 @@ export interface paths {
         /**
          * Complete a hosted social provider callback
          * @description Validates browser-bound single-use state before exchanging the code.
-         *     The tenant and pending request come from server-bound context, never
-         *     callback query parameters. Rechecks organization policy, resolves an
-         *     existing linked account by stable provider subject, and enforces account
-         *     status and local MFA before issuing a session. Session authentication
-         *     methods name the provider. Unknown identities and provider failures use
-         *     the same generic hosted error. Codes and provider tokens are never returned.
+         *     The tenant, intent (`signin` or `link`), and bound user/session come
+         *     from server-bound context, never callback query parameters. For sign-in,
+         *     rechecks organization policy, resolves an existing linked account by
+         *     stable provider subject, and enforces account status and local MFA before
+         *     issuing a session. For `link` intent, revalidates that the live browser
+         *     session still matches the bound user, organization, and session, links
+         *     the verified provider subject transactionally (idempotent for the same
+         *     user, conflict without owner disclosure if already owned), writes
+         *     `user.identity.linked`, and redirects to the fixed configured
+         *     account-settings URL with `social_link` set to `success`, `cancelled`,
+         *     `conflict`, or `failed`. Codes and provider tokens are never returned.
          */
         get: operations["socialLoginCallback"];
         put?: never;
@@ -733,6 +765,88 @@ export interface paths {
          */
         post: operations["changeMyPassword"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the caller's linked social identities
+         * @description Lists external social providers linked to the caller's account, whether
+         *     the caller holds a local password, and which configured providers are
+         *     allowed for linking by their organization.
+         *
+         *     Provider subjects, provider email addresses, and provider tokens are
+         *     never stored or returned (`ADR-030`).
+         */
+        get: operations["listMyIdentities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/identities/{provider}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description External social identity provider key. */
+                provider: components["parameters"]["IdentityProvider"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start linking a social provider to the caller's account
+         * @description Requires an authenticated user token backed by a live session. Checks
+         *     that linking (`AUTH_ACCOUNT_SETTINGS_URL`), the named provider, and the
+         *     caller's organization `allowed_login_methods` permit linking, then mints
+         *     a single-use hosted link-start handle and returns the same-origin
+         *     `/login/social/{provider}/link` URL for the caller's browser.
+         */
+        post: operations["startMyIdentityLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/identities/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description External social identity provider key. */
+                provider: components["parameters"]["IdentityProvider"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink a social provider from the caller's account
+         * @description Removes the caller's linked identity for `provider` and records
+         *     `user.identity.unlinked` in the same transaction.
+         *
+         *     **Refused with `409` when no other primary sign-in method remains.**
+         *     Passkeys are second factors and do not count as a primary sign-in
+         *     method: the caller must still hold a local password or another linked
+         *     social provider. Requires a live session; client-credentials tokens are
+         *     refused.
+         */
+        delete: operations["unlinkMyIdentity"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3747,6 +3861,32 @@ export interface components {
             /** Format: password */
             new_password: string;
         };
+        /**
+         * @description Supported external social identity providers.
+         * @enum {string}
+         */
+        SocialProvider: "google" | "microsoft" | "github";
+        /** @description One linked social identity belonging to the caller. Never exposes provider subject or email. */
+        LinkedIdentity: {
+            id: components["schemas"]["ResourceId"];
+            provider: components["schemas"]["SocialProvider"];
+            /** Format: date-time */
+            linked_at: string;
+        };
+        LinkedIdentityList: {
+            identities: components["schemas"]["LinkedIdentity"][];
+            /** @description Configured providers permitted for linking by the caller's organization. Empty when linking is unconfigured. */
+            available_providers: components["schemas"]["SocialProvider"][];
+            /** @description Whether the caller currently holds a local password as a primary sign-in method. */
+            has_password: boolean;
+        };
+        IdentityLinkStart: {
+            /**
+             * Format: uri
+             * @description Same-origin hosted link-start URL for the user's browser.
+             */
+            redirect_url: string;
+        };
         /** @description One active second factor. Never its secret or credential material. */
         MfaFactor: {
             id: components["schemas"]["ResourceId"];
@@ -4020,6 +4160,8 @@ export interface components {
         UserId: components["schemas"]["ResourceId"];
         /** @description A second factor belonging to the caller. */
         FactorId: components["schemas"]["ResourceId"];
+        /** @description External social identity provider key. */
+        IdentityProvider: components["schemas"]["SocialProvider"];
         /** @description The sign-in session this operation acts on. */
         SessionId: components["schemas"]["ResourceId"];
         /** @description The application. This value is also its OIDC `client_id`. */
@@ -4079,6 +4221,37 @@ export interface operations {
                 content?: never;
             };
             /** @description Generic hosted error when no valid pending request can be resolved. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    socialLinkStart: {
+        parameters: {
+            query: {
+                request: string;
+            };
+            header?: never;
+            path: {
+                provider: "google" | "microsoft" | "github";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the provider authorization endpoint or back to account settings with a result code. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Generic hosted error when no account settings return URL is configured or the request is malformed. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5000,6 +5173,103 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMyIdentities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's linked identities and available providers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkedIdentityList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    startMyIdentityLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A client-generated key making a retried `POST` safe. Replaying a
+                 *     request with the same key returns the original result rather than
+                 *     creating a second resource — which matters most for automated
+                 *     provisioning, where a network timeout is indistinguishable from a
+                 *     failure (`docs/PLAN/05` Part B).
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description External social identity provider key. */
+                provider: components["parameters"]["IdentityProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hosted link-start redirect URL created. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityLinkStart"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            /** @description Account linking or the requested provider is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    unlinkMyIdentity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description External social identity provider key. */
+                provider: components["parameters"]["IdentityProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The identity was unlinked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };

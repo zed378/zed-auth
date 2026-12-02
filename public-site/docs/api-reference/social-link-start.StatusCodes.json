@@ -1,0 +1,1 @@
+{"responses":{"302":{"description":"Redirect to the provider authorization endpoint or back to account settings with a result code."},"400":{"description":"Generic hosted error when no account settings return URL is configured or the request is malformed.","content":{"text/html":{"schema":{"type":"string"}}}}}}
