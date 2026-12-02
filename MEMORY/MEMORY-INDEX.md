@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-02 | P0-14 | [Staging sync with main](./records/2026-12-02-P0-14-staging-sync.md) | `00075c1` deployed with backups first; no migration; acceptance 71/71; watchdog healthy; PC collector working |
 | 2026-11-30 | PF review | [Existing-backend frontend review and continuation](./records/2026-11-30-PF-review-existing-backend-continuation.md) | Ten bounded worker assignments review prior changes; OIDC redirect editor, current-data dialog guards, MFA/organization recovery and publishable docs; parent acceptance remains open |
 | 2026-11-30 | PF checkpoint | [Prior ten-agent frontend/docs checkpoint](./records/2026-11-30-PF-ten-agent-existing-backend.md) | Preserved uncommitted implementation of project deletion, rotation, delegation and public guides; resumed and verified by the review continuation |
 | 2026-11-30 | PF-24/25/26 | [Invitation, profile and audit continuation](./records/2026-11-30-PF-24-25-26-console-continuation.md) | Advisory paginated email check, explicit-save user profile editor and exclusive audit date bound; 48 focused tests, lint/TypeScript/build and docs pass; live E2E/manual acceptance open |

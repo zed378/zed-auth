@@ -17,7 +17,9 @@ Single source of truth for where the project stands. Updated in the same commit 
 > deployed together, with Phase 3's acceptance executed there. Staging's nightly backup
 > had silently stopped again in the meantime and is fixed in the unit (`P3-14`).
 >
-> **Staging runs `main` at `8fbdb38`** (2026-11-26), on `zed-auth:main-8fbdb38` with migrations 046 and 047, social sign-in disabled, and new signing keys: `~/auth-state` had been emptied again on 2026-11-16 ([record](../MEMORY/records/2026-11-26-P0-14-staging-state-recovery.md)). Acceptance: Phase 3 18/18, delegation 14/14, SAML 39/39.
+> **Staging runs `main` at `00075c1`** (2026-12-02), on `zed-auth:main-00075c1`; no migration was pending, console and public site were rebuilt in place, and Phase 3 18/18, delegation 14/14 and SAML 39/39 passed again ([record](../MEMORY/records/2026-12-02-P0-14-staging-sync.md)).
+>
+> Previously: **`main` at `8fbdb38`** (2026-11-26), on `zed-auth:main-8fbdb38` with migrations 046 and 047, social sign-in disabled, and new signing keys: `~/auth-state` had been emptied again on 2026-11-16 ([record](../MEMORY/records/2026-11-26-P0-14-staging-state-recovery.md)). Acceptance: Phase 3 18/18, delegation 14/14, SAML 39/39.
 >
 > Previously: **Phase 4 through `P4-09`** (2026-09-21), on `zed-auth:p4-09` with the console rebuilt in place; `scripts/acceptance-saml.sh` still reports 39 passed, 0 failed.
 >
