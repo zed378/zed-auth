@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - P0-14: staging synced with `main`
+
+- Backend, console and public site updated to `00075c1` after verified backups; acceptance passes ([record](./records/2026-12-02-P0-14-staging-sync.md)).
+
 ### 2026-11-30 - Phase F: review prior frontend and public documentation
 
 - Added OIDC callback/post-logout URI editing through the existing API; reviewed destructive-dialog freshness, role-directory changes and MFA/organization recovery. Public console and user lifecycle guides reflect the implemented workflows. Ten bounded worker assignments ran in waves; live/manual acceptance remains open ([record](./records/2026-11-30-PF-review-existing-backend-continuation.md)).
