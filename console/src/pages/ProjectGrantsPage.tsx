@@ -217,11 +217,12 @@ function ProjectGrantsScope() {
         projectName={project?.name ?? "this project"}
         projectRoles={accessDenied ? [] : projectRoles}
         rolesStatus={roles.isPending ? "loading" : roles.isError ? "error" : "ready"}
+        onRetryRoles={() => void roles.refetch()}
         onClose={() => setCreating(false)}
       />
 
       <RevokeGrantDialog
-        grant={accessDenied ? null : revoking}
+        grant={accessDenied ? null : rows.find((grant) => grant.id === revoking?.id && grant.status === "active") ?? null}
         orgId={orgId}
         projectId={projectId ?? null}
         onClose={() => setRevoking(null)}
@@ -268,6 +269,7 @@ function CreateGrantModal({
   projectName,
   projectRoles,
   rolesStatus,
+  onRetryRoles,
   onClose,
 }: {
   open: boolean;
@@ -276,6 +278,7 @@ function CreateGrantModal({
   projectName: string;
   projectRoles: Role[];
   rolesStatus: "loading" | "error" | "ready";
+  onRetryRoles: () => void;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -406,9 +409,14 @@ function CreateGrantModal({
             {rolesStatus === "loading" ? (
               <p className="mt-2 text-small text-text-secondary">Loading this project&apos;s roles…</p>
             ) : rolesStatus === "error" ? (
-              <p role="alert" className="mt-2 text-small text-danger">
-                This project&apos;s roles could not be loaded. Close this and try again.
-              </p>
+              <div className="mt-2 space-y-2">
+                <p role="alert" className="text-small text-danger">
+                  This project&apos;s roles could not be loaded. Retry loading roles to continue.
+                </p>
+                <Button type="button" onClick={onRetryRoles}>
+                  Retry loading roles
+                </Button>
+              </div>
             ) : projectRoles.length === 0 ? (
               <p className="mt-2 text-small text-text-secondary">
                 This project has no roles yet. Define one on the Roles tab first; a grant shares

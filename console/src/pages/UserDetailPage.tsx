@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { Badge, statusTone } from "../components/Badge";
 import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FormField } from "../components/FormField";
+import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
 import { RoleList } from "../components/RoleSourceBadge";
 import { ErrorState, LoadingRegion, Skeleton } from "../components/states";
 import { Table } from "../components/Table";
@@ -36,11 +38,18 @@ export function UserDetailPage() {
   const orgId = useOrgId();
   // `?tab=` so a return from signing in again, or from the hosted passkey page,
   // lands on the tab the user left rather than on Profile (P3-10).
-  const [search] = useSearchParams();
-  const initial = search.get("tab");
-  const [tab, setTab] = useState<Tab>(
-    initial === "mfa" || initial === "grants" || initial === "sessions" ? initial : "profile",
-  );
+  const [search, setSearch] = useSearchParams();
+  const requestedTab = search.get("tab");
+  const tab: Tab = requestedTab === "mfa" || requestedTab === "grants" || requestedTab === "sessions"
+    ? requestedTab
+    : "profile";
+  function selectTab(nextTab: Tab) {
+    setSearch((current) => {
+      const next = new URLSearchParams(current);
+      next.set("tab", nextTab);
+      return next;
+    }, { preventScrollReset: true });
+  }
 
   const user = useQuery({
     queryKey: [...queryKeys.users, orgId, "detail", userId],
@@ -96,8 +105,20 @@ export function UserDetailPage() {
             aria-selected={tab === key}
             aria-controls={`panel-${key}`}
             tabIndex={tab === key ? 0 : -1}
-            onClick={() => setTab(key)}
-            className={`border-b-2 px-3 py-2 text-body ${
+            type="button"
+            onClick={() => selectTab(key)}
+            onKeyDown={(event) => {
+              const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? []);
+              const index = tabs.indexOf(event.currentTarget);
+              const next = event.key === "Home" ? tabs[0] : event.key === "End" ? tabs.at(-1)
+                : event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length]
+                : event.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length] : undefined;
+              if (!next) return;
+              event.preventDefault();
+              next.click();
+              next.focus();
+            }}
+            className={`border-b-2 px-3 py-2 text-body focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               tab === key
                 ? "border-accent text-text-primary"
                 : "border-transparent text-text-secondary"
@@ -113,14 +134,25 @@ export function UserDetailPage() {
         ))}
       </div>
 
-      <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-4">
-        {tab === "profile" ? (
+      {([
+        "profile", "grants", "sessions", "mfa",
+      ] as Tab[]).map((panelTab) => (
+        <div
+          key={panelTab}
+          id={`panel-${panelTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${panelTab}`}
+          hidden={tab !== panelTab}
+          className="mt-4"
+        >
+        {tab !== panelTab ? null : tab === "profile" ? (
           <ProfileTab
             key={`${orgId ?? ""}:${userId ?? ""}:${user.isError && kindOf(user.error) === "permission"}`}
             user={user}
             orgId={orgId}
             userId={userId ?? ""}
             onChanged={() => void user.refetch()}
+            userKey={[...queryKeys.users, orgId, "detail", userId]}
           />
         ) : tab === "grants" ? (
           <GrantsTab orgId={orgId} userId={userId ?? null} />
@@ -129,7 +161,8 @@ export function UserDetailPage() {
         ) : (
           <SessionsTab orgId={orgId} userId={userId ?? ""} />
         )}
-      </div>
+        </div>
+      ))}
     </>
   );
 }
@@ -139,16 +172,27 @@ function ProfileTab({
   orgId,
   userId,
   onChanged,
+  userKey,
 }: {
   user: { isPending: boolean; isError: boolean; error: unknown; data?: Record<string, unknown> };
   orgId: string | null;
   userId: string;
   onChanged: () => void;
+  userKey: readonly unknown[];
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const wasEditing = useRef(false);
   const accessDenied = user.isError && kindOf(user.error) === "permission";
   const queryClient = useQueryClient();
   const { hasRole } = useAuth();
+  const mayEdit = hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER");
+
+  useEffect(() => {
+    if (!editing && wasEditing.current) document.getElementById("edit-user-profile")?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
 
   const deactivate = useMutation({
     mutationFn: async () => {
@@ -191,24 +235,53 @@ function ProfileTab({
           />
         </div>
       ) : null}
-      <dl className="grid max-w-xl grid-cols-1 gap-3 tablet:grid-cols-2">
-        <Field label="Email" value={String(user.data?.email ?? "")} />
-        <Field label="Username" value={stringOrDash(user.data?.username)} />
-        <Field label="Display name" value={stringOrDash(user.data?.display_name)} />
-        <div>
-          <dt className="text-small text-text-secondary">Status</dt>
-          <dd className="mt-1">
-            <Badge tone={statusTone(status)}>{status}</Badge>
-          </dd>
-        </div>
-        <Field
-          label="Email address"
-          value={user.data?.email_verified === true ? "Verified" : "Not asserted"}
+      {editing ? (
+        <ProfileEditor
+          orgId={orgId}
+          userId={userId}
+          initialValues={{
+            email: String(user.data?.email ?? ""),
+            username: String(user.data?.username ?? ""),
+            display_name: String(user.data?.display_name ?? ""),
+          }}
+          onCancel={() => setEditing(false)}
+          onSaved={(updated) => {
+            queryClient.setQueryData(userKey, updated);
+            void invalidateQueries(queryClient, mutationInvalidations.users(orgId));
+            setSaved(true);
+            setEditing(false);
+          }}
         />
-        <Field label="Created" value={String(user.data?.created_at ?? "").slice(0, 10)} />
-      </dl>
+      ) : (
+        <>
+          {saved ? <p role="status" className="mb-3 text-small text-text-secondary">Profile saved.</p> : null}
+          <dl className="grid max-w-xl grid-cols-1 gap-3 tablet:grid-cols-2">
+            <Field label="Email" value={String(user.data?.email ?? "")} />
+            <Field label="Username" value={stringOrDash(user.data?.username)} />
+            <Field label="Display name" value={stringOrDash(user.data?.display_name)} />
+            <div>
+              <dt className="text-small text-text-secondary">Status</dt>
+              <dd className="mt-1">
+                <Badge tone={statusTone(status)}>{status}</Badge>
+              </dd>
+            </div>
+            <Field
+              label="Email address"
+              value={user.data?.email_verified === true ? "Verified" : "Not asserted"}
+            />
+            <Field label="Created" value={String(user.data?.created_at ?? "").slice(0, 10)} />
+          </dl>
+          {!user.isError && mayEdit && !deactivated ? (
+            <div className="mt-6">
+              <Button id="edit-user-profile" variant="primary" onClick={() => { setSaved(false); setEditing(true); }}>
+                Edit profile
+              </Button>
+            </div>
+          ) : null}
+        </>
+      )}
 
-      {!user.isError && hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER") && !deactivated ? (
+      {!user.isError && mayEdit && !deactivated ? (
         <div className="mt-6 border-t border-border pt-4">
           {/*
             `danger-text`, not a full destructive button. docs/UI-UX/07's rule:
@@ -255,6 +328,125 @@ function ProfileTab({
         }
       />
     </>
+  );
+}
+
+type ProfileValues = { email: string; username: string; display_name: string };
+
+function ProfileEditor({
+  orgId,
+  userId,
+  initialValues,
+  onCancel,
+  onSaved,
+}: {
+  orgId: string | null;
+  userId: string;
+  initialValues: ProfileValues;
+  onCancel: () => void;
+  onSaved: (user: Record<string, unknown>) => void;
+}) {
+  const form = useExplicitForm<ProfileValues>({
+    initialValues,
+    fields: {
+      email: {
+        label: "Email address",
+        validate: (value) => value.trim() === ""
+          ? "Enter an email address."
+          : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+            ? undefined
+            : "Enter a valid email address.",
+      },
+      username: { label: "Username", validate: (value) => value.length > 100 ? "Use 100 characters or fewer." : undefined },
+      display_name: { label: "Display name", validate: (value) => value.length > 200 ? "Use 200 characters or fewer." : undefined },
+    },
+    onSave: async (values) => {
+      const { data, error } = await api.PATCH("/v1/organizations/{org_id}/users/{user_id}", {
+        params: { path: { org_id: orgId as string, user_id: userId } },
+        body: {
+          email: values.email.trim(),
+          username: values.username.trim() === "" ? null : values.username.trim(),
+          display_name: values.display_name.trim() === "" ? null : values.display_name.trim(),
+        },
+      });
+      if (error !== undefined) throw error;
+      onSaved(data);
+    },
+  });
+
+  const email = form.field("email");
+  const username = form.field("username");
+  const displayName = form.field("display_name");
+
+  return (
+    <FormSystem
+      id="user-profile-form"
+      pattern="explicit"
+      {...form.formProps}
+      className="max-w-xl space-y-4"
+    >
+      <FormField label="Email address" helperText="Changing this address clears its verified status." error={email.error}>
+        {({ id, describedBy }) => (
+          <input
+            id={id}
+            name={email.name}
+            value={email.value}
+            disabled={email.disabled}
+            onChange={email.onChange}
+            onBlur={email.onBlur}
+            type="email"
+            autoComplete="email"
+            maxLength={320}
+            aria-invalid={Boolean(email.error)}
+            aria-describedby={describedBy}
+            className="min-h-11 w-full rounded border border-border bg-bg-surface px-3 py-2 text-body text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+          />
+        )}
+      </FormField>
+      <FormField label="Username" error={username.error}>
+        {({ id, describedBy }) => (
+          <input
+            id={id}
+            name={username.name}
+            value={username.value}
+            disabled={username.disabled}
+            onChange={username.onChange}
+            onBlur={username.onBlur}
+            autoComplete="username"
+            maxLength={100}
+            aria-invalid={Boolean(username.error)}
+            aria-describedby={describedBy}
+            className="min-h-11 w-full rounded border border-border bg-bg-surface px-3 py-2 text-body text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+          />
+        )}
+      </FormField>
+      <FormField label="Display name" error={displayName.error}>
+        {({ id, describedBy }) => (
+          <input
+            id={id}
+            name={displayName.name}
+            value={displayName.value}
+            disabled={displayName.disabled}
+            onChange={displayName.onChange}
+            onBlur={displayName.onBlur}
+            autoComplete="name"
+            maxLength={200}
+            aria-invalid={Boolean(displayName.error)}
+            aria-describedby={describedBy}
+            className="min-h-11 w-full rounded border border-border bg-bg-surface px-3 py-2 text-body text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+          />
+        )}
+      </FormField>
+      <FormSummary message={form.summary} />
+      <div className="flex gap-2">
+        <Button type="button" onClick={onCancel} disabled={form.saving} disabledReason="Wait for the profile update to finish.">
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" loading={form.saving}>
+          Save profile
+        </Button>
+      </div>
+    </FormSystem>
   );
 }
 

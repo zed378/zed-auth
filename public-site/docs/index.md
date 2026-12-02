@@ -24,19 +24,24 @@ recovery codes, refresh token rotation, session management and sign-in anomaly d
 Its acceptance checks were executed against the running deployment, and its guides
 describe what the code does today.
 
-Project Grants, social sign-in and SAML arrive in Phase 4; attribute-based policies in
-Phase 4b. Pages describing those say so rather than describing something you can call
-today. The [roadmap board](https://github.com/zed378/zed-auth/blob/main/TASKS/PROGRESS.md)
-is what the project actually works from.
+Phase 4 Project Grants and SAML are built and their acceptance checks passed on staging. Social
+sign-in is still in development: provider sign-in is implemented but not accepted,
+and authenticated account linking is not available yet, so the guide is rollout planning only. Webhooks
+remain in development, and attribute-based policies are conditional Phase 4b work. The
+[roadmap board](https://github.com/zed378/zed-auth/blob/main/TASKS/PROGRESS.md) is what
+the project actually works from.
 
 :::
 
-## Start here
+## Start here — including Phase 4 delegation
 
 **[Concepts](/docs/concepts/model)** — the model Zed Auth is built on: instances,
 organizations, projects, applications, users, roles and grants. Read it before the
 quickstart if you want the reasoning; read it after if you want to get something
 working first.
+
+For cross-organization access, start with [delegation concepts](/docs/concepts/delegation)
+before creating a grant.
 
 **[Quickstart](/docs/quickstart)** — the shortest path to a working login flow: register
 an application, run Authorization Code with PKCE, and verify the token locally without

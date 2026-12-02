@@ -64,6 +64,55 @@ beforeEach(() => {
 });
 
 describe("Authorizations shared collection states", () => {
+  it("blocks a role draft when a selected role disappears during refresh", async () => {
+    const added = { ...role, id: "r2", key: "manager", display_name: "Manager" };
+    let removed = false;
+    const writes: string[] = [];
+    stub((request) => {
+      if (request.method !== "GET") writes.push(request.method);
+      if (request.url.includes("/roles")) return Response.json({ roles: removed ? [role] : [role, added] });
+      return undefined;
+    });
+    const client = mount();
+    await pick();
+    await userEvent.click(screen.getByRole("button", { name: "Change roles" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Manager/ }));
+    removed = true;
+    await act(async () => { await client.invalidateQueries({ queryKey: keys.roles }); });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/selected roles are no longer available/i);
+    expect(screen.getByRole("button", { name: "Save roles" })).toBeDisabled();
+    expect(writes).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Change roles" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Cashier/ })).toBeChecked();
+  });
+
+  it.each(["users", "grants", "roles"] as const)("explains a %s connection failure and retries only that read", async (resource) => {
+    let offline = true;
+    const requests = stub((request) => {
+      if (offline && new URL(request.url).pathname.endsWith(`/${resource}`)) {
+        throw new TypeError("Private transport detail");
+      }
+      return undefined;
+    });
+    mount();
+    if (resource !== "users") {
+      await userEvent.click(await screen.findByRole("button", { name: /private@example.test/i }));
+      if (resource === "roles") await userEvent.click(screen.getByRole("button", { name: "Change roles" }));
+    }
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the service");
+    expect(screen.getByRole("alert")).toHaveTextContent("Check your connection");
+    expect(screen.queryByText("Private transport detail")).not.toBeInTheDocument();
+    const before = requests.length;
+    offline = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(requests.slice(before)).toHaveLength(1);
+    expect(new URL(requests[before]).pathname.endsWith(`/${resource}`)).toBe(true);
+    if (resource === "roles") expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("announces loading before the search prompt and clears a filtered empty result", async () => {
     let finish!: (response: Response) => void;
     let pending = true;

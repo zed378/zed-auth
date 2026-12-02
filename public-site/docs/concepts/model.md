@@ -1,11 +1,11 @@
 ---
 id: model
-title: The object model
+title: The object model — Phase 4 delegation
 description: Instances, organizations, projects, applications and users — how Zed Auth is structured and why.
 sidebar_position: 1
 ---
 
-# The object model
+# The object model — including Phase 4 delegation
 
 Everything in Zed Auth hangs off six objects. This page explains what each one is and,
 more usefully, why the boundaries fall where they do — the shape only makes sense once
@@ -13,8 +13,8 @@ you know which problem each division solves.
 
 All six — organizations, projects, applications, users, roles and grants — are creatable
 and manageable through the API today, and the [quickstart](/docs/quickstart) walks
-through two of them. The one part not built is the *project* grant, which delegates a
-project to another organization; it arrives in Phase 4, and the section below says so.
+through two of them. Project Grants extend the grant model across organizations; the
+section below and [delegation concepts](/docs/concepts/delegation) explain that boundary.
 
 ## The hierarchy
 
@@ -98,7 +98,7 @@ Built. A user's roles in a project appear in the access token under a claim name
 that project — see [validate role claims](/docs/guides/validate-role-claims) for the
 exact format.
 
-## Grant
+## Grant — Phase 4
 
 The link that gives a user a role.
 
@@ -115,7 +115,9 @@ constrain grants that already exist, or revocation is advisory.
 
 Both kinds of grant are covered in more detail in [authorization](/docs/concepts/authorization).
 
-*Direct grants are built. Project grants arrive in Phase 4.*
+Direct grants and Project Grants are built. See [delegation between organizations](/docs/concepts/delegation)
+for the trust boundary and [Create a Project Grant](/docs/guides/create-project-grant)
+for the API workflow.
 
 ## Why not something simpler
 

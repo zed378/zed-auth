@@ -61,13 +61,20 @@ export function useExplicitForm<T extends Record<string, string>>({ initialValue
 }) {
   const [values, setValues] = useState<T>(initialValues);
   const [errors, setErrors] = useState<Errors<T>>({});
-  const [summary, setSummary] = useState("");
+  const [summaryMessage, setSummaryMessage] = useState("");
+  const [showErrorSummary, setShowErrorSummary] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const wasReset = useRef(false);
+  // Local validation cannot clear a server rejection of an unchanged field.
+  const serverRejectedFields = useRef(new Set<keyof T>());
   const formRef = useRef<HTMLFormElement>(null);
   const focusField = useRef<string | null>(null);
   const names = Object.keys(fields) as Array<keyof T & string>;
+  const invalidNames = names.filter((name) => errors[name]);
+  const summary = showErrorSummary && invalidNames.length
+    ? `Check ${invalidNames.length} ${invalidNames.length === 1 ? "field" : "fields"}: ${invalidNames.map((name) => fields[name].label).join(", ")}.${summaryMessage ? ` ${summaryMessage}` : ""}`
+    : summaryMessage;
 
   useEffect(() => {
     if (saving || focusField.current === null) return;
@@ -83,7 +90,8 @@ export function useExplicitForm<T extends Record<string, string>>({ initialValue
   function report(next: Errors<T>, fallback = "") {
     setErrors(next);
     const invalid = names.filter((name) => next[name]);
-    setSummary(invalid.length ? `Check ${invalid.length} ${invalid.length === 1 ? "field" : "fields"}: ${invalid.map((name) => fields[name].label).join(", ")}.` : fallback);
+    setShowErrorSummary(true);
+    setSummaryMessage(fallback);
     // Focus after rendering: a rejected request must re-enable its controls first.
     focusField.current = invalid[0] ?? null;
     return invalid.length === 0;
@@ -115,15 +123,20 @@ export function useExplicitForm<T extends Record<string, string>>({ initialValue
     const next = readValues(event.currentTarget);
     setValues(next);
     if (!report(validate(next))) return;
+    serverRejectedFields.current.clear();
     busy.current = true;
     setSaving(true);
-    setSummary("");
+    setShowErrorSummary(false);
+    setSummaryMessage("");
     wasReset.current = false;
     try {
       await onSave(next);
       // A form its caller reset during the save is a fresh one, with nothing to report.
-      if (!wasReset.current) setSummary("Changes saved.");
+      if (!wasReset.current) setSummaryMessage("Changes saved.");
     } catch (failure) {
+      // A delayed response belongs to the draft that was submitted, not to a
+      // fresh draft the caller deliberately reset while the request was pending.
+      if (wasReset.current) return;
       const mapped: Errors<T> = {};
       const error = serverError(failure);
       const unmapped: string[] = [];
@@ -133,9 +146,9 @@ export function useExplicitForm<T extends Record<string, string>>({ initialValue
           mapped[name] = [mapped[name], detail.issue].filter(Boolean).join(" ");
         } else unmapped.push(detail.issue);
       }
+      serverRejectedFields.current = new Set(Object.keys(mapped) as Array<keyof T>);
       const message = unmapped.join(" ") || error.message || "Changes could not be saved. Your entries are retained. Try again.";
-      report(mapped, message);
-      if (unmapped.length && Object.keys(mapped).length) setSummary((current) => `${current} ${message}`);
+      report(mapped, Object.keys(mapped).length && !unmapped.length ? "" : message);
     } finally {
       busy.current = false;
       setSaving(false);
@@ -150,18 +163,22 @@ export function useExplicitForm<T extends Record<string, string>>({ initialValue
       disabled: saving,
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const value = event.currentTarget.value;
+        if (value !== values[name]) serverRejectedFields.current.delete(name);
         setValues((current) => ({ ...current, [name]: value }));
       },
       onBlur: () => {
         const next = formRef.current ? readValues(formRef.current) : values;
+        const unchangedRejection = serverRejectedFields.current.has(name) && next[name] === values[name];
+        if (!unchangedRejection) serverRejectedFields.current.delete(name);
         setValues(next);
-        setErrors((current) => ({ ...current, [name]: fields[name].validate?.(next[name], next) }));
+        setErrors((current) => ({ ...current, [name]: fields[name].validate?.(next[name], next)
+          ?? (unchangedRejection ? current[name] : undefined) }));
       },
     };
   }
 
   return { values, errors, summary, saving, field, formProps: { ref: formRef, onSubmit: submit },
-    reset: () => { wasReset.current = true; setValues(initialValues); setErrors({}); setSummary(""); },
+    reset: () => { wasReset.current = true; serverRejectedFields.current.clear(); setValues(initialValues); setErrors({}); setSummaryMessage(""); setShowErrorSummary(false); },
     validate: (selected?: Array<keyof T & string>) => {
       const next = formRef.current ? readValues(formRef.current) : values;
       setValues(next);

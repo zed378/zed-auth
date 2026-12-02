@@ -76,7 +76,7 @@ export function ErrorState({
       ) : null}
       {copy.retryable && onRetry !== undefined ? (
         <p className="mt-3">
-          <Button onClick={onRetry}>Try again</Button>
+          <Button type="button" onClick={onRetry}>Try again</Button>
         </p>
       ) : null}
     </div>

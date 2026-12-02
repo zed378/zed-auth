@@ -42,9 +42,18 @@ Environment=AUTH_BACKUP_DEST=/home/infra/auth-state/backups
 # runs — which is what happened, silently, every night from 2026-09-11 to
 # 2026-09-15 (P3-14), after the 2026-09-11 restore rebuilt everything in
 # ~/auth-state except this directory.
-ExecStartPre=+/usr/bin/install -d -o infra -g infra -m 0700 /home/infra/auth-state/backups
+#
+# The parent is named too. Left implicit, a deleted ~/auth-state came back
+# owned by root, and the operator could not write the rebuilt .env into it
+# (2026-11-26).
+ExecStartPre=+/usr/bin/install -d -o infra -g infra -m 0700 /home/infra/auth-state /home/infra/auth-state/backups
 
 ExecStart=/home/infra/auth/deploy/vm/backup.sh
+
+# Runs only when ExecStart succeeded, which for the scheduled mode means the
+# restore was verified. The watchdog alerts on the age of this file (BL-01).
+# Outside auth-state, so its absence after a deletion is not hidden by it.
+ExecStartPost=+/usr/bin/install -D -m 0644 /dev/null /var/lib/zed-auth-watch/db-backup.ok
 
 # A backup that hangs is worse than one that fails: the next run cannot start,
 # and the gap is invisible until somebody needs a restore.

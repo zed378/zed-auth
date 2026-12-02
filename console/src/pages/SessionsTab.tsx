@@ -52,7 +52,7 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
 
   const [failures, setFailures] = useState<Record<string, string>>({});
   const [confirmingCurrent, setConfirmingCurrent] = useState<Session | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ message: string; failed: boolean } | null>(null);
 
   const sessions = useQuery({
     queryKey: key,
@@ -121,16 +121,21 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
       return data.revoked;
     },
     onSuccess: (count) => {
-      setNotice(count === 1 ? "1 other session was signed out." : `${count} other sessions were signed out.`);
+      setNotice({
+        message: count === 1 ? "1 other session was signed out." : `${count} other sessions were signed out.`,
+        failed: false,
+      });
       void invalidateQueries(queryClient, mutationInvalidations.sessions(orgId, self ? "me" : userId ?? ""));
     },
     onError: (error) => {
-      setNotice(error instanceof ApiFailure ? error.message : "The other sessions could not be signed out.");
+      const detail = error instanceof ApiFailure ? error.message : "The other sessions could not be signed out.";
+      setNotice({ message: `${detail} Try revoking the other sessions again.`, failed: true });
     },
   });
 
   const rows = sessions.data ?? [];
-  const kind = sessions.error instanceof ApiFailure ? sessions.error.kind : "server";
+  const kind = sessions.error instanceof ApiFailure ? sessions.error.kind
+    : sessions.error instanceof TypeError ? "network" : "server";
   const others = rows.filter((row) => !row.current);
 
   const columns: Column<Session>[] = [
@@ -163,6 +168,7 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
             variant="primary"
             loading={revokeOthers.isPending}
             disabled={others.length === 0}
+            disabledReason="There are no other active sessions to revoke."
             onClick={() => {
               setNotice(null);
               revokeOthers.mutate();
@@ -171,8 +177,8 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
             Revoke all other sessions
           </Button>
           {notice !== null ? (
-            <p role="status" className="text-body text-text-secondary">
-              {notice}
+            <p role={notice.failed ? "alert" : "status"} className="text-body text-text-secondary">
+              {notice.message}
             </p>
           ) : null}
         </div>

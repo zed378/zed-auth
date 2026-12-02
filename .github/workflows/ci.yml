@@ -655,7 +655,14 @@ jobs:
             scripts/hooks/commit-msg \
             scripts/hooks/pre-commit \
             deploy/vm/deploy.sh \
-            deploy/vm/backup.sh
+            deploy/vm/backup.sh \
+            deploy/vm/watch/*.sh \
+            scripts/test-vm-watch.sh
+
+      - name: Secrets backup and watchdog behave
+        # Raises each alert and each refusal against a temporary tree (P0-20).
+        # A watchdog that cannot alert looks exactly like a healthy system.
+        run: bash scripts/test-vm-watch.sh
 
       - name: Git hooks are executable and actually run
         # A hook that is committed non-executable is a hook that silently does

@@ -1,0 +1,8 @@
+[Unit]
+Description=Report missing Auth Service state and backups that stopped happening
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/zed-auth/watchdog.sh
+TimeoutStartSec=5min
+PrivateTmp=true

@@ -27,6 +27,14 @@ var (
 	ErrInvalidProvider = errors.New("social: unsupported provider")
 	ErrInvalidSubject  = errors.New("social: invalid provider subject")
 	ErrNotFound        = errors.New("social: identity not found")
+	// ErrIdentityOwned means the provider subject is already bound to a
+	// different local account. A caller must authenticate that account before
+	// it can be linked; email matching must never silently move the binding.
+	ErrIdentityOwned = errors.New("social: identity belongs to another account")
+	// ErrLastIdentity protects passwordless/social-only accounts from being
+	// rendered unable to sign in. The account handler maps this to a field
+	// error, while the store keeps the invariant transaction-local.
+	ErrLastIdentity = errors.New("social: cannot unlink the last sign-in method")
 )
 
 // Identity contains no provider credentials or email address. UserID is the

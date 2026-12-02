@@ -424,7 +424,7 @@ fi
 rm -f /tmp/_msgcheck
 
 if command -v shellcheck >/dev/null 2>&1; then
-  if shellcheck -S warning scripts/*.sh scripts/hooks/* deploy/vm/*.sh deploy/postgres/init/*.sh 2>&1; then
+  if shellcheck -S warning scripts/*.sh scripts/hooks/* deploy/vm/*.sh deploy/vm/watch/*.sh deploy/postgres/init/*.sh 2>&1; then
     pass "shellcheck"
   else
     fail "shellcheck"
@@ -432,13 +432,28 @@ if command -v shellcheck >/dev/null 2>&1; then
 elif docker info >/dev/null 2>&1; then
   if MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/mnt" -w /mnt koalaman/shellcheck:stable \
        -S warning scripts/install-hooks.sh scripts/check.sh scripts/hooks/commit-msg scripts/hooks/pre-commit \
-       deploy/vm/deploy.sh deploy/vm/backup.sh deploy/postgres/init/01-roles.sh 2>&1; then
+       deploy/vm/deploy.sh deploy/vm/backup.sh deploy/vm/watch/backup-secrets.sh deploy/vm/watch/watchdog.sh \
+       deploy/vm/watch/pull-gate.sh deploy/vm/watch/install.sh scripts/test-vm-watch.sh \
+       deploy/postgres/init/01-roles.sh 2>&1; then
     pass "shellcheck (via docker)"
   else
     fail "shellcheck"
   fi
 else
   skip "shellcheck" "not installed and docker unavailable"
+fi
+
+# The secrets backup and watchdog (P0-20). GNU userland, so Linux only here; CI
+# always runs it.
+if [ "$(uname -s)" = "Linux" ] && command -v openssl >/dev/null 2>&1; then
+  if watch_out=$(bash scripts/test-vm-watch.sh 2>&1); then
+    pass "secrets backup and watchdog behave"
+  else
+    fail "secrets backup and watchdog tests"
+    printf '%s\n' "$watch_out" | grep -E 'FAIL|failed' | sed 's/^/      /'
+  fi
+else
+  skip "secrets backup and watchdog tests" "needs Linux and openssl"
 fi
 
 # --- Security ---------------------------------------------------------------

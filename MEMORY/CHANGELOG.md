@@ -10,6 +10,61 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-11-30 - Phase F: review prior frontend and public documentation
+
+- Added OIDC callback/post-logout URI editing through the existing API; reviewed destructive-dialog freshness, role-directory changes and MFA/organization recovery. Public console and user lifecycle guides reflect the implemented workflows. Ten bounded worker assignments ran in waves; live/manual acceptance remains open ([record](./records/2026-11-30-PF-review-existing-backend-continuation.md)).
+
+### 2026-11-30 - PF-24/25/26: invitation, profile and audit continuation
+
+- Added advisory asynchronous invitation email availability, explicit-save user profile editing, and the audit-log exclusive end-date fix. Focused component tests, lint, TypeScript, production build and documentation checks pass; live E2E/manual acceptance remains open ([record](./records/2026-11-30-PF-24-25-26-console-continuation.md)).
+
+### 2026-11-30 - PF-16/17/19: Account, Overview and dialog lifecycle
+
+- Three parallel sessions, each capped at 20 turns, isolate Account cache/password drafts by identity, classify Overview network failures with request-local recovery, and preserve pending/nested dialog focus ([record](./records/2026-11-30-PF-16-17-19-account-overview-dialog.md)). Ten new regressions fail before repair and pass after. Final validation passes 710 component tests, lint/TypeScript/production build, 14 Chromium checks and documentation checks. Parent tasks remain WIP pending live/manual acceptance.
+
+### 2026-11-27 - PF-16/17/19: project context, policy errors and keyboard focus
+
+- Three parallel sessions, capped at 20 turns each, add isolated Applications project-context recovery, retain unchanged policy field rejections, and restore authorization search/access focus ([record](./records/2026-11-27-PF-16-17-19-context-focus-recovery.md)). Final component suite passes 699/699, production build/lint, Chromium workbench 14/14, documentation and diff checks pass. Parent tasks remain WIP pending wider and live/manual acceptance.
+
+### 2026-11-27 - PF-16/17/18: sessions, grant retry and responsive navigation
+
+- Three parallel sessions (20-turn cap each) improve Sessions failure feedback, recover Project Grant role loading without losing the draft, and keep the admin skip link inside its responsive boundary ([record](./records/2026-11-27-PF-16-17-18-parallel-recovery.md)). Final single-worker suite passes 694/694 after two SAML timeouts in the overlapping parallel run; production build, lint, Chromium workbench 14/14, docs and diff checks pass. Parent tasks remain WIP pending wider and live/manual acceptance.
+
+### 2026-11-27 - PF-16/17/19: frontend lifecycle recovery
+
+- Organization-list failures can retry without losing focus, pending form saves cannot restore errors after reset, and User Detail tabs synchronize with URL history while retaining stable ARIA panel references ([record](./records/2026-11-27-PF-16-17-19-parallel-lifecycle.md)). Three parallel sessions stayed within the 20-turn cap. Focused tests pass 34/34; lint, typecheck, build, workbench, docs and diff checks pass. The initial full suite had one User Detail fetch-wait timeout (686/687); focused reruns pass, a full-suite rerun and manual assistive-technology acceptance remain pending.
+
+### 2026-11-26 - PF-17/19: server rejection retention and search feedback
+
+- Unchanged field blur preserves API validation errors; Global Search announces current result counts and respects input-method composition keys ([record](./records/2026-11-26-PF-17-19-recovery-search.md)). Two parallel sessions stayed below 20 turns each. All 679 console tests, production build and lint pass. PF-17/19 remain WIP pending wider and live/manual acceptance.
+
+### 2026-11-26 - PF-16/17: search and invitation recovery
+
+- Global Search announces definitive failures with shared recovery and retries only failed requests; successful invitations tolerate a later list-refresh rejection ([record](./records/2026-11-26-PF-16-17-search-invitation-recovery.md)). Regression tests distinguish failed reads from completed writes. PF-16/17 remain WIP pending wider and live/manual acceptance.
+
+### 2026-11-26 - PF-17/19: form summaries and keyboard tabs
+
+- Form validation summaries now track remaining field errors while retaining server feedback; User Detail tabs support the existing arrow/Home/End navigation pattern ([record](./records/2026-11-26-PF-17-19-form-tabs.md)). Focused regressions, lint, typecheck, production build and isolated Chromium rerun pass. The full console suite did not finish; PF-17/19 remain WIP pending full-suite and live/manual acceptance.
+
+### 2026-11-26 - PF-16/17: delegated-role and MFA forms; policy impact retry
+
+- Existing delegated-role assignment and MFA enrollment confirmation use shared validation, API-field mapping, focus feedback, retry retention and pending locks ([record](./records/2026-11-26-PF-16-17-delegated-mfa-policy.md)). Authenticator codes remain in mounted form memory only.
+- Policy impact failures offer isolated retry and hide denied cached counts. Shared retry buttons explicitly use `type="button"` to prevent accidental form submission. PF-16/17 remain WIP pending wider adoption and live/manual acceptance.
+
+### 2026-11-26 - PF-16: Account profile and Granted Project panel
+
+- Account profile and the Granted Project management panel adopt shared loading, stale-data, retry and permission treatments ([record](./records/2026-11-26-PF-16-account-grantedpanel.md)).
+- Assignment and directory denial remain independent; cached identity details are hidden after denial. Final single-worker suite passes 657 tests after initial concurrent-run failures; lint, typecheck, build and 14 Chromium checks pass. PF-16 remains WIP.
+
+### 2026-11-26 - PF-16/17: Overview and Account
+
+- Overview adopts shared loading, stale-data, retry and permission states; Account's password form adopts shared validation, field-error mapping and memory-only recovery ([record](./records/2026-11-26-PF-16-17-overview-account.md)).
+- Lint, typecheck, 643 console tests, production build and 14 Chromium workbench checks pass. PF-16/17 remain WIP for further adoption and live/manual acceptance.
+
+### 2026-11-26 - P0-20: secrets backup and backup watchdog
+
+- Staging now keeps verified copies of its secrets, one collected encrypted off-host, and alerts on backups that stop ([record](./records/2026-11-26-P0-20-secrets-backup-watchdog.md)). Telegram delivery awaits configuration.
+
 ### 2026-11-26 - P0-14: staging recovered and `main` deployed
 
 - `~/auth-state` had been emptied again; it was rebuilt with new keys, migrations 046 and 047 applied, and console and public site restored ([record](./records/2026-11-26-P0-14-staging-state-recovery.md)).

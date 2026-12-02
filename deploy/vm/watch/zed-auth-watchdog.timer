@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly Auth Service watchdog
+
+[Timer]
+OnCalendar=hourly
+OnBootSec=5min
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

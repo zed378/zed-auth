@@ -518,7 +518,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** PF-12, PF-09 · **Surface** console · **Spec required** No |
+| **Status** | WIP — context-popup lifecycle fixed; full acceptance pending · **Depends on** PF-12, PF-09 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/03-INFORMATION-ARCHITECTURE.md`, `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md`, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` |
 
 **Steps**
@@ -590,12 +590,18 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-16 — The Four-State System
 
+2026-11-30 continuation: Overview distinguishes offline reads from server failures with request-local recovery; Account profile cache is scoped by subject and waits for restored identity. Final validation passes 710 component tests, lint/TypeScript/build, 14 Chromium checks, documentation and whitespace. See `MEMORY/records/2026-11-30-PF-16-17-19-account-overview-dialog.md`. Live/manual acceptance remains open.
+
+2026-11-27 continuation: Applications recovers failed project-context reads independently of its application list and retains cached names and registration drafts. See `console/docs/implementation-chain-PF-16-projects-applications.md`; live/manual acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — shared boundary adopted by Granted Projects, Projects, Audit Log, Users, Roles, Project Grants, Applications, Authorizations, Sessions/MFA, Policies and User Detail; remaining screens and acceptance pending · **Depends on** PF-04 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — shared states adopted by Granted Projects (including its assignment/member panel), Projects, Audit Log, Users, Roles, Project Grants, Applications, Authorizations, Sessions/MFA, Policies, User Detail, Overview, Account profile and Global Search; OrgSwitcher now retries its failed list request and restores trigger focus after switching scope; acceptance pending · **Depends on** PF-04 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/14-EMPTY-LOADING-ERROR-STATES.md`, `docs/UI-UX/09-INTERACTION-DESIGN.md` |
 
 **Goal** — Loading, empty, error, and permission-denied handled by shared machinery, so `docs/UI-UX/19`'s chain has something concrete to point at on every screen.
+
+2026-11-27 follow-up: Sessions distinguishes network read failure, keeps cached rows during request-local retry, announces failed bulk revocation as an alert with recovery guidance, and explains its unavailable action. See `console/docs/implementation-chain-PF-16-sessions.md`; live/manual acceptance remains open.
 
 **Steps**
 1. Implement **state priority** exactly as `docs/UI-UX/14` specifies: loading beats empty; error beats both once a request has definitively failed. A screen must never show "No results" while a request is in flight.
@@ -618,10 +624,20 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-17 — Form System
 
+2026-11-30 continuation: Account password forms discard credentials and feedback on identity/context changes, including cached destinations and late save completion. Four lifecycle regressions and final integration checks pass (710 component tests, lint/TypeScript/build, 14 Chromium checks). See `console/docs/implementation-chain-PF-17-account-lifecycle.md`. Live/manual acceptance remains open.
+
+2026-11-27 continuation: Policies retains server field errors on unchanged blur, revalidates corrected fields on blur, and clears rejection snapshots on submission, success or discard. See `console/docs/implementation-chain-PF-17-orgsettings.md`; live/manual acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — validation, API field mapping and retained drafts adopted by project, role, user invitation, application/SAML, Project Grant and organization-policy forms; remaining adoption and live/manual acceptance pending · **Depends on** PF-05 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — validation and API field mapping adopted by project, role, user invitation, application/SAML, Project Grant, organization-policy, Account password, delegated-role assignment and MFA enrollment confirmation forms; stale server field errors no longer return after reset during a pending save; passwords and authenticator codes stay only in mounted form memory; remaining adoption and live/manual acceptance pending · **Depends on** PF-05 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/15-FORM-UX.md`, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/PLAN/05-API-CONTRACT.md` § Standard Error Format, `docs/UI-UX/13-ACCESSIBILITY.md` |
+
+2026-11-26 follow-up: unchanged field blur retains server validation errors; edited/autofilled fields validate on blur and explicit submission still retries. See `console/docs/implementation-chain-PF-17-recovery.md`. Wider and live/manual acceptance remain open.
+
+2026-11-27 follow-up: a delayed server rejection after a successful reset no longer repopulates the new draft with stale field errors. A lifecycle regression exercises the pending-save/reset race; see `console/docs/implementation-chain-PF-17-lifecycle.md`.
+
+2026-11-27 follow-up: Project Grant creation retries failed role loading inside the existing modal while retaining the partner draft. The regression verifies request isolation, loading feedback and continuation to review without creating a grant; see `console/docs/implementation-chain-PF-17-projectgrants-lifecycle.md`.
 
 **Goal** — Forms behave identically everywhere, and a server-side validation error lands on the field that caused it.
 
@@ -648,8 +664,10 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** PF-13 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — grid and boundary fixtures have browser coverage; skip link follows the admin responsive guard and personal account remains exempt; full page occupancy and shell/device acceptance pending · **Depends on** PF-13 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md`, `docs/UI-UX/16-MOBILE-UX.md` |
+
+2026-11-27 follow-up: the admin skip link now shares its target's responsive guard; account navigation remains exempt. Component regressions and the existing four-width workbench fixture pass. The actual CSS boundary remains 768px; full shell and device acceptance remain open. See `console/docs/implementation-chain-PF-18-boundary.md`.
 
 **Steps**
 1. Implement the concrete grid: 12-column at ≥1440px (full gutter) and 1024–1439px (reduced gutter), 8-column at 768–1023px, 4-column below 768px for in-scope screens only.
@@ -671,10 +689,18 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 ## PF-19 — Accessibility Infrastructure
 
+2026-11-30 continuation: shared dialog registration stays stable when pending actions change dismissal policy, retaining focused controls, original trigger and nested overlay ownership. Two new regressions and final integration checks pass (710 component tests, lint/TypeScript/build, 14 Chromium checks). See `console/docs/implementation-chain-PF-19-dialog-lifecycle.md`. Manual assistive-technology acceptance remains open.
+
+2026-11-27 continuation: Authorization search selection focuses a stable access region during delayed success/failure; returning restores search focus. See `console/docs/implementation-chain-PF-19-authorizations.md`; manual assistive-technology acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — CI axe/lint/contrast and shared focus/live regions exist; 24px checkbox/radio targets have component, compiled-CSS and Chromium tablet regressions; assistive-technology acceptance remains · **Depends on** PF-02 · **Surface** console · **Spec required** No |
+| **Status** | **WIP** — CI axe/lint/contrast and shared focus/live regions exist; User Detail tabs keep URL/history selection in sync and preserve valid ARIA panel references; 24px checkbox/radio targets have component, compiled-CSS and Chromium tablet regressions; manual assistive-technology acceptance remains · **Depends on** PF-02 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/13-ACCESSIBILITY.md`, `docs/UI-UX/17-UX-ACCEPTANCE-CRITERIA.md`, `docs/PLAN/02-REQUIREMENTS.md` (WCAG 2.1 AA) |
+
+2026-11-26 follow-up: Global Search announces current result counts and preserves input-method composition keys. See `console/docs/implementation-chain-PF-19-global-search.md`. Manual assistive-technology acceptance remains open.
+
+2026-11-27 follow-up: User Detail tab selection is URL-backed, retains unrelated query parameters and follows browser history; inactive tab panels keep stable `aria-controls` targets. See `console/docs/implementation-chain-PF-19-detail-tabs.md`. Manual assistive-technology acceptance remains open.
 
 **Goal** — Make accessibility a property of the foundation rather than a Phase 5 remediation project. `docs/UI-UX/13` is explicit that retrofitting is far more expensive, and `docs/PLAN/18` R-10 lists exactly this as a medium risk.
 
@@ -755,7 +781,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-17 · **Size** M · **Surface** console |
+| **Status** | WIP — owner-only deletion and blocker recovery implemented; full acceptance pending · **Gate** P1-17 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08-PAGE-SPECIFICATIONS.md` (Project list) |
 
 **Steps**
@@ -775,7 +801,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-18 · **Size** L · **Surface** console |
+| **Status** | WIP — secret rotation and redirect editor implemented; shared validation, per-item undo and full acceptance pending · **Gate** P1-18 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Applications tab), `docs/UI-UX/11-MICRO-INTERACTIONS.md` § Copy-to-Clipboard, `docs/UI-UX/15-FORM-UX.md`, `docs/PLAN/09-SECURITY.md` |
 
 **Goal** — Register applications and handle the one-time client secret reveal, which is the highest-consequence micro-interaction in the console.
@@ -800,9 +826,11 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 ## PF-24 — User List
 
+2026-11-30 continuation: the invite form checks normalized email availability through paginated organization-scoped search, keeps the input editable, ignores stale results, and leaves create-time conflicts authoritative. Six focused form tests plus console lint and TypeScript pass. See `console/docs/implementation-chain-PF-24-async-email-check.md`; live API/E2E acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | **WIP** — list states and shared two-step invite form implemented; E2E, async email-in-use validation and acceptance pending · **Gate** P1-19 · **Size** L · **Surface** console |
+| **Status** | **WIP** — list states and shared two-step invite form implemented; advisory async email-in-use validation and stale-result tests pass; E2E and acceptance pending · **Gate** P1-19 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/18-DETAILED-PAGE-SPECIFICATIONS.md` § Users List, `docs/UI-UX/04-USER-FLOWS.md` Flow 1, `docs/UI-UX/08` |
 
 **Goal** — Where admins spend most of their time, plus the invite flow — `docs/UI-UX/04` Flow 1, implemented step by step.
@@ -827,9 +855,11 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 ## PF-25 — User Detail Shell and Profile Tab
 
+2026-11-30 continuation: Profile now has an explicit-save editor backed by the generated PATCH operation, shared validation/error mapping, cache refresh, and focus restoration. Component tests pass; a live API/profile/tab-history E2E was added but still needs execution. See `console/docs/implementation-chain-PF-25-profile-edit.md`.
+
 | | |
 |---|---|
-| **Status** | **WIP** — tab/profile baseline and shared detail states implemented; end-to-end and acceptance pending · **Gate** P1-19 · **Size** M · **Surface** console |
+| **Status** | **WIP** — tab/profile baseline and explicit-save profile editing implemented; component tests pass, browser E2E and acceptance pending · **Gate** P1-19 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (User detail — Profile tab), `docs/UI-UX/15-FORM-UX.md` |
 
 **Steps**
@@ -848,9 +878,11 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 ## PF-26 — Audit Log
 
+2026-11-30 continuation: date-only “To” filters now use the following UTC midnight as the exclusive API bound, including an event at 23:59:59.999Z. Six audit-log state tests and console TypeScript pass. See `console/docs/implementation-chain-PF-26-date-range.md`; live acceptance remains open.
+
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-20 · **Size** M · **Surface** console |
+| **Status** | **WIP** — readable audit baseline, filters, pagination and redacted detail implemented; date upper-bound regression fixed and component tests pass; acceptance pending · **Gate** P1-20 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Audit Log), `docs/UI-UX/14`, `docs/PLAN/13-OBSERVABILITY.md` |
 
 **Steps**
@@ -922,7 +954,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-08 · **Size** M · **Surface** console |
+| **Status** | WIP — directory shrink closes stale organization popup; full acceptance pending · **Gate** P2-08 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Organization switcher), `docs/PLAN/01-PRODUCT-SCOPE.md` § Out of Scope, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` |
 
 **Goal** — Context switching for an admin who administers several organizations — **not** the multi-organization end-user workspace switching that `docs/PLAN/01` explicitly defers. These are different features and must not be conflated.
@@ -947,7 +979,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-02 · **Size** M · **Surface** console |
+| **Status** | WIP — deletion follows current role/count; full acceptance pending · **Gate** P2-02 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Roles tab), `docs/UI-UX/15-FORM-UX.md`, `docs/PLAN/08-AUTHORIZATION.md` Part A |
 
 **Steps**
@@ -968,7 +1000,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-03 · **Size** L · **Surface** console |
+| **Status** | WIP — connection-specific collection recovery; full acceptance pending · **Gate** P2-03 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Authorizations tab, User detail — Grants tab), `docs/UI-UX/06-VISUAL-LANGUAGE.md`, `docs/PLAN/08-AUTHORIZATION.md` |
 
 **Goal** — Assign and revoke project roles, with the role-source badge in place from day one — `docs/UI-UX/08` makes it mandatory on every screen showing roles.
@@ -994,7 +1026,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-10 · **Size** M · **Surface** console |
+| **Status** | WIP — connection-specific policy/impact recovery; full acceptance pending · **Gate** P2-10 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Policies — Access tab), `docs/UI-UX/11-MICRO-INTERACTIONS.md` § Toggle Switches, `docs/PLAN/08-AUTHORIZATION.md` Part B |
 
 **Steps**
@@ -1043,7 +1075,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P3-02, P3-05 · **Size** M · **Surface** console |
+| **Status** | WIP — MFA network read/action recovery; full acceptance pending · **Gate** P3-02, P3-05 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (MFA tab), `docs/UI-UX/16-MOBILE-UX.md`, `docs/UI-UX/13-ACCESSIBILITY.md` |
 
 **Goal** — Admins see status read-only; users manage their own factors fully — the split `docs/UI-UX/08` specifies.
@@ -1098,7 +1130,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P4-01 · **Size** L · **Surface** console |
+| **Status** | WIP — live holder counts and ended-grant suppression; full acceptance pending · **Gate** P4-01 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/18-DETAILED-PAGE-SPECIFICATIONS.md` § Project Grants Tab, `docs/UI-UX/04-USER-FLOWS.md` Flow 2, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/UI-UX/05-DESIGN-SYSTEM.md` |
 
 **Goal** — The granting side of delegation, implementing Flow 2 exactly. `docs/UI-UX/18` specifies this page in detail.
@@ -1124,7 +1156,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P4-02 · **Size** L · **Surface** console |
+| **Status** | WIP — live receiving-grant state and scoped panel drafts; full acceptance pending · **Gate** P4-02 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Granted Projects list), `docs/UI-UX/04-USER-FLOWS.md` Flow 3, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/UI-UX/01-USER-PERSONAS.md` |
 
 **Goal** — The receiving side, implementing Flow 3 — with the hard constraint from `docs/UI-UX/08` that this screen **never shows non-granted roles**.
@@ -1352,7 +1384,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P0-16, P0-18 · **Size** L · **Surface** public-site, docs |
+| **Status** | WIP — existing-backend guides and content guards updated; full docs-shell acceptance pending · **Gate** P0-16, P0-18 · **Size** L · **Surface** public-site, docs |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Docs Home, § API Reference, `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` § API Reference Generation, `CLAUDE.md` |
 
 **Goal** — A docs experience good enough that fast search is not a differentiator but a baseline — `docs/PLAN/20` calls it make-or-break for adoption.

@@ -52,6 +52,51 @@ beforeEach(() => {
 });
 
 describe("Roles shared collection states", () => {
+  it("does not carry a vanished role's deletion failure into another role's confirmation", async () => {
+    let current = role;
+    stubRoles((request) => request.method === "DELETE"
+      ? Response.json({ error: { code: "CONFLICT", message: "Cashier still has grants." } }, { status: 409 })
+      : Response.json({ roles: [current] }));
+    const client = mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete role" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cashier still has grants.");
+    current = { ...role, id: "r2", key: "manager", display_name: "Manager" };
+    await act(() => client.invalidateQueries({ queryKey: rolesKey }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog", { name: "Delete Manager?" })).not.toHaveTextContent("Cashier still has grants.");
+  });
+
+  it("refreshes the affected-grant count in an open deletion confirmation", async () => {
+    let current = role;
+    stubRoles(() => Response.json({ roles: [current] }));
+    const client = mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Nobody currently holds this role.");
+
+    current = { ...role, grant_count: 4 };
+    await act(() => client.invalidateQueries({ queryKey: rolesKey }));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("4 users currently hold this role."));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Nobody currently holds this role.");
+  });
+
+  it("closes deletion confirmation when a refreshed list no longer contains the role", async () => {
+    let current = [role];
+    const deletes = vi.fn();
+    stubRoles((request) => {
+      if (request.method === "DELETE") deletes();
+      return Response.json({ roles: current });
+    });
+    const client = mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    current = [];
+    await act(() => client.invalidateQueries({ queryKey: rolesKey }));
+    expect(await screen.findByText("No roles yet")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(deletes).not.toHaveBeenCalled();
+  });
+
   it("reseeds a reopened editor when the role changed on the server", async () => {
     let current = role;
     const bodies: unknown[] = [];

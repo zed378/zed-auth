@@ -1,0 +1,13 @@
+# PF-16/17/18 parallel recovery continuation
+
+Date: 2026-11-27. Three independent frontend sessions, each limited to 20 turns, continued existing Phase F work while preserving pre-existing local changes. No backend, API contract, authorization policy, reference specifications, deployment or commit changed.
+
+PF-16: Sessions distinguishes a failed network read from a server rejection, preserves cached sessions during retry, announces revoke-all failures as alerts with recovery guidance, and explains the disabled action when no other sessions exist. Four regressions failed before the fix; 22 related tests pass.
+
+PF-17: Project Grant creation can retry its failed roles query inside the open modal, retaining the partner organization draft. The retry only fetches roles, cannot create a grant, and uses the existing loading state while fetching. The regression checks request isolation and continuing to review after recovery. The new regression failed before the fix; 28 related tests pass.
+
+PF-18: The admin skip link now shares the responsive guard with its main-content target, preventing navigation to hidden content at unsupported widths. Personal account navigation remains mobile-accessible. The existing CSS boundary is 768px; this change does not alter breakpoint policy. The new regression failed before the fix; 23 related tests pass.
+
+Integration: production build (including TypeScript), lint and diff checks pass; Chromium workbench passes 14/14 and documentation checks pass across 188 documents. The first full component run, started before the three new test files existed and overlapping agent checks, passed 685/687 tests in 443.13 seconds; two SAML form tests exceeded their five-second test timeout. The final `rtk npx vitest run --maxWorkers=1`, after parallel agent checks finished, passes all 694 tests across 70 files in 570.54 seconds, including those SAML tests and all seven new regressions. No timeout thresholds or Vitest configuration were changed. Existing jsdom canvas warnings remain non-failing. This also completes the full-suite rerun left open by the preceding lifecycle record. PF-16/17/18 remain WIP; full shell viewport audit, live API acceptance and manual assistive-technology sign-off are not established by these tests.
+
+References: `docs/PLAN/11-TESTING.md` component/E2E layers; `docs/UI-UX/09-INTERACTION-DESIGN.md`, `12-RESPONSIVE-BEHAVIOR.md`, `13-ACCESSIBILITY.md`, `14-EMPTY-LOADING-ERROR-STATES.md`, `15-FORM-UX.md`. Implementation chains: `console/docs/implementation-chain-PF-16-sessions.md`, `console/docs/implementation-chain-PF-17-projectgrants-lifecycle.md`, `console/docs/implementation-chain-PF-18-boundary.md`.

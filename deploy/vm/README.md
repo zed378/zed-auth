@@ -216,7 +216,8 @@ sudo docker compose exec -T postgres pg_restore -U auth_owner -d auth --no-owner
 sudo systemctl start zed-auth
 ```
 
-**Signing keys are backed up separately from the database** (`docs/PLAN/15`), and restoring the two out of sync is the subtle failure `docs/PLAN/15` § Restore Testing warns about: tokens issued before the restore fail verification, and the error points at neither.
+**Signing keys are backed up separately from the database** (`docs/PLAN/15`) by the job in
+[RUNBOOK-secrets-backup.md](RUNBOOK-secrets-backup.md), which also covers the watchdog. Restoring the two out of sync is the subtle failure `docs/PLAN/15` § Restore Testing warns about: tokens issued before the restore fail verification, and the error points at neither.
 
 Point-in-time recovery is possible because WAL archiving is on. `P5-07` is where the full drill happens and where RTO and RPO get measured — they are still unset (`OQ-05`), which means a drill can be executed but not yet judged successful.
 

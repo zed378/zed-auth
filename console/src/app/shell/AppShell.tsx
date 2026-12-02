@@ -32,8 +32,6 @@ import { UnsupportedWidth } from "./UnsupportedWidth";
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
-      <SkipLink />
-
       {/*
         Below tablet width the layout is REPLACED by an explanation, not
         covered by one. docs/UI-UX/12 § Testing asks for the message; swapping the
@@ -42,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         message into the application it says is unusable.
       */}
       <UnsupportedWidth>
+        <SkipLink />
         <div className="flex min-h-screen flex-col bg-bg-base tablet:flex-row">
           <SideNav />
 

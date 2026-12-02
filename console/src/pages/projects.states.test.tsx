@@ -40,6 +40,37 @@ beforeEach(() => {
 });
 
 describe("Projects shared state adoption", () => {
+  it("closes deletion when a refreshed collection no longer contains the project", async () => {
+    signIn(["ORG_OWNER"]);
+    let current = [project];
+    const deletes = vi.fn();
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method === "DELETE") deletes();
+      return json({ projects: current });
+    });
+    const client = mount();
+    await userEvent.click(await screen.findByLabelText("Actions for Inventory", { selector: "summary" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete project" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    current = [];
+    await act(() => client.invalidateQueries({ queryKey: key }));
+    expect(await screen.findByText("No projects yet")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(deletes).not.toHaveBeenCalled();
+  });
+
+  it("uses the refreshed project name in an open deletion confirmation", async () => {
+    signIn(["ORG_OWNER"]);
+    let current = project;
+    vi.stubGlobal("fetch", async () => json({ projects: [current] }));
+    const client = mount();
+    await userEvent.click(await screen.findByLabelText("Actions for Inventory", { selector: "summary" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete project" }));
+    current = { ...project, name: "Warehouse" };
+    await act(() => client.invalidateQueries({ queryKey: key }));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Delete Warehouse?" })).toBeInTheDocument());
+  });
+
   it("announces loading without flashing empty, then offers the initial create action", async () => {
     let finish!: (response: Response) => void;
     vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => { finish = resolve; }));

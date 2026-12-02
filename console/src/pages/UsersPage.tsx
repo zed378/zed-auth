@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -204,6 +204,13 @@ function InvitePanel({
 }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [acknowledgedNoAccess, setAcknowledgedNoAccess] = useState(false);
+  const [emailAvailability, setEmailAvailability] = useState<{
+    email: string;
+    state: "checking" | "available" | "taken" | "unavailable";
+  } | null>(null);
+  const emailCheckVersion = useRef(0);
+  const pendingEmailCheck = useRef<{ email: string; promise: Promise<"available" | "taken" | "unavailable"> } | null>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const projects = useProjects(open ? orgId : null);
 
@@ -221,7 +228,7 @@ function InvitePanel({
       return data;
     },
     onSuccess: () => {
-      void invalidateQueries(queryClient, mutationInvalidations.users(orgId));
+      void invalidateQueries(queryClient, mutationInvalidations.users(orgId)).catch(() => undefined);
       close();
     },
     onError: () => setStep(1),
@@ -243,24 +250,95 @@ function InvitePanel({
     onSave: (values) => invite.mutateAsync(values).then(() => undefined),
   });
 
+  const emailField = form.field("email");
+  const displayNameField = form.field("display_name");
+
+  async function checkEmailAvailability(value: string): Promise<"available" | "taken" | "unavailable"> {
+    const normalized = value.trim().toLowerCase();
+    if (!validEmail(normalized)) return "available";
+
+    if (emailAvailability?.email === normalized && emailAvailability.state !== "checking") {
+      return emailAvailability.state;
+    }
+    if (pendingEmailCheck.current?.email === normalized) return pendingEmailCheck.current.promise;
+
+    const version = ++emailCheckVersion.current;
+    setEmailAvailability({ email: normalized, state: "checking" });
+    const promise = (async () => {
+      try {
+        // The contract has no separate availability operation. Use the
+        // organization-scoped directory search, then compare exact normalized
+        // addresses so substring matches do not produce false conflicts.
+        let pageToken: string | undefined;
+        const seenTokens = new Set<string>();
+        for (;;) {
+          const { data, error } = await api.GET("/v1/organizations/{org_id}/users", {
+            params: {
+              path: { org_id: orgId as string },
+              query: {
+                search: normalized,
+                page_size: 100,
+                ...(pageToken === undefined ? {} : { page_token: pageToken }),
+              },
+            },
+          });
+          if (error !== undefined) throw error;
+          if (data.users.some((user) => user.email.trim().toLowerCase() === normalized)) return "taken";
+          const nextToken = data.page_info?.next_page_token;
+          if (nextToken === undefined || nextToken === null) return "available";
+          if (seenTokens.has(nextToken)) return "unavailable";
+          seenTokens.add(nextToken);
+          pageToken = nextToken;
+        }
+      } catch {
+        // Availability is advisory. The create operation remains authoritative
+        // and reports a conflict if another admin claims the address meanwhile.
+        return "unavailable";
+      }
+    })();
+    pendingEmailCheck.current = { email: normalized, promise };
+    const state = await promise;
+    if (version === emailCheckVersion.current && form.values.email.trim().toLowerCase() === normalized) {
+      setEmailAvailability({ email: normalized, state });
+    }
+    if (pendingEmailCheck.current?.promise === promise) pendingEmailCheck.current = null;
+    return state;
+  }
+
+  function discardEmailCheck() {
+    emailCheckVersion.current += 1;
+    pendingEmailCheck.current = null;
+    setEmailAvailability(null);
+  }
+
   function close() {
     setStep(1);
     form.reset();
+    discardEmailCheck();
     setAcknowledgedNoAccess(false);
     onClose();
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     if (step === 1) {
       event.preventDefault();
-      if (form.validate(["email"])) setStep(2);
+      if (!form.validate(["email"])) return;
+      const value = new FormData(event.currentTarget).get("email");
+      const email = typeof value === "string" ? value : "";
+      const normalized = email.trim().toLowerCase();
+      const state = await checkEmailAvailability(email);
+      // An async result belongs to the address that started it. Editing while
+      // the check is in flight requires a fresh check before advancing.
+      if (emailInput.current?.value.trim().toLowerCase() !== normalized) return;
+      if (state === "taken") {
+        emailInput.current?.focus();
+        return;
+      }
+      setStep(2);
       return;
     }
     form.formProps.onSubmit(event);
   }
-
-  const emailField = form.field("email");
-  const displayNameField = form.field("display_name");
 
   return (
     <SidePanel
@@ -286,11 +364,28 @@ function InvitePanel({
         <FormSummary message={form.summary} />
         {step === 1 ? (
           <div className="space-y-4">
-            <FormField id="invite-email" label="Email address" error={emailField.error}
-              helperText="The invitation goes here. They choose their own password through a link in it.">
+            <FormField id="invite-email" label="Email address"
+              error={emailField.error ?? (emailAvailability?.email === emailField.value.trim().toLowerCase()
+                && emailAvailability.state === "taken" ? "This email is already in use in this organization." : undefined)}
+              validating={emailAvailability?.email === emailField.value.trim().toLowerCase()
+                && emailAvailability.state === "checking"}
+              helperText={emailAvailability?.email === emailField.value.trim().toLowerCase()
+                && emailAvailability.state === "available" ? "This email is available."
+                : emailAvailability?.email === emailField.value.trim().toLowerCase()
+                  && emailAvailability.state === "unavailable"
+                  ? "Availability could not be checked. You can continue; the invitation will be checked when sent."
+                  : "The invitation goes here. They choose their own password through a link in it."}>
               {({ id, describedBy }) => <input id={id} name={emailField.name} type="email"
-                value={emailField.value} onChange={emailField.onChange} onBlur={emailField.onBlur}
-                disabled={emailField.disabled} aria-invalid={Boolean(emailField.error)} aria-describedby={describedBy}
+                ref={emailInput} value={emailField.value} onChange={(event) => {
+                  emailField.onChange(event);
+                  discardEmailCheck();
+                }} onBlur={(event) => {
+                  emailField.onBlur();
+                  if (validEmail(event.currentTarget.value.trim())) void checkEmailAvailability(event.currentTarget.value);
+                }}
+                disabled={emailField.disabled}
+                aria-invalid={Boolean(emailField.error || (emailAvailability?.email === emailField.value.trim().toLowerCase()
+                  && emailAvailability.state === "taken"))} aria-describedby={describedBy}
                 className="min-h-11 w-full rounded border border-border bg-bg-base px-3 py-2 text-body text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60" />}
             </FormField>
             <FormField id="invite-name" label="Display name (optional)"
@@ -335,6 +430,10 @@ function InvitePanel({
 }
 
 type InviteValues = { email: string; display_name: string };
+
+function validEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
 
 function kindOf(error: unknown): "network" | "server" | "permission" | "validation" {
   if (error instanceof TypeError) return "network";

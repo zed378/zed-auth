@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 
-import { Skeleton } from "../components/states";
+import { CollectionStateBoundary, PermissionDeniedState, Skeleton } from "../components/states";
 import { SETTINGS_DEFAULTS } from "../lib/api/settings.gen";
 import { useEvents, useOrganization, useOrgId, useProjects, useUsers } from "../lib/api/queries";
 import type { ApiFailure } from "../lib/api/queries";
@@ -35,6 +35,11 @@ export function OverviewPage() {
   const passwordRequiresUppercase = passwordPolicy?.require_uppercase ?? SETTINGS_DEFAULTS.require_uppercase;
   const passwordMaxAge = passwordPolicy?.max_age_days ?? SETTINGS_DEFAULTS.max_age_days;
 
+  if (denied(organization)) return <>
+    <h1 className="text-heading-1 font-medium text-text-primary">Organization</h1>
+    <PermissionDeniedState />
+  </>;
+
   return (
     <>
       <h1 className="text-heading-1 font-medium text-text-primary">
@@ -47,7 +52,7 @@ export function OverviewPage() {
         missing feature — a permanently present "all clear" strip would train
         people to stop reading the one that matters.
       */}
-      <AttentionBanner invited={invited} />
+      {!denied(users) ? <AttentionBanner invited={invited} /> : null}
 
       <section aria-labelledby="kpis" className="mt-5">
         <h2 id="kpis" className="sr-only">
@@ -98,11 +103,11 @@ export function OverviewPage() {
         <h2 id="settings-summary" className="text-heading-2 font-medium text-text-primary">
           Organization settings
         </h2>
-        {organization.isPending ? (
-          <Skeleton className="mt-2 h-24 w-full" />
-        ) : organization.isError ? (
-          <p className="mt-2 text-body text-text-secondary">Organization settings could not be loaded.</p>
-        ) : (
+        <CollectionStateBoundary loading={organization.isPending} failed={organization.isError}
+          count={organization.data ? 1 : 0} what="organization settings" loadingLabel="Loading organization settings"
+          skeleton={<Skeleton className="mt-2 h-24 w-full" />}
+          errorKind={errorKind(organization.error)}
+          onRetry={() => void organization.refetch()}>
           <dl className="mt-2 grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
             <div>
               <dt className="text-small text-text-secondary">Multi-factor authentication</dt>
@@ -117,7 +122,7 @@ export function OverviewPage() {
               </dd>
             </div>
           </dl>
-        )}
+        </CollectionStateBoundary>
       </section>
 
       <nav aria-label="Organization details" className="mt-6 flex flex-wrap gap-4 text-body">
@@ -150,36 +155,19 @@ function Kpi({
   value: number;
   /** The number is a lower bound: the read stopped before the end. */
   atLeast?: boolean;
-  query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
+  query: DashboardQuery;
   to?: string;
   description: string;
 }) {
   const body = (
     <>
       <span className="text-small text-text-secondary">{label}</span>
-      {query.isPending ? (
-        // A skeleton matching the number's geometry, so nothing moves when it
-        // arrives (docs/UI-UX/09).
-        <Skeleton className="mt-1 h-8 w-16" />
-      ) : query.isError ? (
-        <span className="mt-1 block text-body text-text-secondary">
-          {/*
-            An inline retry within THIS card, not a full-page error — the rest
-            of the dashboard stays usable (docs/UI-UX/18).
-          */}
-          Could not load.{" "}
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              query.refetch();
-            }}
-            className="underline"
-          >
-            Try again
-          </button>
-        </span>
-      ) : (
+      <CollectionStateBoundary loading={query.isPending} failed={query.isError}
+        permitted={!denied(query)} count={query.data === undefined ? 0 : 1}
+        what={label.toLowerCase()} loadingLabel={`Loading ${label.toLowerCase()}`}
+        skeleton={<Skeleton className="mt-1 h-8 w-16" />}
+        errorKind={errorKind(query.error)}
+        onRetry={() => void query.refetch()}>
         <span className="mt-1 block text-heading-1 font-medium text-text-primary">
           {atLeast ? (
             <>
@@ -189,7 +177,7 @@ function Kpi({
             value
           )}
         </span>
-      )}
+      </CollectionStateBoundary>
       <span className="mt-1 block text-small text-text-secondary">{description}</span>
     </>
   );
@@ -217,23 +205,23 @@ function Kpi({
 function ActivityTrend({
   query,
 }: {
-  query: { isPending: boolean; isError: boolean; data?: { occurred_at: string }[] };
+  query: DashboardQuery & { data?: { occurred_at: string }[] };
 }) {
-  if (query.isPending) {
-    return <Skeleton className="mt-2 h-24 w-full" />;
-  }
-  if (query.isError) {
-    return (
-      <p className="mt-2 text-body text-text-secondary">
-        The activity trend could not be loaded. The rest of this page is unaffected.
-      </p>
-    );
-  }
+  return <CollectionStateBoundary loading={query.isPending} failed={query.isError}
+    permitted={!denied(query)} count={query.data === undefined ? 0 : 1}
+    what="recent activity" loadingLabel="Loading recent activity"
+    skeleton={<Skeleton className="mt-2 h-24 w-full" />}
+    errorKind={errorKind(query.error)}
+    onRetry={() => void query.refetch()}>
+    <ActivityData events={query.data ?? []} />
+  </CollectionStateBoundary>;
+}
 
+function ActivityData({ events }: { events: { occurred_at: string }[] }) {
   const days = lastSevenDays();
   const counts = days.map((day) => ({
     day,
-    count: (query.data ?? []).filter((event) => event.occurred_at.startsWith(day)).length,
+    count: events.filter((event) => event.occurred_at.startsWith(day)).length,
   }));
   const total = counts.reduce((sum, entry) => sum + entry.count, 0);
 
@@ -310,3 +298,13 @@ function lastSevenDays(): string[] {
 }
 
 export type { ApiFailure };
+
+type DashboardQuery = { isPending: boolean; isError: boolean; error: unknown; data?: unknown; refetch: () => unknown };
+
+function errorKind(error: unknown): "network" | "server" {
+  return error instanceof TypeError || (error as ApiFailure | null)?.kind === "network" ? "network" : "server";
+}
+
+function denied(query: DashboardQuery): boolean {
+  return query.isError && (query.error as ApiFailure | null)?.kind === "permission";
+}
