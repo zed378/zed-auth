@@ -349,6 +349,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Bundle size budget
+        run: npm run check:bundle
+
       - name: Install workbench browser
         run: npx playwright install --with-deps chromium
 

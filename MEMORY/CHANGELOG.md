@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - PF-52: console bundle size budget
+
+- CI now fails when the console's entry graph or a route exceeds its gzip budget, when a budgeted route or the build is missing, or when a lazy page has no budget. Parent task remains WIP ([record](./records/2026-12-02-PF-52-bundle-budget.md)).
+
 ### 2026-12-02 - P0-14: staging synced with `main`
 
 - Backend, console and public site updated to `00075c1` after verified backups; acceptance passes ([record](./records/2026-12-02-P0-14-staging-sync.md)).
