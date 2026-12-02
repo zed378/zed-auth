@@ -192,6 +192,9 @@ func (w *Worker) ProcessOrg(ctx context.Context, orgID string, now time.Time) (p
 
 func (w *Worker) disable(ctx context.Context, org, endpoint string) error {
 	if err := w.Store.DisableEndpoint(ctx, org, endpoint); err != nil {
+		if errors.Is(err, errAlreadyDisabled) {
+			return nil
+		}
 		return err
 	}
 	if w.Notifier != nil {

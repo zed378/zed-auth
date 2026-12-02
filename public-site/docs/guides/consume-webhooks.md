@@ -12,7 +12,7 @@ requests to customer endpoints, so there are no signing headers, retry timings, 
 delivery API to configure. Do not build an integration against an assumed payload or
 signature format.
 
-The roadmap includes events such as `user.created`, `user.deleted`, `role.assigned`,
+The roadmap includes events such as `user.created`, `user.deactivated`, `role.assigned`,
 `role.revoked`, `login.success`, and `login.failed`. When delivery ships, this guide will
 document the exact event envelope, signature verification, replay protection, retry
 behavior, and endpoint-management API from the implemented contract.

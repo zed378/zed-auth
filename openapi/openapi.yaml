@@ -3664,7 +3664,7 @@ components:
       uniqueItems: true
       items:
         type: string
-        enum: [user.created, user.deleted, role.assigned, role.revoked, login.success, login.failed]
+        enum: [user.created, user.deactivated, role.assigned, role.revoked, login.success, login.failed]
     WebhookEndpoint:
       type: object
       additionalProperties: false

@@ -61,11 +61,10 @@ bounded retries, duplicate event fan-out, and a receiver response containing a
 secret. The worker must demonstrate that failed or slow destinations cannot
 block the source request and cannot create unbounded work.
 
-## Open implementation gate
+## Decisions since
 
-The documentation specifies `allowed-host` policy and endpoint-disable
-notification transport but does not name their configuration source or the
-notification channel. Those deployment choices must be settled before enabling
-endpoint creation in a non-local environment. Until they are configured,
-endpoint creation must fail closed; do not infer an allow-list from an
-organization-supplied URL.
+ADR-031: the deactivation event is published as `user.deactivated`; a disabled
+endpoint is announced by audit event and by mail to the organization's active
+owners and administrators; deleting an endpoint removes its delivery log. The
+allow-list is configured with `AUTH_WEBHOOK_ALLOWED_HOSTS`; empty means no endpoint
+can be registered.
