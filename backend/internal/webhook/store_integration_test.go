@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zed378/zed-auth/backend/internal/audit"
+	"github.com/zed378/zed-auth/backend/internal/management"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
@@ -334,5 +335,107 @@ func TestAuditWriteAtomicallyEnqueuesMappedWebhookEvents(t *testing.T) {
 	}
 	if len(due) != 2 || !types["user.created"] || !types["login.success"] {
 		t.Fatalf("due webhook event types = %v, want user.created and login.success", types)
+	}
+}
+
+// Dropping the SQL limit, id tiebreak, or tenant scope breaks this walk or exposes the foreign row.
+func TestStoreEndpointPaginationAndForgedCursorIsolation(t *testing.T) {
+	f := schemaSetup(t)
+	box, err := NewSecretBox(bytes.Repeat([]byte{7}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewStore(f.db, box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	stamp := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ids := []string{
+		"11111111-0000-0000-0000-000000000001",
+		"11111111-0000-0000-0000-000000000002",
+		"11111111-0000-0000-0000-000000000003",
+		"11111111-0000-0000-0000-000000000004",
+	}
+	foreignID := "11111111-0000-0000-0000-000000000000"
+	insert := func(org, id string) {
+		t.Helper()
+		err := f.db.WithTenant(ctx, org, func(tx *postgres.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO webhook_endpoints
+                (id, org_id, url, event_types, secret_encrypted, created_at)
+                VALUES ($1, $2, 'https://receiver.example.test/hooks',
+                ARRAY['user.created'], $3, $4)`, id, org, []byte("encrypted"), stamp)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, id := range ids {
+		insert(f.orgA, id)
+	}
+	insert(f.orgB, foreignID)
+
+	seen := map[string]bool{}
+	cursor := management.Cursor{}
+	for n := 0; n < 2; n++ {
+		rows, err := store.ListEndpointsPage(ctx, f.orgA, cursor, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantRows := 3
+		if n == 1 {
+			wantRows = 2
+		}
+		if len(rows) != wantRows {
+			t.Fatalf("page %d: SQL returned %d rows, want %d including lookahead", n, len(rows), wantRows)
+		}
+		page, err := management.Paginate(rows, 2, func(e EndpointRecord) management.Cursor {
+			return management.Cursor{After: e.CreatedAt, ID: e.ID}
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, row := range page.Items {
+			if row.ID != ids[n*2+i] || row.OrgID != f.orgA || seen[row.ID] {
+				t.Fatalf("page %d: unexpected or repeated endpoint %+v", n, row)
+			}
+			seen[row.ID] = true
+		}
+		if n == 0 {
+			if page.NextPageToken == "" {
+				t.Fatal("missing next token")
+			}
+			cursor, err = management.DecodeCursor(page.NextPageToken)
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else if page.NextPageToken != "" {
+			t.Fatal("unexpected token after last page")
+		}
+	}
+	if len(seen) != len(ids) {
+		t.Fatalf("saw %d rows, want %d", len(seen), len(ids))
+	}
+
+	token, err := (management.Cursor{After: stamp, ID: foreignID}).Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged, err := management.DecodeCursor(token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := store.ListEndpointsPage(ctx, f.orgA, forged, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != len(ids) {
+		t.Fatalf("forged cursor returned %d rows, want %d", len(rows), len(ids))
+	}
+	for _, row := range rows {
+		if row.OrgID != f.orgA || row.ID == foreignID || !seen[row.ID] {
+			t.Fatalf("forged cursor exposed endpoint %+v", row)
+		}
 	}
 }

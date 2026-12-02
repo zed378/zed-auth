@@ -2671,6 +2671,14 @@ type WebhookEndpointCreatedStatus string
 // WebhookEndpointList defines model for WebhookEndpointList.
 type WebhookEndpointList struct {
 	Endpoints []WebhookEndpoint `json:"endpoints"`
+
+	// PageInfo The pagination envelope every collection response embeds.
+	//
+	// Token-based rather than offset-based: an offset re-reads rows that
+	// shifted under concurrent writes, silently skipping or duplicating
+	// entries. For an audit log or a user list that is a correctness bug that
+	// nobody notices.
+	PageInfo *PageInfo `json:"page_info,omitempty"`
 }
 
 // WebhookEndpointUpdate defines model for WebhookEndpointUpdate.
@@ -3352,6 +3360,19 @@ type ListUserSessionsParams struct {
 	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
 }
 
+// ListWebhookEndpointsParams defines parameters for ListWebhookEndpoints.
+type ListWebhookEndpointsParams struct {
+	// PageSize Maximum items to return. The server may return fewer, and returning
+	// fewer never means the collection is exhausted — only an absent
+	// `next_page_token` means that.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken The `next_page_token` from the previous response. Opaque: its contents
+	// are not part of the contract and must not be constructed, parsed, or
+	// persisted by a client.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
 // ListWebhookDeliveriesParams defines parameters for ListWebhookDeliveries.
 type ListWebhookDeliveriesParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -3625,7 +3646,7 @@ type ServerInterface interface {
 	RevokeUserSession(w http.ResponseWriter, r *http.Request, orgId OrganizationId, userId UserId, sessionId SessionId)
 	// List webhook endpoints
 	// (GET /v1/organizations/{org_id}/webhooks)
-	ListWebhookEndpoints(w http.ResponseWriter, r *http.Request, orgId OrganizationId)
+	ListWebhookEndpoints(w http.ResponseWriter, r *http.Request, orgId OrganizationId, params ListWebhookEndpointsParams)
 	// Create a webhook endpoint
 	// (POST /v1/organizations/{org_id}/webhooks)
 	CreateWebhookEndpoint(w http.ResponseWriter, r *http.Request, orgId OrganizationId)
@@ -4045,7 +4066,7 @@ func (_ Unimplemented) RevokeUserSession(w http.ResponseWriter, r *http.Request,
 
 // List webhook endpoints
 // (GET /v1/organizations/{org_id}/webhooks)
-func (_ Unimplemented) ListWebhookEndpoints(w http.ResponseWriter, r *http.Request, orgId OrganizationId) {
+func (_ Unimplemented) ListWebhookEndpoints(w http.ResponseWriter, r *http.Request, orgId OrganizationId, params ListWebhookEndpointsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7325,8 +7346,27 @@ func (siw *ServerInterfaceWrapper) ListWebhookEndpoints(w http.ResponseWriter, r
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWebhookEndpointsParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page_size", r.URL.Query(), &params.PageSize)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "page_token" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "page_token", r.URL.Query(), &params.PageToken)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_token", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListWebhookEndpoints(w, r, orgId)
+		siw.Handler.ListWebhookEndpoints(w, r, orgId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12485,7 +12525,8 @@ func (response RevokeUserSession500JSONResponse) VisitRevokeUserSessionResponse(
 }
 
 type ListWebhookEndpointsRequestObject struct {
-	OrgId OrganizationId `json:"org_id"`
+	OrgId  OrganizationId `json:"org_id"`
+	Params ListWebhookEndpointsParams
 }
 
 type ListWebhookEndpointsResponseObject interface {
@@ -12618,6 +12659,15 @@ type CreateWebhookEndpoint404JSONResponse struct{ NotFoundJSONResponse }
 func (response CreateWebhookEndpoint404JSONResponse) VisitCreateWebhookEndpointResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateWebhookEndpoint409JSONResponse Error
+
+func (response CreateWebhookEndpoint409JSONResponse) VisitCreateWebhookEndpointResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -15167,10 +15217,11 @@ func (sh *strictHandler) RevokeUserSession(w http.ResponseWriter, r *http.Reques
 }
 
 // ListWebhookEndpoints operation middleware
-func (sh *strictHandler) ListWebhookEndpoints(w http.ResponseWriter, r *http.Request, orgId OrganizationId) {
+func (sh *strictHandler) ListWebhookEndpoints(w http.ResponseWriter, r *http.Request, orgId OrganizationId, params ListWebhookEndpointsParams) {
 	var request ListWebhookEndpointsRequestObject
 
 	request.OrgId = orgId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.ListWebhookEndpoints(ctx, request.(ListWebhookEndpointsRequestObject))

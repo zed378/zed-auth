@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - P4-12: endpoint limit and pagination
+
+- Endpoint list is paginated; at most 20 endpoints per organization, configurable ([record](./records/2026-12-02-P4-12-endpoint-limit.md)).
+
 ### 2026-12-02 - P4-12: owner decisions
 
 - The webhook event is named `user.deactivated`; organization administrators are mailed when an endpoint is disabled (ADR-031, [record](./records/2026-12-02-P4-12-webhooks.md)).

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/zed378/zed-auth/backend/internal/audit"
+	"github.com/zed378/zed-auth/backend/internal/management"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
@@ -28,7 +29,16 @@ type Store struct {
 	db  *postgres.DB
 	box *SecretBox
 	tx  *postgres.Tx
+
+	// EndpointLimit caps endpoints per organization; zero means DefaultEndpointLimit.
+	EndpointLimit int
 }
+
+// DefaultEndpointLimit bounds how many deliveries one audit event can fan out to.
+const DefaultEndpointLimit = 20
+
+// ErrEndpointLimit reports that the organization already holds its limit of endpoints.
+var ErrEndpointLimit = errors.New("webhook endpoint limit reached")
 
 // EndpointRecord contains public endpoint configuration. Signing secrets are
 // only returned by CreateEndpoint and are not part of any persisted record.
@@ -140,6 +150,9 @@ func (s *Store) CreateEndpoint(ctx context.Context, orgID, url string, eventType
 		EventTypes: append([]string(nil), eventTypes...), Status: "active",
 	}
 	err = s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
+		if err := s.reserveEndpointSlot(ctx, tx, orgID); err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx, `INSERT INTO webhook_endpoints
 			(id, org_id, url, event_types, secret_encrypted)
 			VALUES ($1, $2, $3, $4, $5)
@@ -150,6 +163,25 @@ func (s *Store) CreateEndpoint(ctx context.Context, orgID, url string, eventType
 		return EndpointRecord{}, nil, err
 	}
 	return record, secret, nil
+}
+
+func (s *Store) reserveEndpointSlot(ctx context.Context, tx *postgres.Tx, orgID string) error {
+	// The count runs in its own statement after the lock, so it sees what the previous holder committed.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('webhook_endpoints:' || $1, 0))`, orgID); err != nil {
+		return err
+	}
+	var count int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM webhook_endpoints WHERE org_id = $1`, orgID).Scan(&count); err != nil {
+		return err
+	}
+	limit := s.EndpointLimit
+	if limit <= 0 {
+		limit = DefaultEndpointLimit
+	}
+	if count >= limit {
+		return ErrEndpointLimit
+	}
+	return nil
 }
 
 func (s *Store) GetEndpoint(ctx context.Context, orgID, endpointID string) (EndpointRecord, error) {
@@ -180,6 +212,45 @@ func (s *Store) ListEndpoints(ctx context.Context, orgID string) ([]EndpointReco
 	err := s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, org_id, url, to_jsonb(event_types), status, created_at
 			FROM webhook_endpoints ORDER BY created_at, id`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var record EndpointRecord
+			var rawEventTypes []byte
+			if err := rows.Scan(&record.ID, &record.OrgID, &record.URL, &rawEventTypes, &record.Status, &record.CreatedAt); err != nil {
+				return err
+			}
+			if err := json.Unmarshal(rawEventTypes, &record.EventTypes); err != nil {
+				return err
+			}
+			records = append(records, record)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return records, nil
+}
+
+func (s *Store) ListEndpointsPage(ctx context.Context, orgID string, after management.Cursor, size int) ([]EndpointRecord, error) {
+	if err := s.ready(); err != nil {
+		return nil, err
+	}
+	size = management.PageSize(strconv.Itoa(size))
+	var since any
+	id := uuid.Nil.String()
+	if !after.After.IsZero() {
+		since, id = after.After, after.ID
+	}
+	records := make([]EndpointRecord, 0)
+	err := s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id, org_id, url, to_jsonb(event_types), status, created_at
+			FROM webhook_endpoints
+            WHERE ($1::timestamptz IS NULL OR (created_at, id) > ($1, $2::uuid))
+            ORDER BY created_at, id LIMIT $3`, since, id, size+1)
 		if err != nil {
 			return err
 		}

@@ -25,8 +25,11 @@ const testEndpoint = "33333333-3333-3333-3333-333333333333"
 const destination = "https://receiver.example.test/private?credential=hidden"
 
 type endpointMemory struct {
-	record EndpointRecord
-	writes int
+	record    EndpointRecord
+	writes    int
+	listRows  []EndpointRecord
+	listSize  int
+	listCalls int
 }
 
 func (s *endpointMemory) CreateEndpoint(_ context.Context, org, url string, types []string) (EndpointRecord, []byte, error) {
@@ -46,6 +49,15 @@ func (s *endpointMemory) ListEndpoints(_ context.Context, org string) ([]Endpoin
 	}
 	return []EndpointRecord{s.record}, nil
 }
+func (s *endpointMemory) ListEndpointsPage(ctx context.Context, org string, cursor management.Cursor, size int) ([]EndpointRecord, error) {
+	s.listCalls++
+	s.listSize = size
+	if s.listRows != nil {
+		return s.listRows, nil
+	}
+	return s.ListEndpoints(ctx, org)
+}
+
 func (s *endpointMemory) UpdateEndpoint(_ context.Context, org, id, url string, types []string, status string) error {
 	s.writes++
 	s.record.URL = url
@@ -307,4 +319,65 @@ func (s endpointServer) DeleteWebhookEndpoint(ctx context.Context, r api.DeleteW
 
 func (s endpointServer) ListWebhookDeliveries(ctx context.Context, r api.ListWebhookDeliveriesRequestObject) (api.ListWebhookDeliveriesResponseObject, error) {
 	return s.Handler.ListWebhookDeliveries(ctx, r)
+}
+
+// Ignoring malformed cursors would restart the collection instead of rejecting the request.
+func TestEndpointListRejectsInvalidPageToken(t *testing.T) {
+	for _, token := range []string{"not-base64!", "eyJrIjoibmFtZSJ9", "eyJhIjoiMjAyNi0wMS0wMVQwMDowMDowMFoiLCJpIjoibm90LXV1aWQifQ"} {
+		_, store, _, router := endpointFixture(management.OrgAdmin)
+		w := endpointRequest(router, "GET", testOrg, "?page_token="+token, "")
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "VALIDATION_ERROR") {
+			t.Fatalf("token %q: status=%d body=%s", token, w.Code, w.Body)
+		}
+		if store.listCalls != 0 {
+			t.Fatal("invalid cursor reached storage")
+		}
+	}
+}
+
+// Removing clamping or the lookahead trim returns too many endpoints or loses the next token.
+func TestEndpointListClampsPageSize(t *testing.T) {
+	for _, tc := range []struct {
+		query string
+		want  int
+	}{
+		{"", management.DefaultPageSize},
+		{"?page_size=1000", management.MaxPageSize},
+		{"?page_size=0", management.DefaultPageSize},
+		{"?page_size=-1", management.DefaultPageSize},
+		{"?page_size=2", 2},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			_, store, _, router := endpointFixture(management.OrgAdmin)
+			for i := 0; i <= tc.want; i++ {
+				row := store.record
+				row.CreatedAt = row.CreatedAt.Add(time.Duration(i) * time.Second)
+				store.listRows = append(store.listRows, row)
+			}
+			w := endpointRequest(router, "GET", testOrg, tc.query, "")
+			var got struct {
+				Endpoints []api.WebhookEndpoint
+				PageInfo  *struct {
+					NextPageToken *string `json:"next_page_token"`
+				} `json:"page_info"`
+			}
+			if w.Code != http.StatusOK {
+				t.Fatalf("status=%d body=%s", w.Code, w.Body)
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if store.listSize != tc.want || len(got.Endpoints) != tc.want {
+				t.Fatalf("store size=%d endpoints=%d want=%d", store.listSize, len(got.Endpoints), tc.want)
+			}
+			if got.PageInfo == nil || got.PageInfo.NextPageToken == nil {
+				t.Fatal("missing continuation token")
+			}
+			cursor, err := management.DecodeCursor(*got.PageInfo.NextPageToken)
+			last := store.listRows[tc.want-1]
+			if err != nil || cursor.ID != last.ID || !cursor.After.Equal(last.CreatedAt) {
+				t.Fatalf("cursor=%+v err=%v want last returned row=%+v", cursor, err, last)
+			}
+		})
+	}
 }

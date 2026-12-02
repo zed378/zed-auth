@@ -12,13 +12,14 @@ import (
 	"github.com/zed378/zed-auth/backend/internal/management"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 	"slices"
+	"strconv"
 )
 
 // EndpointStore keeps mutations and their audit records in the same tenant transaction.
 type EndpointStore interface {
 	CreateEndpoint(context.Context, string, string, []string) (EndpointRecord, []byte, error)
 	GetEndpoint(context.Context, string, string) (EndpointRecord, error)
-	ListEndpoints(context.Context, string) ([]EndpointRecord, error)
+	ListEndpointsPage(context.Context, string, management.Cursor, int) ([]EndpointRecord, error)
 	UpdateEndpoint(context.Context, string, string, string, []string, string) error
 	DeleteEndpoint(context.Context, string, string) error
 	ListDeliveries(context.Context, string, string, int) ([]DeliveryRecord, error)
@@ -69,6 +70,9 @@ func endpointError(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 		return management.Fault{Class: management.NotFound, Message: "The requested resource was not found."}
 	}
+	if errors.Is(err, ErrEndpointLimit) {
+		return management.Fault{Class: management.Conflict, Message: "The organization has reached its webhook endpoint limit. Delete an endpoint before adding another."}
+	}
 	// Storage errors may contain query arguments, including encrypted material and URLs.
 	return management.Fault{Class: management.Internal, Message: "The webhook operation could not be completed."}
 }
@@ -115,12 +119,38 @@ func (h *Handler) ListWebhookEndpoints(ctx context.Context, r api.ListWebhookEnd
 	if err := h.check(ctx, org, false, false); err != nil {
 		return nil, err
 	}
-	rows, err := h.Store.ListEndpoints(ctx, org)
+	size := management.DefaultPageSize
+	if r.Params.PageSize != nil {
+		size = management.PageSize(strconv.Itoa(*r.Params.PageSize))
+	}
+	token := ""
+	if r.Params.PageToken != nil {
+		token = *r.Params.PageToken
+	}
+	cursor, err := management.DecodeCursor(token)
+	if err != nil {
+		return nil, err
+	}
+	if token != "" {
+		if _, err := uuid.Parse(cursor.ID); err != nil || cursor.Key != "" {
+			return nil, management.Fault{Class: management.Invalid, Message: "The page token is not valid."}
+		}
+	}
+	rows, err := h.Store.ListEndpointsPage(ctx, org, cursor, size)
 	if err != nil {
 		return nil, endpointError(err)
 	}
-	out := api.WebhookEndpointList{Endpoints: make([]api.WebhookEndpoint, 0, len(rows))}
-	for _, row := range rows {
+	page, err := management.Paginate(rows, size, func(e EndpointRecord) management.Cursor {
+		return management.Cursor{After: e.CreatedAt, ID: e.ID}
+	})
+	if err != nil {
+		return nil, endpointError(err)
+	}
+	out := api.WebhookEndpointList{Endpoints: make([]api.WebhookEndpoint, 0, len(page.Items))}
+	if page.NextPageToken != "" {
+		out.PageInfo = &api.PageInfo{NextPageToken: &page.NextPageToken}
+	}
+	for _, row := range page.Items {
 		e, err := renderEndpoint(row)
 		if err != nil {
 			return nil, err
@@ -282,7 +312,9 @@ func (s *Store) WithEndpointTransaction(ctx context.Context, org string, fn func
 	if err := s.ready(); err != nil {
 		return err
 	}
-	return s.db.WithTenant(ctx, org, func(tx *postgres.Tx) error { return fn(&Store{db: s.db, box: s.box, tx: tx}, tx) })
+	return s.db.WithTenant(ctx, org, func(tx *postgres.Tx) error {
+		return fn(&Store{db: s.db, box: s.box, tx: tx, EndpointLimit: s.EndpointLimit}, tx)
+	})
 }
 func (s *Store) withTenant(ctx context.Context, org string, fn func(*postgres.Tx) error) error {
 	if s.tx != nil {

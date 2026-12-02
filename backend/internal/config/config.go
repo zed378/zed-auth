@@ -235,6 +235,8 @@ func (c MFAConfig) Enabled() bool { return c.SealKeyRef != "" }
 type WebhookConfig struct {
 	AllowedHosts []string
 	SealKeyRef   string
+	// MaxEndpoints caps endpoints per organization.
+	MaxEndpoints int
 }
 
 // Enabled reports whether webhook storage and delivery are configured.
@@ -379,6 +381,7 @@ func LoadFrom(getenv Getenv) (*Config, error) {
 		Webhook: WebhookConfig{
 			AllowedHosts: l.list("AUTH_WEBHOOK_ALLOWED_HOSTS"),
 			SealKeyRef:   l.optional("AUTH_WEBHOOK_SEAL_KEY_REF", ""),
+			MaxEndpoints: l.integer("AUTH_WEBHOOK_MAX_ENDPOINTS", 20),
 		},
 		Anomaly: AnomalyConfig{
 			Detect:    l.boolean("AUTH_ANOMALY_DETECT", true),
@@ -528,6 +531,10 @@ func (l *loader) integer(key string, fallback int) int {
 }
 
 func (l *loader) validate(cfg *Config) {
+	if cfg.Webhook.MaxEndpoints < 1 || cfg.Webhook.MaxEndpoints > 100 {
+		l.problem("AUTH_WEBHOOK_MAX_ENDPOINTS must be between 1 and 100, got %d", cfg.Webhook.MaxEndpoints)
+	}
+
 	if !cfg.Environment.Valid() {
 		l.problem("AUTH_ENV must be one of local, staging, production; got %q", cfg.Environment)
 	}

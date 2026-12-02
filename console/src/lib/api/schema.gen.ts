@@ -2291,6 +2291,7 @@ export interface paths {
          * @description Requires ORG_ADMIN, ORG_OWNER or INSTANCE_OWNER over the path organization.
          *     HTTPS destinations require an explicitly configured host allow-list.
          *     Returns the base64 signing secret once; read operations never expose it.
+         *     An organization holds at most 20 endpoints unless the deployment sets another limit.
          */
         post: operations["createWebhookEndpoint"];
         delete?: never;
@@ -2395,6 +2396,7 @@ export interface components {
         };
         WebhookEndpointList: {
             endpoints: components["schemas"]["WebhookEndpoint"][];
+            page_info?: components["schemas"]["PageInfo"];
         };
         WebhookDelivery: {
             /** Format: int64 */
@@ -7238,7 +7240,20 @@ export interface operations {
     };
     listWebhookEndpoints: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Maximum items to return. The server may return fewer, and returning
+                 *     fewer never means the collection is exhausted — only an absent
+                 *     `next_page_token` means that.
+                 */
+                page_size?: components["parameters"]["PageSize"];
+                /**
+                 * @description The `next_page_token` from the previous response. Opaque: its contents
+                 *     are not part of the contract and must not be constructed, parsed, or
+                 *     persisted by a client.
+                 */
+                page_token?: components["parameters"]["PageToken"];
+            };
             header?: never;
             path: {
                 /** @description The organization that owns the resource. Every request is scoped to exactly one. */
@@ -7303,6 +7318,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The organization already holds its limit of webhook endpoints. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             /** @description Webhook configuration or storage is unavailable. */
