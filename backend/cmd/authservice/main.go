@@ -553,6 +553,7 @@ func run() error {
 		if err != nil {
 			return fmt.Errorf("construct webhook store: %w", err)
 		}
+		webhookStore.EndpointLimit = cfg.Webhook.MaxEndpoints
 		policy := webhook.URLPolicy{AllowedHosts: cfg.Webhook.AllowedHosts}
 		auditor.WebhookHook = webhookStore.EnqueueAuditEvent
 		webhookAPI = &webhook.Handler{Store: webhookStore, Policy: policy, Audit: auditor}

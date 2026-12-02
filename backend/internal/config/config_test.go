@@ -484,6 +484,9 @@ func TestLoadFromWebhookConfig(t *testing.T) {
 
 	m := valid()
 	m["AUTH_WEBHOOK_ALLOWED_HOSTS"] = " hooks.example.test, api.example.test , ,"
+	if cfg.Webhook.MaxEndpoints != 20 {
+		t.Fatalf("default endpoint limit = %d, want 20", cfg.Webhook.MaxEndpoints)
+	}
 	m["AUTH_WEBHOOK_SEAL_KEY_REF"] = "file:/etc/auth/webhook-seal"
 	cfg, err = LoadFrom(env(m))
 	if err != nil {

@@ -120,6 +120,7 @@ services:
       # can only be registered for the exact hosts listed, comma-separated.
       AUTH_WEBHOOK_SEAL_KEY_REF: ${AUTH_WEBHOOK_SEAL_KEY_REF:-}
       AUTH_WEBHOOK_ALLOWED_HOSTS: ${AUTH_WEBHOOK_ALLOWED_HOSTS:-}
+      AUTH_WEBHOOK_MAX_ENDPOINTS: ${AUTH_WEBHOOK_MAX_ENDPOINTS:-20}
       # Login anomaly detection (P3-08). Detection is on and tells nobody;
       # notifications stay OFF until the false-positive rate has been read off
       # auth_login_anomalies_total on real traffic. No geolocation database

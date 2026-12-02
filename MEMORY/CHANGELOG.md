@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - P4-12: endpoint limit and pagination
+
+- Endpoint list is paginated; at most 20 endpoints per organization, configurable ([record](./records/2026-12-02-P4-12-endpoint-limit.md)).
+
 ### 2026-12-02 - P0-14: staging synced with `e8ce865`
 
 - Backend and console deployed, migration 48 applied, 71 acceptance checks passed; webhooks off and public site held ([record](./records/2026-12-02-P0-14-staging-sync-e8ce865.md)).

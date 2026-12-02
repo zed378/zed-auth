@@ -442,7 +442,7 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | **WIP** — backend built and reviewed (ADR-031); endpoint limit, real-receiver and staging acceptance open |
+| **Status** | **WIP** — backend built and reviewed (ADR-031); list paginated and capped per organization; real-receiver and staging acceptance open |
 | **Depends on** | P0-12 |
 | **Plan refs** | `docs/PLAN/05-API-CONTRACT.md` § Rate Limiting, Idempotency, Webhooks, `docs/PLAN/16-IMPLEMENTATION-ROADMAP.md` § Phase 4 |
 | **Spec required** | Yes — outbound requests are an SSRF surface |

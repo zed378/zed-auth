@@ -68,3 +68,6 @@ endpoint is announced by audit event and by mail to the organization's active
 owners and administrators; deleting an endpoint removes its delivery log. The
 allow-list is configured with `AUTH_WEBHOOK_ALLOWED_HOSTS`; empty means no endpoint
 can be registered.
+
+Owner decision, 2026-12-02: an organization holds at most 20 endpoints, configurable
+with `AUTH_WEBHOOK_MAX_ENDPOINTS` (1 to 100). The endpoint list is cursor-paginated.
