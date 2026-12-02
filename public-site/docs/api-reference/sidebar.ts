@@ -596,6 +596,48 @@ const sidebar: SidebarsConfig = {
         },
       ],
     },
+    {
+      type: "category",
+      label: "Webhooks",
+      items: [
+        {
+          type: "doc",
+          id: "api-reference/list-webhook-endpoints",
+          label: "List webhook endpoints",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/create-webhook-endpoint",
+          label: "Create a webhook endpoint",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/get-webhook-endpoint",
+          label: "Get a webhook endpoint",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/update-webhook-endpoint",
+          label: "Update a webhook endpoint",
+          className: "api-method patch",
+        },
+        {
+          type: "doc",
+          id: "api-reference/delete-webhook-endpoint",
+          label: "Delete a webhook endpoint",
+          className: "api-method delete",
+        },
+        {
+          type: "doc",
+          id: "api-reference/list-webhook-deliveries",
+          label: "List webhook deliveries",
+          className: "api-method get",
+        },
+      ],
+    },
   ],
 };
 

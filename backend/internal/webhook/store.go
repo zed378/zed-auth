@@ -17,6 +17,10 @@ import (
 
 var errStoreUnavailable = errors.New("webhook store is unavailable")
 
+// deliveryLease is how long a claimed delivery stays invisible to other readers.
+// A claim abandoned by a crash is picked up again when it expires.
+const deliveryLease = 5 * time.Minute
+
 type Store struct {
 	db  *postgres.DB
 	box *SecretBox
@@ -213,6 +217,15 @@ func (s *Store) DeleteEndpoint(ctx context.Context, orgID, endpointID string) er
 		return err
 	}
 	return s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
+		// Lock the endpoint first so fan-out cannot add a delivery between the
+		// two deletes. The delivery log goes with its endpoint; the audit trail
+		// of the events and of this deletion stays in `events`.
+		if _, err := tx.Exec(ctx, "SELECT 1 FROM webhook_endpoints WHERE id = $1 FOR UPDATE", endpointID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM webhook_deliveries WHERE endpoint_id = $1", endpointID); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, "DELETE FROM webhook_endpoints WHERE id = $1", endpointID)
 		return err
 	})
@@ -268,21 +281,32 @@ func (s *Store) ListDueDeliveries(ctx context.Context, orgID string, now time.Ti
 	}
 	deliveries := make([]DueDelivery, 0)
 	err := s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT delivery.id, delivery.endpoint_id, delivery.event_id,
+		// Reading is claiming: another replica skips locked rows now and sees the
+		// lease afterwards, so one due delivery is handed to one worker.
+		rows, err := tx.Query(ctx, `WITH due AS (
+				SELECT d.id
+				FROM webhook_deliveries AS d
+				JOIN webhook_endpoints AS e ON e.id = d.endpoint_id AND e.org_id = d.org_id
+				WHERE d.status = 'pending' AND d.next_attempt_at <= $1 AND e.status = 'active'
+				ORDER BY d.next_attempt_at, d.id
+				LIMIT $2
+				FOR UPDATE OF d SKIP LOCKED
+			), claimed AS (
+				UPDATE webhook_deliveries AS d SET next_attempt_at = $3
+				FROM due WHERE d.id = due.id
+				RETURNING d.*
+			)
+			SELECT delivery.id, delivery.endpoint_id, delivery.event_id,
 			delivery.event_created_at, delivery.status, delivery.attempt_count,
 			delivery.next_attempt_at, delivery.last_response_status, delivery.created_at,
 			endpoint.url, endpoint.secret_encrypted,
 			COALESCE(event.actor_user_id::text, ''), event.event_type, event.payload
-			FROM webhook_deliveries AS delivery
+			FROM claimed AS delivery
 			JOIN webhook_endpoints AS endpoint
 			  ON endpoint.id = delivery.endpoint_id AND endpoint.org_id = delivery.org_id
 			JOIN events AS event
 			  ON event.id = delivery.event_id AND event.created_at = delivery.event_created_at AND event.org_id = delivery.org_id
-			WHERE delivery.status = 'pending'
-			  AND delivery.next_attempt_at <= $1
-			  AND endpoint.status = 'active'
-			ORDER BY delivery.next_attempt_at, delivery.id
-			LIMIT $2`, now, limit)
+			ORDER BY delivery.id`, now, limit, now.Add(deliveryLease))
 		if err != nil {
 			return err
 		}
@@ -306,9 +330,11 @@ func (s *Store) ListDueDeliveries(ctx context.Context, orgID string, now time.Ti
 				value := int(responseStatus.Int64)
 				due.LastResponseStatus = &value
 			}
-			due.Endpoint.SigningKey, err = s.box.Open(due.EndpointID, ciphertext)
-			if err != nil {
-				return err
+			// An unreadable secret must fail that endpoint's own deliveries, not
+			// the whole batch. With no key the sender refuses, the attempt is
+			// counted and the endpoint is eventually disabled.
+			if key, openErr := s.box.Open(due.EndpointID, ciphertext); openErr == nil {
+				due.Endpoint.SigningKey = key
 			}
 			var data map[string]any
 			if len(rawPayload) > 0 {
@@ -369,6 +395,19 @@ func (s *Store) MarkAttemptFailed(ctx context.Context, orgID string, deliveryID 
 			    last_response_status = $3
 			WHERE id = $4 AND status = 'pending'`,
 			maxAttempts, nextAttemptAt, responseStatus, deliveryID)
+		return err
+	})
+}
+
+// DeferDelivery releases a claimed delivery until a later time without
+// counting an attempt.
+func (s *Store) DeferDelivery(ctx context.Context, orgID string, deliveryID int64, until time.Time) error {
+	if err := s.ready(); err != nil {
+		return err
+	}
+	return s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE webhook_deliveries SET next_attempt_at = $1
+			WHERE id = $2 AND status = 'pending'`, until, deliveryID)
 		return err
 	})
 }

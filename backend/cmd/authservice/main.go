@@ -212,6 +212,10 @@ func run() error {
 				Store:    webhookStore,
 				Policy:   policy,
 				Notifier: webhook.AuditDisableNotifier{Writer: auditor},
+				OnError: func(orgID string, err error) {
+					log.Error("webhook delivery pass failed",
+						slog.String("org_id", orgID), slog.String("error", err.Error()))
+				},
 			}
 			err := worker.Run(ctx, func(orgCtx context.Context) ([]string, error) {
 				var orgIDs []string

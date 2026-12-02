@@ -15,6 +15,9 @@ type workerTestStore struct {
 	next      time.Time
 	max       int
 	disabled  int
+
+	deferred      []int64
+	deferredUntil time.Time
 }
 
 func (s *workerTestStore) ListDueDeliveries(context.Context, string, time.Time, int) ([]DueDelivery, error) {
@@ -32,6 +35,11 @@ func (s *workerTestStore) MarkAttemptFailed(_ context.Context, _ string, _ int64
 	if status != nil {
 		s.status = *status
 	}
+	return nil
+}
+func (s *workerTestStore) DeferDelivery(_ context.Context, _ string, id int64, until time.Time) error {
+	s.deferred = append(s.deferred, id)
+	s.deferredUntil = until
 	return nil
 }
 func (s *workerTestStore) DisableEndpoint(context.Context, string, string) error {
@@ -113,6 +121,10 @@ func TestWorkerRateLimit(t *testing.T) {
 	if s.failures != 0 {
 		t.Fatal("throttle consumed attempts")
 	}
+	// Left in place, throttled rows would head every later batch.
+	if len(s.deferred) == 0 || s.deferred[0] != 2 || !s.deferredUntil.After(now) {
+		t.Fatalf("throttled deliveries were not deferred: %v until %v", s.deferred, s.deferredUntil)
+	}
 }
 
 // Without a per-delivery deadline the parent watchdog fires instead.
@@ -130,18 +142,89 @@ func TestWorkerTimeout(t *testing.T) {
 	}
 }
 
-// Ignoring parent cancellation or swallowing enumeration failures fails.
-func TestWorkerRunCancellationAndError(t *testing.T) {
+// Ignoring parent cancellation, or letting one failure end the worker, fails.
+func TestWorkerRunSurvivesFailures(t *testing.T) {
 	w := &Worker{Store: &workerTestStore{}}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := w.Run(ctx, func(context.Context) ([]string, error) { return nil, nil }); !errors.Is(err, context.Canceled) {
+	cancelled, stop := context.WithCancel(context.Background())
+	stop()
+	if err := w.Run(cancelled, func(context.Context) ([]string, error) { return nil, nil }); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err=%v", err)
 	}
-	want := errors.New("enumeration failed")
-	if err := w.Run(context.Background(), func(context.Context) ([]string, error) { return nil, want }); !errors.Is(err, want) {
-		t.Fatalf("err=%v", err)
+
+	for _, tc := range []struct {
+		name  string
+		orgs  func(context.Context) ([]string, error)
+		store DeliveryStore
+		org   string
+	}{
+		{"organization list", func(context.Context) ([]string, error) { return nil, errors.New("down") }, &workerTestStore{}, ""},
+		{"one organization", func(context.Context) ([]string, error) { return []string{"bad"}, nil }, &workerFailingStore{}, "bad"},
+	} {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		seen := make(chan string, 16)
+		w := &Worker{Store: tc.store, PollInterval: time.Millisecond, OnError: func(org string, _ error) {
+			select {
+			case seen <- org:
+			default:
+			}
+		}}
+		done := make(chan error, 1)
+		go func() { done <- w.Run(ctx, tc.orgs) }()
+		for i := 0; i < 3; i++ {
+			select {
+			case org := <-seen:
+				if org != tc.org {
+					t.Fatalf("%s: reported %q", tc.name, org)
+				}
+			case err := <-done:
+				t.Fatalf("%s: Run ended after a failure: %v", tc.name, err)
+			}
+		}
+		cancel()
+		if err := <-done; !errors.Is(err, context.Canceled) {
+			t.Fatalf("%s: err=%v", tc.name, err)
+		}
 	}
+}
+
+// Restarting at the head of the list every poll never reaches the last one.
+func TestWorkerRunReachesEveryOrganization(t *testing.T) {
+	seen := make(chan string, 64)
+	w := &Worker{Store: &workerSlowStore{seen: seen}, Concurrency: 1, PollInterval: 2 * time.Millisecond}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	go func() {
+		_ = w.Run(ctx, func(context.Context) ([]string, error) { return []string{"a", "b", "c"}, nil })
+	}()
+	reached := map[string]bool{}
+	for len(reached) < 3 {
+		select {
+		case org := <-seen:
+			reached[org] = true
+		case <-ctx.Done():
+			t.Fatalf("only reached %v", reached)
+		}
+	}
+}
+
+type workerFailingStore struct{ workerTestStore }
+
+func (*workerFailingStore) ListDueDeliveries(context.Context, string, time.Time, int) ([]DueDelivery, error) {
+	return nil, errors.New("transient")
+}
+
+type workerSlowStore struct {
+	workerTestStore
+	seen chan string
+}
+
+func (s *workerSlowStore) ListDueDeliveries(_ context.Context, org string, _ time.Time, _ int) ([]DueDelivery, error) {
+	select {
+	case s.seen <- org:
+	default:
+	}
+	time.Sleep(5 * time.Millisecond)
+	return nil, nil
 }
 
 // A third concurrent store call or failure to drain canceled calls fails.

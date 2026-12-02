@@ -8,12 +8,13 @@ import (
 )
 
 // DeliveryStore must atomically increment attempts and make rows terminal at
-// maxAttempts. Unattempted rows must remain eligible (or have an expiring lease).
-// Multi-process deployments must claim rows atomically in ListDueDeliveries.
+// maxAttempts. ListDueDeliveries claims the rows it returns for deliveryLease,
+// so unattempted rows become eligible again when the lease expires.
 type DeliveryStore interface {
 	ListDueDeliveries(context.Context, string, time.Time, int) ([]DueDelivery, error)
 	MarkDelivered(context.Context, string, int64, int) error
 	MarkAttemptFailed(context.Context, string, int64, *int, time.Time, int) error
+	DeferDelivery(context.Context, string, int64, time.Time) error
 	DisableEndpoint(context.Context, string, string) error
 }
 
@@ -44,9 +45,12 @@ type Worker struct {
 	DeliveryTimeout time.Duration
 	PollInterval    time.Duration
 	Concurrency     int
-	mu              sync.Mutex
-	windows         map[endpointKey]endpointWindow
-	active          map[string]bool
+	// OnError receives failures that Run survives. orgID is empty when the
+	// organization list itself could not be read.
+	OnError func(orgID string, err error)
+	mu      sync.Mutex
+	windows map[endpointKey]endpointWindow
+	active  map[string]bool
 }
 
 func positive(n, fallback int) int {
@@ -117,15 +121,15 @@ func (w *Worker) ProcessOrg(ctx context.Context, orgID string, now time.Time) (p
 	w.active[orgID] = true
 	w.mu.Unlock()
 	defer func() { w.mu.Lock(); delete(w.active, orgID); w.mu.Unlock() }()
-	limit := positive(w.BatchLimit, 100)
+	// Deliveries run one after another, so the batch has to finish inside the
+	// claim or another worker would pick up its tail.
+	timeout := durationOr(w.DeliveryTimeout, 15*time.Second)
+	limit := min(positive(w.BatchLimit, 10), max(int(deliveryLease/timeout)-1, 1))
 	rows, err := w.Store.ListDueDeliveries(ctx, orgID, now, limit)
 	if err != nil {
 		return 0, err
 	}
-	max := positive(w.MaxAttempts, MaxAttempts)
-	if max > MaxAttempts {
-		max = MaxAttempts
-	}
+	maxAttempts := min(positive(w.MaxAttempts, MaxAttempts), MaxAttempts)
 	deliver := w.Deliver
 	if deliver == nil {
 		deliver = Deliver
@@ -141,7 +145,7 @@ func (w *Worker) ProcessOrg(ctx context.Context, orgID string, now time.Time) (p
 		if disabled[row.EndpointID] || row.AttemptCount < 0 {
 			continue
 		}
-		if row.AttemptCount >= max {
+		if row.AttemptCount >= maxAttempts {
 			if err = w.disable(ctx, orgID, row.EndpointID); err != nil {
 				return
 			}
@@ -149,9 +153,14 @@ func (w *Worker) ProcessOrg(ctx context.Context, orgID string, now time.Time) (p
 			continue
 		}
 		if !w.allow(orgID, row.EndpointID, now) {
+			// Moved behind rows that are still waiting, or a busy endpoint would
+			// fill every batch and starve the others.
+			if err = w.Store.DeferDelivery(ctx, orgID, row.ID, now.Add(durationOr(w.RateWindow, time.Minute))); err != nil {
+				return
+			}
 			continue
 		}
-		child, cancel := context.WithTimeout(ctx, durationOr(w.DeliveryTimeout, 15*time.Second))
+		child, cancel := context.WithTimeout(ctx, timeout)
 		status, deliveryErr := deliver(child, w.Policy, row.Endpoint, row.Event, now)
 		if child.Err() != nil {
 			deliveryErr = child.Err()
@@ -168,8 +177,8 @@ func (w *Worker) ProcessOrg(ctx context.Context, orgID string, now time.Time) (p
 			if status > 0 {
 				response = &status
 			}
-			err = w.Store.MarkAttemptFailed(ctx, orgID, row.ID, response, now.Add(w.Backoff(row.AttemptCount+1)), max)
-			if err == nil && row.AttemptCount+1 >= max {
+			err = w.Store.MarkAttemptFailed(ctx, orgID, row.ID, response, now.Add(w.Backoff(row.AttemptCount+1)), maxAttempts)
+			if err == nil && row.AttemptCount+1 >= maxAttempts {
 				err = w.disable(ctx, orgID, row.EndpointID)
 				disabled[row.EndpointID] = true
 			}
@@ -191,31 +200,36 @@ func (w *Worker) disable(ctx context.Context, org, endpoint string) error {
 	return nil
 }
 
-// Run polls immediately, then on a ticker. Busy slots are skipped rather than
-// queued so slow receivers cannot create unbounded goroutines.
+// Run polls immediately, then on a ticker, until ctx ends. A failing pass is
+// reported and retried on a later tick: one organization's error must not stop
+// delivery for the rest. Busy slots are skipped rather than queued so slow
+// receivers cannot create unbounded goroutines.
 func (w *Worker) Run(ctx context.Context, orgIDs func(context.Context) ([]string, error)) error {
-	ctx, cancel := context.WithCancel(ctx)
-	var tasks sync.WaitGroup
-	defer func() { cancel(); tasks.Wait() }()
 	if orgIDs == nil {
 		return errors.New("webhook organization source is required")
 	}
+	ctx, cancel := context.WithCancel(ctx)
+	var tasks sync.WaitGroup
+	defer func() { cancel(); tasks.Wait() }()
 	ticker := time.NewTicker(durationOr(w.PollInterval, time.Second))
 	defer ticker.Stop()
 	slots := make(chan struct{}, positive(w.Concurrency, 4))
-	failures := make(chan error, 1)
-	poll := func() error {
-		if err := ctx.Err(); err != nil {
-			return err
+	report := func(org string, err error) {
+		if w.OnError != nil && ctx.Err() == nil {
+			w.OnError(org, err)
 		}
+	}
+	next := 0
+	poll := func() {
 		ids, err := orgIDs(ctx)
 		if err != nil {
-			return err
+			report("", err)
+			return
 		}
-		for _, id := range ids {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
+		// Start where the previous poll ran out of slots, so organizations late
+		// in the list are not always the ones skipped.
+		for i := 0; i < len(ids) && ctx.Err() == nil; i++ {
+			at := (next + i) % len(ids)
 			select {
 			case slots <- struct{}{}:
 				tasks.Add(1)
@@ -223,30 +237,23 @@ func (w *Worker) Run(ctx context.Context, orgIDs func(context.Context) ([]string
 					defer tasks.Done()
 					defer func() { <-slots }()
 					if _, err := w.ProcessOrg(ctx, org, time.Now()); err != nil {
-						select {
-						case failures <- err:
-						default:
-						}
+						report(org, err)
 					}
-				}(id)
+				}(ids[at])
 			default:
+				next = at
+				return
 			}
 		}
-		return nil
-	}
-	if err := poll(); err != nil {
-		return err
 	}
 	for {
+		if ctx.Err() == nil {
+			poll()
+		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case err := <-failures:
-			return err
 		case <-ticker.C:
-			if err := poll(); err != nil {
-				return err
-			}
 		}
 	}
 }
