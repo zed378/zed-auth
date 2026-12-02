@@ -59,11 +59,11 @@ describe("one's own sessions", () => {
     expect(await screen.findByRole("button", { name: "Revoke session on Safari on iOS" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Revoke session on Chrome on Windows" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^revoke$/i })).not.toBeInTheDocument();
-    expect(screen.getByText("This session")).toBeInTheDocument();
+    expect(screen.getByText("This device")).toBeInTheDocument();
     await expectNoAxeViolations(container);
   });
 
-  it("removes the row at once and puts it back, with the error, when the API refuses", async () => {
+  it.each([SELF, "member-2"])("removes the row at once and puts it back, with the error, when the API refuses (%s)", async (userId) => {
     let release: () => void = () => undefined;
     const answered = new Promise<void>((resolve) => {
       release = resolve;
@@ -80,13 +80,13 @@ describe("one's own sessions", () => {
           headers: { "Content-Type": "application/json" },
         });
       }
-      return new Response(JSON.stringify({ sessions: [laptop, phone] }), {
+      return new Response(JSON.stringify({ sessions: userId === SELF ? [laptop, phone] : [phone] }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
     });
 
-    renderScreen(<SessionsTab orgId="org-1" userId={SELF} />);
+    renderScreen(<SessionsTab orgId="org-1" userId={userId} />);
     await userEvent.click(await screen.findByRole("button", { name: "Revoke session on Safari on iOS" }));
 
     // Optimistic: gone before the API has answered, and without a modal.
@@ -94,11 +94,32 @@ describe("one's own sessions", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(deletes).toBe(1);
 
+    const pending = screen.getByRole("button", { name: "Revoking session on Safari on iOS" });
+    expect(pending).toBeDisabled();
+    expect(pending).toHaveAttribute("aria-busy", "true");
+    expect(pending).toHaveTextContent("Revoke");
+
     // The API refuses: the row returns, with the reason in it.
     release();
     const row = (await screen.findByText("Safari on iOS")).closest("tr") as HTMLElement;
     expect(await within(row).findByRole("alert")).toHaveTextContent("The server did not answer.");
     expect(within(row).getByRole("button", { name: "Revoke session on Safari on iOS" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Revoking session on Safari on iOS" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [30_000, "30 seconds ago"],
+    [120_000, "2 minutes ago"],
+    [10_800_000, "3 hours ago"],
+    [172_800_000, "2 days ago"],
+  ])("shows last active relatively for an age of %i ms", async (age, label) => {
+    stubApi(() => ({ status: 200, body: { sessions: [{
+      ...laptop, last_active_at: new Date(Date.now() - age).toISOString(),
+    }] } }));
+    renderScreen(<SessionsTab orgId="org-1" userId={SELF} />);
+
+    const row = (await screen.findByText("Chrome on Windows")).closest("tr") as HTMLElement;
+    expect(within(row).getByText(label)).toBeInTheDocument();
   });
 
   it("asks before revoking the session the console is using", async () => {
@@ -145,6 +166,6 @@ describe("a member's sessions", () => {
 
     expect(await screen.findByRole("button", { name: "Revoke session on Safari on iOS" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Revoke all other sessions" })).not.toBeInTheDocument();
-    expect(screen.queryByText("This session")).not.toBeInTheDocument();
+    expect(screen.queryByText("This device")).not.toBeInTheDocument();
   });
 });
