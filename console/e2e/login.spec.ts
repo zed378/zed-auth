@@ -135,7 +135,7 @@ test.describe("a screen the caller is not permitted", () => {
 
     // And the reason is a real 403, not a client-side guess: the same user
     // reaches a screen that needs no privilege.
-    await page.goto("/settings");
+    await page.goto("/account");
     await expect(page.getByText(/do not have access/i)).not.toBeVisible();
   });
 });

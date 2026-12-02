@@ -11,7 +11,7 @@ const ApplicationsPage = lazy(() => import("../pages/ApplicationsPage").then(({ 
 const AuditLogPage = lazy(() => import("../pages/AuditLogPage").then(({ AuditLogPage }) => ({ default: AuditLogPage })));
 const AuthorizationsPage = lazy(() => import("../pages/AuthorizationsPage").then(({ AuthorizationsPage }) => ({ default: AuthorizationsPage })));
 const GrantedProjectsPage = lazy(() => import("../pages/GrantedProjectsPage").then(({ GrantedProjectsPage }) => ({ default: GrantedProjectsPage })));
-const PlaceholderPage = lazy(() => import("../pages/PlaceholderPage").then(({ PlaceholderPage }) => ({ default: PlaceholderPage })));
+const OrganizationSettingsPage = lazy(() => import("../pages/OrganizationSettingsPage").then(({ OrganizationSettingsPage }) => ({ default: OrganizationSettingsPage })));
 const PoliciesPage = lazy(() => import("../pages/PoliciesPage").then(({ PoliciesPage }) => ({ default: PoliciesPage })));
 const ProjectGrantsPage = lazy(() => import("../pages/ProjectGrantsPage").then(({ ProjectGrantsPage }) => ({ default: ProjectGrantsPage })));
 const ProjectsPage = lazy(() => import("../pages/ProjectsPage").then(({ ProjectsPage }) => ({ default: ProjectsPage })));
@@ -141,8 +141,8 @@ export function AppRoutes() {
       <Route
         path="/settings"
         element={
-          <RequireAuth>
-            <PlaceholderPage title="Settings" phase={null} />
+          <RequireAuth roles={["ORG_OWNER", "INSTANCE_OWNER"]}>
+            <OrganizationSettingsPage />
           </RequireAuth>
         }
       />

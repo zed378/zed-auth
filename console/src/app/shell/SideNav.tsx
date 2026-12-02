@@ -31,9 +31,10 @@ const SECTIONS: NavSection[] = [
       { label: "Granted Projects", to: "/granted-projects", feature: "project-grants", icon: "M14 3h7v7 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" },
       { label: "Policies", to: "/policies", icon: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4" },
       { label: "Audit Log", to: "/audit-log", icon: "M3 12a9 9 0 1 0 2.64-6.36L3 8 M3 3v5h5 M12 7v5l3 2" },
-      // PG-16 settled that branding lives in organization settings; the screen
-      // remains unscheduled, so the link is labelled instead of implied live.
-      { label: "Settings", to: "/settings", phase: "Later", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.03a1.7 1.7 0 0 0-1.82.4l-.05.06h-3.4l-.02-.08a1.7 1.7 0 0 0-1.38-1.25l-.08-.01-2.4-1.7.03-.08a1.7 1.7 0 0 0-.4-1.82l-.06-.05v-3.4l.08-.02a1.7 1.7 0 0 0 1.25-1.38l.01-.08 1.7-2.4.08.03a1.7 1.7 0 0 0 1.82-.4l.05-.06h3.4l.02.08a1.7 1.7 0 0 0 1.38 1.25l.08.01 2.4 1.7-.03.08a1.7 1.7 0 0 0 .4 1.82l.06.05v3.4z" },
+      // Organization profile and domain settings (PF-27). Branding and domain
+      // verification remain explicitly unavailable inside the screen until API
+      // support lands.
+      { label: "Settings", to: "/settings", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.03a1.7 1.7 0 0 0-1.82.4l-.05.06h-3.4l-.02-.08a1.7 1.7 0 0 0-1.38-1.25l-.08-.01-2.4-1.7.03-.08a1.7 1.7 0 0 0-.4-1.82l-.06-.05v-3.4l.08-.02a1.7 1.7 0 0 0 1.25-1.38l.01-.08 1.7-2.4.08.03a1.7 1.7 0 0 0 1.82-.4l.05-.06h3.4l.02.08a1.7 1.7 0 0 0 1.38 1.25l.08.01 2.4 1.7-.03.08a1.7 1.7 0 0 0 .4 1.82l.06.05v3.4z" },
     ],
   },
 ];

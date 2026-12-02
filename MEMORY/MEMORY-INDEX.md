@@ -11,6 +11,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 | Date | Task | Record | Hook |
 |---|---|---|---|
 | 2026-12-02 | P4-12 | [Webhook backend and review corrections](./records/2026-12-02-P4-12-webhooks.md) | API, fan-out and worker; review fixed claiming, deletion, worker death and stale clients; WIP |
+| 2026-12-02 | PF-27 | [Organization settings](./records/2026-12-02-PF-27-organization-settings.md) | Name and domain editing; branding and verification blocked on missing API; E2E pending |
 | 2026-12-02 | P4-12 | [Endpoint limit and list pagination](./records/2026-12-02-P4-12-endpoint-limit.md) | 20 per organization, race-safe; list paginated; acceptance still open |
 | 2026-12-02 | P0-14 | [Staging sync with `e8ce865`](./records/2026-12-02-P0-14-staging-sync-e8ce865.md) | Migration 48 applied; acceptance 71/71; webhooks off; public site held until `P4-12` is accepted |
 | 2026-12-02 | P4-12 | [Webhook store and worker slice](./records/2026-12-02-P4-12-webhook-store-and-worker.md) | First delegated store and worker slices |

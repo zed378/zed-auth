@@ -905,7 +905,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-16 · **Size** M · **Surface** console |
+| **Status** | **WIP** — name and domain editing; branding and domain verification blocked on missing API · **Gate** P1-16 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Organization Settings), `docs/UI-UX/05-DESIGN-SYSTEM.md` § Color, `docs/UI-UX/13-ACCESSIBILITY.md`, `docs/PLAN/08-AUTHORIZATION.md` Part B |
 
 **Goal** — Branding and domain verification, with the branding constraints enforced rather than documented.

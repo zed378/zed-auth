@@ -286,7 +286,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-24 | User list (incl. invite Flow 1) | L | **WIP** — list states and shared two-step invite form implemented; advisory paginated email-availability check and stale-result regressions pass; E2E and acceptance pending | P1-19 |
 | PF-25 | User detail shell + Profile tab | M | **WIP** — tab/profile baseline and explicit-save editor implemented; component and API-round-trip/history tests added; live E2E and acceptance pending | P1-19 |
 | PF-26 | Audit Log | M | **WIP** — readable baseline, filters, pagination and detail implemented; exclusive date upper-bound regression fixed; acceptance pending | P1-20 |
-| PF-27 | Organization Settings | M | TODO | P1-16 |
+| PF-27 | Organization Settings | M | **WIP** — name and domain editing; branding, logo upload and domain verification blocked on missing API; E2E pending | P1-16 |
 | PF-28 | Instance screens (org list, policies, audit) | L | TODO | P1-16, P1-20 |
 | PF-29 | Organization switcher | M | **WIP** — existing switcher handles directory shrink without retaining or reopening a stale popup; broader acceptance pending | P2-08 |
 | PF-30 | Roles tab | M | **WIP** — open deletion consequences follow current grant counts and removed roles; full acceptance pending | P2-02 |

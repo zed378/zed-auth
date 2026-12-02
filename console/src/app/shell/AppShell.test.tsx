@@ -190,8 +190,8 @@ describe("navigation", () => {
       .filter((link) => link.querySelector("[title]") !== null)
       .map((link) => link.getAttribute("href"));
 
-    // P4-06 built Granted Projects; its badge went with the placeholder.
-    expect(badged).toEqual(["/settings"]);
+    // P4-06 built Granted Projects; PF-27 built Settings; no placeholders remain.
+    expect(badged).toEqual([]);
   });
 
   it("does not show the instance-owner section yet", () => {

@@ -51,20 +51,29 @@ describe("branding is limited to the accent colour and the logo", () => {
     expect(target.set.get("--color-accent")).toBe("#1d4ed8");
   });
 
-  it("reports a reserved token from an API response rather than dropping it", () => {
-    // Silence would leave an org admin believing their custom danger colour
-    // took effect. The rejection is what the settings screen surfaces.
-    const result = brandingFromApiResponse({
-      accentColor: "#1d4ed8",
-      "--color-danger": "#00ff00",
-    });
+  it.each(["--color-danger", "--color-warning"] as const)(
+    "reports reserved token %s from an API response rather than dropping it or applying it",
+    (reservedToken) => {
+      // Silence would leave an org admin believing their custom danger or
+      // warning colour took effect. The rejection is what the settings screen surfaces.
+      const target = styleSpy();
+      const result = brandingFromApiResponse({
+        accentColor: "#1d4ed8",
+        [reservedToken]: "#00ff00",
+      });
 
-    expect(result.applied).toEqual({ "--color-accent": "#1d4ed8" });
-    expect(result.rejected).toContainEqual({
-      reason: "reserved-token",
-      token: "--color-danger",
-    });
-  });
+      expect(result.applied).toEqual({ "--color-accent": "#1d4ed8" });
+      expect(result.rejected).toContainEqual({
+        reason: "reserved-token",
+        token: reservedToken,
+      });
+
+      applyBranding(target, result);
+      expect(target.set.get("--color-accent")).toBe("#1d4ed8");
+      expect(target.set.has("--color-danger")).toBe(false);
+      expect(target.set.has("--color-warning")).toBe(false);
+    },
+  );
 
   it("treats only the accent as brandable", () => {
     expect(isBrandableToken("--color-accent")).toBe(true);
