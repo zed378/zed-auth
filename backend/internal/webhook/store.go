@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,6 +51,7 @@ type DeliveryRecord struct {
 type DueDelivery struct {
 	DeliveryRecord
 	Endpoint Endpoint
+	Event    Event
 }
 
 func NewStore(db *postgres.DB, box *SecretBox) (*Store, error) {
@@ -217,10 +219,13 @@ func (s *Store) ListDueDeliveries(ctx context.Context, orgID string, now time.Ti
 		rows, err := tx.Query(ctx, `SELECT delivery.id, delivery.endpoint_id, delivery.event_id,
 			delivery.event_created_at, delivery.status, delivery.attempt_count,
 			delivery.next_attempt_at, delivery.last_response_status, delivery.created_at,
-			endpoint.url, endpoint.secret_encrypted
+			endpoint.url, endpoint.secret_encrypted,
+			COALESCE(event.actor_user_id::text, ''), event.event_type, event.payload
 			FROM webhook_deliveries AS delivery
 			JOIN webhook_endpoints AS endpoint
 			  ON endpoint.id = delivery.endpoint_id AND endpoint.org_id = delivery.org_id
+			JOIN events AS event
+			  ON event.id = delivery.event_id AND event.created_at = delivery.event_created_at AND event.org_id = delivery.org_id
 			WHERE delivery.status = 'pending'
 			  AND delivery.next_attempt_at <= $1
 			  AND endpoint.status = 'active'
@@ -234,10 +239,14 @@ func (s *Store) ListDueDeliveries(ctx context.Context, orgID string, now time.Ti
 			var due DueDelivery
 			var responseStatus sql.NullInt64
 			var ciphertext []byte
+			var actorID string
+			var eventType string
+			var rawPayload []byte
 			if err := rows.Scan(
 				&due.ID, &due.EndpointID, &due.EventID, &due.EventCreatedAt,
 				&due.Status, &due.AttemptCount, &due.NextAttemptAt,
 				&responseStatus, &due.CreatedAt, &due.Endpoint.URL, &ciphertext,
+				&actorID, &eventType, &rawPayload,
 			); err != nil {
 				return err
 			}
@@ -248,6 +257,23 @@ func (s *Store) ListDueDeliveries(ctx context.Context, orgID string, now time.Ti
 			due.Endpoint.SigningKey, err = s.box.Open(due.EndpointID, ciphertext)
 			if err != nil {
 				return err
+			}
+			var data map[string]any
+			if len(rawPayload) > 0 {
+				if err := json.Unmarshal(rawPayload, &data); err != nil {
+					return err
+				}
+			}
+			if data == nil {
+				data = map[string]any{}
+			}
+			due.Event = Event{
+				ID:        strconv.FormatInt(due.EventID, 10),
+				OrgID:     orgID,
+				Type:      eventType,
+				ActorID:   actorID,
+				CreatedAt: due.EventCreatedAt,
+				Data:      data,
 			}
 			deliveries = append(deliveries, due)
 		}

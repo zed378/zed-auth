@@ -20,12 +20,12 @@ type workerTestStore struct {
 func (s *workerTestStore) ListDueDeliveries(context.Context, string, time.Time, int) ([]DueDelivery, error) {
 	return s.rows, nil
 }
-func (s *workerTestStore) MarkDelivered(_ context.Context, _, _ string, status int) error {
+func (s *workerTestStore) MarkDelivered(_ context.Context, _ string, _ int64, status int) error {
 	s.delivered++
 	s.status = status
 	return nil
 }
-func (s *workerTestStore) MarkAttemptFailed(_ context.Context, _, _ string, status *int, next time.Time, max int) error {
+func (s *workerTestStore) MarkAttemptFailed(_ context.Context, _ string, _ int64, status *int, next time.Time, max int) error {
 	s.failures++
 	s.next = next
 	s.max = max
@@ -62,7 +62,7 @@ func TestWorkerBackoff(t *testing.T) {
 
 // Missing success persistence or accidental disable changes these counts.
 func TestWorkerSuccess(t *testing.T) {
-	s := &workerTestStore{rows: []DueDelivery{{ID: "d", EndpointID: "e"}}}
+	s := &workerTestStore{rows: []DueDelivery{{DeliveryRecord: DeliveryRecord{ID: 1, EndpointID: "e"}}}}
 	w := &Worker{Store: s, Deliver: workerOK}
 	n, err := w.ProcessOrg(context.Background(), "org", time.Now())
 	if err != nil || n != 1 || s.delivered != 1 || s.status != 204 || s.failures != 0 || s.disabled != 0 {
@@ -73,7 +73,7 @@ func TestWorkerSuccess(t *testing.T) {
 // Wrong attempt numbering, ignored non-2xx, missing disable or notification fails.
 func TestWorkerFailure(t *testing.T) {
 	for _, attempt := range []int{2, MaxAttempts - 1} {
-		s := &workerTestStore{rows: []DueDelivery{{ID: "d", EndpointID: "e", AttemptCount: attempt}}}
+		s := &workerTestStore{rows: []DueDelivery{{DeliveryRecord: DeliveryRecord{ID: 1, EndpointID: "e", AttemptCount: attempt}}}}
 		notify := &workerTestNotifier{}
 		w := &Worker{Store: s, Notifier: notify, MaxAttempts: 999, Deliver: func(context.Context, URLPolicy, Endpoint, Event, time.Time) (int, error) { return 503, nil }}
 		now := time.Unix(1700000000, 0)
@@ -93,7 +93,11 @@ func TestWorkerFailure(t *testing.T) {
 
 // No limiter, a global limiter, or a missing window reset changes these counts.
 func TestWorkerRateLimit(t *testing.T) {
-	s := &workerTestStore{rows: []DueDelivery{{ID: "a1", EndpointID: "a"}, {ID: "a2", EndpointID: "a"}, {ID: "b", EndpointID: "b"}}}
+	s := &workerTestStore{rows: []DueDelivery{
+		{DeliveryRecord: DeliveryRecord{ID: 1, EndpointID: "a"}},
+		{DeliveryRecord: DeliveryRecord{ID: 2, EndpointID: "a"}},
+		{DeliveryRecord: DeliveryRecord{ID: 3, EndpointID: "b"}},
+	}}
 	w := &Worker{Store: s, Deliver: workerOK, EndpointLimit: 1, RateWindow: time.Minute}
 	now := time.Unix(1700000000, 0)
 	for i, want := range []int{2, 0, 2} {
@@ -113,7 +117,7 @@ func TestWorkerRateLimit(t *testing.T) {
 
 // Without a per-delivery deadline the parent watchdog fires instead.
 func TestWorkerTimeout(t *testing.T) {
-	s := &workerTestStore{rows: []DueDelivery{{ID: "d", EndpointID: "e"}}}
+	s := &workerTestStore{rows: []DueDelivery{{DeliveryRecord: DeliveryRecord{ID: 1, EndpointID: "e"}}}}
 	w := &Worker{Store: s, DeliveryTimeout: 10 * time.Millisecond, Deliver: func(ctx context.Context, _ URLPolicy, _ Endpoint, _ Event, _ time.Time) (int, error) {
 		<-ctx.Done()
 		return 0, ctx.Err()

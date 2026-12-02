@@ -7,24 +7,17 @@ import (
 	"time"
 )
 
-// DueDelivery contains decrypted endpoint material and a tenant-scoped event.
-type DueDelivery struct {
-	ID           string
-	EndpointID   string
-	Endpoint     Endpoint
-	Event        Event
-	AttemptCount int
-}
-
 // DeliveryStore must atomically increment attempts and make rows terminal at
 // maxAttempts. Unattempted rows must remain eligible (or have an expiring lease).
 // Multi-process deployments must claim rows atomically in ListDueDeliveries.
 type DeliveryStore interface {
 	ListDueDeliveries(context.Context, string, time.Time, int) ([]DueDelivery, error)
-	MarkDelivered(context.Context, string, string, int) error
-	MarkAttemptFailed(context.Context, string, string, *int, time.Time, int) error
+	MarkDelivered(context.Context, string, int64, int) error
+	MarkAttemptFailed(context.Context, string, int64, *int, time.Time, int) error
 	DisableEndpoint(context.Context, string, string) error
 }
+
+var _ DeliveryStore = (*Store)(nil)
 
 // DeliverFunc must honor ctx; delivery is synchronous to avoid orphan goroutines.
 type DeliverFunc func(context.Context, URLPolicy, Endpoint, Event, time.Time) (int, error)
