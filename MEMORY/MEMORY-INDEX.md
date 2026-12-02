@@ -11,6 +11,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 | Date | Task | Record | Hook |
 |---|---|---|---|
 | 2026-12-02 | P4-12 | [Webhook backend and review corrections](./records/2026-12-02-P4-12-webhooks.md) | API, fan-out and worker; review fixed claiming, deletion, worker death and stale clients; WIP |
+| 2026-12-02 | P0-14 | [Staging sync with `e8ce865`](./records/2026-12-02-P0-14-staging-sync-e8ce865.md) | Migration 48 applied; acceptance 71/71; webhooks off; public site held until `P4-12` is accepted |
 | 2026-12-02 | P4-12 | [Webhook store and worker slice](./records/2026-12-02-P4-12-webhook-store-and-worker.md) | First delegated store and worker slices |
 | 2026-12-02 | P4-12 | [Webhook storage with row-level security](./records/2026-12-02-P4-12-webhook-storage.md) | Migration 48; FK ignored RLS across organizations, closed by a trigger; sender already on `main`, store, API and worker not |
 | 2026-12-02 | PF-33 | [User detail Sessions tab](./records/2026-12-02-PF-33-sessions-tab.md) | Worked-example gaps closed; Flow 4 E2E passes; pending-spinner placement is a design question |
