@@ -22,7 +22,7 @@ curl -sX POST "$API/v1/authz/check" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-        "subject":  { "user_id": "usr_8821" },
+        "subject":  { "user_id": "11111111-1111-4111-8111-111111111111" },
         "action":   "approve",
         "resource": { "type": "purchase_request", "id": "pr_9931" }
       }'
@@ -80,9 +80,10 @@ of up to the full access-token lifetime, which is ten minutes.
 ## Roles delegated by another organization — Phase 4
 
 A **Project Grant** lets one organization lend a project's roles to another, which then
-assigns them to its own people. That is Phase 4 work: the grant, the partner's
-assignments, and the grant-owner role are built; the partner-facing console screen and
-sign-in for a partner's users into your applications are not.
+assigns them to its own people. The grant, the partner's assignments, the grant-owner
+role and the partner-facing **Granted Projects** screen are built. Follow
+[Assign delegated roles](/docs/guides/assign-delegated-roles) for the API and console
+workflow. Sign-in for a partner's users into your applications is not available yet.
 
 What this means for this endpoint: **ask about the partner's user exactly as you would
 about your own.** The check runs in your organization, about your project, and answers

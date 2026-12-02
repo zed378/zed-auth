@@ -34,6 +34,7 @@ const sidebars: SidebarsConfig = {
       items: [
         "guides/guides-index",
         "guides/define-roles",
+        "guides/manage-users",
         "guides/validate-role-claims",
         "guides/authorization-checks",
         "guides/step-up-with-amr",

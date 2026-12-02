@@ -64,9 +64,15 @@ curl --fail-with-body --request DELETE \
   --header "Idempotency-Key: revoke-partner-2026-01"
 ```
 
-Revocation removes delegated access. Authorization checks see it immediately; cached
-role reads may reflect it for up to 30 seconds. For high-risk operations, use the
-authorization endpoint as described in [authorization checks](/docs/guides/authorization-checks).
+Revocation removes delegated access. The API invalidates affected authorization caches,
+so the next authorization check normally sees the revocation. If the cache is
+unreachable during invalidation, a cached permission may remain usable for up to 30 seconds.
+For high-risk operations, use the authorization endpoint and account for its
+documented fallback window, as described in [authorization checks](/docs/guides/authorization-checks).
+
+Delegated roles are evaluated by that endpoint today. Cross-organization sign-in is not
+available yet, so creating the grant does not enable partner sign-in or add delegated
+roles to issued access tokens.
 
 If the partner needs a different role set, revoke this grant and create a new one with
 the replacement set. A grant cannot be edited or reactivated after revocation.

@@ -41,6 +41,7 @@ Project Grant how-tos describe Phase 4 behavior and are labeled as such in their
 | Guide | Where |
 |---|---|
 | Define roles and assign them | [Define roles](/docs/guides/define-roles) |
+| Invite users, recover delivery, and deactivate or reactivate accounts | [Manage users](/docs/guides/manage-users) |
 | Require two-step verification | [Require MFA](/docs/guides/require-mfa) |
 | Create a Project Grant | [Create a Project Grant](/docs/guides/create-project-grant) |
 | Assign delegated roles as a receiving organization | [Assign delegated roles](/docs/guides/assign-delegated-roles) |

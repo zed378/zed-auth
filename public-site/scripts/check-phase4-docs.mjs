@@ -53,6 +53,31 @@ if (pages.has("consume-webhooks") && !/not available|planned/i.test(pages.get("c
   problems.push("consume-webhooks must remain marked as unavailable or planned");
 }
 
+// A live decision still has the documented cache-invalidation failure bound.
+// Removing that qualification would promise stronger revocation than the service provides.
+for (const id of ["delegation", "create-project-grant"]) {
+  const source = pages.get(id) ?? "";
+  if (!/cache[^.]*unreachable|invalidation[^.]*fail/i.test(source)
+      || !/up to 30 seconds/i.test(source)) {
+    problems.push(`${id} must explain the 30-second cache-invalidation failure bound`);
+  }
+  if (!/cross-organization\s+sign-in is not\s+available yet/i.test(source)) {
+    problems.push(`${id} must retain the cross-organization sign-in availability limit`);
+  }
+}
+
+const assignments = pages.get("assign-delegated-roles") ?? "";
+if (!/organization-wide discovery requires an `ORG_ADMIN`/i.test(assignments)
+    || !/grant UUID from an organization administrator/i.test(assignments)) {
+  problems.push("assign-delegated-roles must distinguish grant-owner assignment authority from administrator-only discovery");
+}
+if (!/--request PATCH/.test(assignments) || !/complete replacement/i.test(assignments)) {
+  problems.push("assign-delegated-roles must document replacing the complete role set");
+}
+if (!/revoked[\s\S]*organization administrator/i.test(assignments)) {
+  problems.push("assign-delegated-roles must identify who can clean up a revoked grant");
+}
+
 if (problems.length) {
   console.error("Phase 4 documentation audit failed:\n");
   for (const problem of problems) console.error(`  ${problem}`);

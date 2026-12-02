@@ -19,7 +19,14 @@ before storing the registration. Keep the SP's metadata and registration details
 available to the administrator configuring the other side.
 
 Do not guess an ACS URL from a login request. Zed Auth sends assertions only to the
-registered ACS address and matches it exactly.
+registered ACS address and matches it exactly. The ACS must use HTTPS and the
+HTTP-POST binding; support for HTTP-Redirect applies to incoming `AuthnRequest`
+messages, not assertion delivery.
+
+Release only the attributes the SP needs. The supported attribute names are `email`,
+`username`, `display_name`, and `role_keys`; an arbitrary name copied from another
+identity provider is rejected. If you require signed requests, register the SP's PEM
+X.509 certificate too: enabling that requirement without a certificate is rejected.
 
 ## Configure the SP from Phase 4 IdP metadata
 

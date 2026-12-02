@@ -27,8 +27,9 @@ The grant is deliberately narrow:
 - A grant cannot be passed on to a third organization.
 - A recipient cannot change the grant or administer the buyer's project, roles, or
   applications.
-- Revoking the grant ends delegated access. Authorization checks reflect revocation
-  immediately; cached role reads have a documented upper bound of 30 seconds.
+- Revoking the grant ends delegated access. The API invalidates affected authorization
+  caches, so the next check normally reflects it. If the cache is unreachable during
+  invalidation, a cached permission may remain usable for up to 30 seconds.
 
 For example, the buyer might allow its supplier to assign `purchase-order-reader` and
 `shipment-updater`, but keep `finance-approver` for its own employees. The supplier can
@@ -37,10 +38,14 @@ approve invoices or broaden the grant.
 
 ## What users see in Phase 4
 
-Delegated roles are scoped to the receiving organization's context. That context is
-included in role claims so an application can distinguish a role held through a partner
-from the same role held directly by the project owner. Delegated roles do not transit to
-another partner.
+The receiving administrator sees the project, the granting organization, and only the
+role set that was delegated. Assignment rows identify their source grant, so direct and
+delegated access can be distinguished. Delegated roles do not transit to another partner.
+
+The live authorization endpoint evaluates delegated roles today. Cross-organization
+sign-in is not available yet, so issued access tokens do not carry delegated roles.
+Creating a grant or assigning a role does not by itself enable a partner's user to sign
+in to the granting organization's application.
 
 If an application needs the freshest access decision for a sensitive action, use the
 authorization endpoint rather than relying only on a token snapshot. See [authorization
