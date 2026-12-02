@@ -145,18 +145,18 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
       cell: (row) => (
         <span className="inline-flex flex-wrap items-center gap-2">
           {deviceOf(row)}
-          {row.current ? <Badge tone="positive">This session</Badge> : null}
+          {row.current ? <Badge tone="positive">This device</Badge> : null}
         </span>
       ),
     },
     { key: "location", header: "Location", cell: (row) => row.location ?? "Unknown", secondary: true },
     { key: "created", header: "Signed in", cell: (row) => when(row.created_at), secondary: true },
-    { key: "active", header: "Last active", cell: (row) => when(row.last_active_at) },
+    { key: "active", header: "Last active", cell: (row) => relativeWhen(row.last_active_at) },
   ];
 
   return (
     <CollectionStateBoundary
-      loading={sessions.isPending} failed={sessions.isError} count={rows.length}
+      loading={sessions.isPending} failed={sessions.isError} count={rows.length + Number(revoke.isPending)}
       permitted={!(sessions.isError && kind === "permission")}
       skeleton={<Skeleton className="h-40 w-full" />} loadingLabel="Loading active sessions"
       what="active sessions" onRetry={() => void sessions.refetch()}
@@ -184,6 +184,15 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
         </div>
       ) : null}
 
+      {revoke.isPending && revoke.variables !== undefined ? (
+        <p role="status" className="mb-4 flex flex-wrap items-center gap-3">
+          <Button loading aria-label={`Revoking session on ${deviceOf(revoke.variables)}`}>
+            Revoke
+          </Button>
+          Signing out session on {deviceOf(revoke.variables)}.
+        </p>
+      ) : null}
+
       <Table<Session>
         caption={self ? "Where you are signed in" : "Where this user is signed in"}
         columns={columns}
@@ -195,6 +204,7 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
         actions={(row) => (
           <span className="inline-flex flex-wrap items-center gap-2">
             <Button
+              variant="secondary"
               aria-label={`Revoke session on ${deviceOf(row)}`}
               loading={revoke.isPending && revoke.variables?.id === row.id}
               onClick={() => (row.current ? setConfirmingCurrent(row) : revoke.mutate(row))}
@@ -240,4 +250,15 @@ function deviceOf(session: Session): string {
 function when(iso: string): string {
   const at = new Date(iso);
   return Number.isNaN(at.getTime()) ? iso : at.toLocaleString();
+}
+
+function relativeWhen(iso: string): string {
+  const at = new Date(iso).getTime();
+  if (Number.isNaN(at)) return iso;
+  const seconds = Math.max(0, (Date.now() - at) / 1000);
+  const format = new Intl.RelativeTimeFormat("en", { numeric: "always" });
+  if (seconds < 60) return format.format(-Math.round(seconds), "second");
+  if (seconds < 3600) return format.format(-Math.round(seconds / 60), "minute");
+  if (seconds < 86400) return format.format(-Math.round(seconds / 3600), "hour");
+  return format.format(-Math.round(seconds / 86400), "day");
 }

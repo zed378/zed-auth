@@ -20,8 +20,8 @@ test.describe("revoking a lost device's session", () => {
     await here.goto(`/users/${user.id}?tab=sessions`);
 
     const rows = here.getByRole("table", { name: "Where you are signed in" }).getByRole("row");
-    const current = rows.filter({ hasText: "This session" });
-    const other = rows.filter({ hasNotText: "This session" }).filter({ has: here.getByRole("button") });
+    const current = rows.filter({ hasText: "This device" });
+    const other = rows.filter({ hasNotText: "This device" }).filter({ has: here.getByRole("button") });
     await expect(current).toHaveCount(1);
     await expect(other).toHaveCount(1);
 
