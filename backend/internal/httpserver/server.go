@@ -423,6 +423,7 @@ func New(cfg config.HTTPConfig, deps Deps) *Server {
 	}
 	if deps.Social != nil {
 		mux.Method(http.MethodGet, "/login/social/{provider}", deps.Social)
+		mux.Method(http.MethodGet, "/login/social/{provider}/link", deps.Social)
 		mux.Method(http.MethodGet, "/login/social/{provider}/callback", deps.Social)
 	}
 	if deps.MFA != nil {
@@ -776,10 +777,13 @@ type SessionManagement interface {
 	RevokeUserSession(ctx context.Context, request api.RevokeUserSessionRequestObject) (api.RevokeUserSessionResponseObject, error)
 }
 
-// AccountManagement is the caller's own account (P3-12).
+// AccountManagement is the caller's own account (P3-12, P4-11).
 type AccountManagement interface {
 	GetMe(ctx context.Context, request api.GetMeRequestObject) (api.GetMeResponseObject, error)
 	ChangeMyPassword(ctx context.Context, request api.ChangeMyPasswordRequestObject) (api.ChangeMyPasswordResponseObject, error)
+	ListMyIdentities(ctx context.Context, request api.ListMyIdentitiesRequestObject) (api.ListMyIdentitiesResponseObject, error)
+	StartMyIdentityLink(ctx context.Context, request api.StartMyIdentityLinkRequestObject) (api.StartMyIdentityLinkResponseObject, error)
+	UnlinkMyIdentity(ctx context.Context, request api.UnlinkMyIdentityRequestObject) (api.UnlinkMyIdentityResponseObject, error)
 }
 
 // FactorManagement is the second-factor resource (P3-10).

@@ -88,3 +88,52 @@ func TestSocialConfigurationRejectsPartialOrUnsafeCredentials(t *testing.T) {
 		})
 	}
 }
+
+func TestAccountSettingsURLValidation(t *testing.T) {
+	t.Run("local allows http", func(t *testing.T) {
+		m := valid()
+		m["AUTH_ENV"] = "local"
+		m["AUTH_ACCOUNT_SETTINGS_URL"] = "http://localhost:5173/account"
+		cfg, err := LoadFrom(env(m))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.Social.AccountSettingsURL != m["AUTH_ACCOUNT_SETTINGS_URL"] {
+			t.Fatalf("got %q, want %q", cfg.Social.AccountSettingsURL, m["AUTH_ACCOUNT_SETTINGS_URL"])
+		}
+	})
+
+	for _, envName := range []string{"staging", "production"} {
+		t.Run(envName+" requires https", func(t *testing.T) {
+			m := valid()
+			m["AUTH_ENV"] = envName
+			m["AUTH_ACCOUNT_SETTINGS_URL"] = "http://console.example.com/account"
+			if cfg, err := LoadFrom(env(m)); err == nil || cfg != nil {
+				t.Fatal("accepted non-HTTPS account settings URL outside local")
+			}
+
+			m["AUTH_ACCOUNT_SETTINGS_URL"] = "https://console.example.com/account"
+			cfg, err := LoadFrom(env(m))
+			if err != nil || cfg == nil {
+				t.Fatalf("rejected valid HTTPS account settings URL: %v", err)
+			}
+		})
+	}
+
+	for _, bad := range []string{
+		"/account",
+		"javascript:alert(1)",
+		"https://user:pass@console.example.com/account",
+		"https://console.example.com/account?next=evil",
+		"https://console.example.com/account#frag",
+		"https://console.example.com/acc\nount",
+	} {
+		t.Run("rejects "+bad, func(t *testing.T) {
+			m := valid()
+			m["AUTH_ACCOUNT_SETTINGS_URL"] = bad
+			if cfg, err := LoadFrom(env(m)); err == nil || cfg != nil {
+				t.Fatalf("accepted unsafe URL %q", bad)
+			}
+		})
+	}
+}

@@ -19,7 +19,7 @@ Let an already provisioned user sign in through more than one method while ensur
 2. Begin linking only from an authenticated, live local session; bind single-use OAuth state to provider, organization, user, session, browser cookie, callback URI, PKCE, and nonce where supported.
 3. Complete linking only after validating the provider identity, then attach its stable provider subject to the caller's existing user. Never provision or resolve an account by email.
 4. Reject a subject already linked to any user, including another tenant, without disclosing the owner's identity.
-5. Unlink only the caller's identity and reject removal when no other usable primary login credential would remain (local password, active passkey, or another linked provider).
+5. Unlink only the caller's identity and reject removal when no other usable primary login credential would remain (local password or another linked provider; passkeys are not primary sign-in methods).
 6. Record link and unlink actions in the append-only audit log.
 7. Keep provider access tokens ephemeral and out of API responses, database rows, and logs.
 
@@ -61,7 +61,7 @@ Unauthenticated or expired session returns the established unauthorized envelope
 
 ## 13. Edge Cases
 
-Concurrent linking of one subject to two accounts; duplicate link on same account; session revoked during provider redirect; account disabled during callback; provider email changes; provider sends an email equal to another local user's email; provider consent canceled; final method unlink race with password change/passkey deletion; account with no password and no other passkey; cross-organization token/state mismatch.
+Concurrent linking of one subject to two accounts; duplicate link on same account; session revoked during provider redirect; account disabled during callback; provider email changes; provider sends an email equal to another local user's email; provider consent canceled; final method unlink race with password clearing or another unlink; account with a passkey but no password and no other linked provider; cross-organization token/state mismatch.
 
 ## 14. Abuse Cases
 
@@ -70,7 +70,7 @@ Concurrent linking of one subject to two accounts; duplicate link on same accoun
 - Attacker edits callback `user_id`, `org_id`, provider, return URL, or callback URI; these values are state-bound or fixed server-side.
 - Attacker links a subject already owned by another tenant; uniqueness and RLS reject without disclosing ownership.
 - Attacker submits a matching provider email to claim a local account; email is never used for reconciliation (ADR-030).
-- Attacker removes the last usable sign-in method; transactional last-method check denies it.
+- Attacker removes the last usable primary sign-in method (even when an active passkey exists); two-step lock-then-check guard denies it.
 - Attacker supplies a crafted provider/subject or invokes another user's unlink route; strict validation and self-derived identity prevent IDOR.
 
 ## 15. Logging / Audit Requirements
@@ -112,4 +112,11 @@ Disable identity-link starts and unlink operations by route/feature switch while
 
 ## 22. Technical Risks
 
-The primary risk is account takeover through OAuth login CSRF or an unbound callback. Session revalidation and a one-time binding to the browser, user, tenant, provider, and session mitigate it. Concurrent credential changes can create last-method races; the credential count and delete must run under a row lock/serializable invariant. Provider email and subject lifecycle behavior must follow ADR-028/030 and never infer identity from email.
+The primary risk is account takeover through OAuth login CSRF or an unbound callback. Session revalidation and a one-time binding to the browser, user, tenant, provider, and session mitigate it. Concurrent credential changes can create last-method races; the user row must be locked before checking remaining primary credentials in a separate statement under PostgreSQL `READ COMMITTED`. Provider email and subject lifecycle behavior must follow ADR-028/030 and never infer identity from email.
+
+## Decisions since
+
+- **Passkeys are not primary sign-in methods (§3.5, §13, §14):** Unlinking a social identity requires a local password (`password_hash IS NOT NULL`) or another linked social provider; active WebAuthn passkeys do not satisfy the last-method guard.
+- **Fixed account-settings return destination (`AUTH_ACCOUNT_SETTINGS_URL`):** Server setting (`SocialConfig.AccountSettingsURL`), HTTPS required outside local development, linking fails closed when unset. Redirects carry outcome `?social_link=success|cancelled|conflict|failed`.
+- **Two-statement lock-then-check guard & primary-method scope:** `social.Store.Unlink` locks the `users` row in statement 1 (`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`) and checks remaining primary credentials in statement 2 so `READ COMMITTED` snapshot timing cannot race concurrent primary-method changes. Passkey removal (`mfaapi.RemoveMyFactor`) is not guarded as a primary-method removal because passkeys are not primary methods; `user.Store.ClearPassword` acquires the `users` row lock during its `UPDATE` (emergency compromise containment with password-reset recovery).
+- **Hosted link-start page (`/login/social/{provider}/link`):** `POST /v1/me/identities/{provider}/link` mints a single-use server-side link-start handle and returns a same-origin hosted start URL; the hosted start page verifies the caller's live browser `session` cookie matches the bound session, user, and organization before issuing OAuth state and setting the host-only binding cookie.

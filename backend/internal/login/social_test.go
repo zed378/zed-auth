@@ -50,9 +50,18 @@ func (s *socialStateFake) Consume(_ context.Context, state string, b social.Stat
 }
 
 type socialIdentityFake struct {
-	user  string
-	err   error
-	calls int
+	user        string
+	err         error
+	calls       int
+	linkCalls   int
+	linkedID    string
+	linkCreated bool
+	linkErr     error
+	lastLink    struct {
+		userID   string
+		provider social.Provider
+		subject  string
+	}
 }
 
 func (s *socialIdentityFake) BySubject(_ context.Context, _ *postgres.Tx, provider social.Provider, subject string) (social.Identity, error) {
@@ -61,6 +70,21 @@ func (s *socialIdentityFake) BySubject(_ context.Context, _ *postgres.Tx, provid
 		return social.Identity{}, social.ErrNotFound
 	}
 	return social.Identity{UserID: s.user}, s.err
+}
+
+func (s *socialIdentityFake) Link(_ context.Context, _ *postgres.Tx, userID string, provider social.Provider, subject string) (social.Identity, bool, error) {
+	s.linkCalls++
+	s.lastLink.userID = userID
+	s.lastLink.provider = provider
+	s.lastLink.subject = subject
+	if s.linkErr != nil {
+		return social.Identity{}, false, s.linkErr
+	}
+	id := s.linkedID
+	if id == "" {
+		id = "88888888-8888-4888-8888-888888888888"
+	}
+	return social.Identity{ID: id, UserID: userID, Provider: provider, Subject: subject}, s.linkCreated, nil
 }
 
 func socialFixture(t *testing.T, provider social.Provider) (*fixture, *socialProviderFake, *socialStateFake, *socialIdentityFake) {

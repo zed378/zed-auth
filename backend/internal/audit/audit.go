@@ -173,6 +173,11 @@ const (
 	// "the breach check has been down for three weeks" a finding rather than
 	// an archaeology project.
 	EventPasswordBreachCheckSkipped EventType = "user.password.breach_check_skipped"
+
+	// Authenticated account linking (P4-11). Payloads name provider and
+	// identity row id only — never provider subject, email, code, or tokens.
+	EventIdentityLinked   EventType = "user.identity.linked"
+	EventIdentityUnlinked EventType = "user.identity.unlinked"
 )
 
 // Authorization (P2-01, P2-03, P4-01, P4-02).

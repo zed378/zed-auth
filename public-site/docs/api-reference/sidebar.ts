@@ -22,6 +22,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/social-link-start",
+          label: "Start hosted authenticated social account linking",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api-reference/social-login-callback",
           label: "Complete a hosted social provider callback",
           className: "api-method get",
@@ -215,6 +221,24 @@ const sidebar: SidebarsConfig = {
           id: "api-reference/change-my-password",
           label: "Change the caller's password",
           className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/list-my-identities",
+          label: "Read the caller's linked social identities",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api-reference/start-my-identity-link",
+          label: "Start linking a social provider to the caller's account",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/unlink-my-identity",
+          label: "Unlink a social provider from the caller's account",
+          className: "api-method delete",
         },
       ],
     },

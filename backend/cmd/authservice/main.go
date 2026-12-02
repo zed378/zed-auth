@@ -783,15 +783,28 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	var socialFlow *login.SocialFlow
+	var (
+		socialFlow       *login.SocialFlow
+		linkStarts       *social.LinkStartStore
+		enabledProviders []social.Provider
+	)
 	if len(socialAdapters) > 0 {
 		providers := make(map[social.Provider]login.SocialProvider, len(socialAdapters))
-		for provider, adapter := range socialAdapters {
-			providers[provider] = adapter
+		for _, candidate := range []social.Provider{social.Google, social.Microsoft, social.GitHub} {
+			if adapter, ok := socialAdapters[candidate]; ok {
+				providers[candidate] = adapter
+				enabledProviders = append(enabledProviders, candidate)
+			}
 		}
-		socialFlow = &login.SocialFlow{Issuer: cfg.Issuer, Providers: providers,
-			States: social.NewStateStore(rdb), Identities: social.NewStore(),
-			Quota: ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log).WithQuota(ratelimit.Quota{Limit: 20, Window: time.Minute}, "social"),
+		linkStarts = social.NewLinkStartStore(rdb)
+		socialFlow = &login.SocialFlow{
+			Issuer:             cfg.Issuer,
+			AccountSettingsURL: cfg.Social.AccountSettingsURL,
+			Providers:          providers,
+			States:             social.NewStateStore(rdb),
+			LinkStarts:         linkStarts,
+			Identities:         social.NewStore(),
+			Quota:              ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log).WithQuota(ratelimit.Quota{Limit: 20, Window: time.Minute}, "social"),
 		}
 	}
 	loginHandler := &login.Handler{
@@ -972,17 +985,25 @@ func run() error {
 	// cooldown, and it validates through the same PasswordValidator the
 	// set-password page uses.
 	accountAPI := &account.Handler{
-		DB:            db,
-		Audit:         auditor,
-		Credentials:   authn.NewUserStore(),
-		Passwords:     userStore,
-		Validator:     passwordValidator,
-		Policies:      passwords.policies,
-		Limiter:       limiter,
-		Sessions:      sessions,
-		Refresh:       token.NewRefreshStore(),
-		BreachChecked: passwords.breaches != nil,
-		Log:           log,
+		DB:                 db,
+		Audit:              auditor,
+		Credentials:        authn.NewUserStore(),
+		Passwords:          userStore,
+		Validator:          passwordValidator,
+		Policies:           passwords.policies,
+		Limiter:            limiter,
+		Sessions:           sessions,
+		Refresh:            token.NewRefreshStore(),
+		Identities:         social.NewStore(),
+		LinkQuota:          ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log).WithQuota(ratelimit.Quota{Limit: 20, Window: time.Minute}, "social_link"),
+		Issuer:             cfg.Issuer,
+		AccountSettingsURL: cfg.Social.AccountSettingsURL,
+		EnabledProviders:   enabledProviders,
+		BreachChecked:      passwords.breaches != nil,
+		Log:                log,
+	}
+	if linkStarts != nil {
+		accountAPI.LinkStarts = linkStarts
 	}
 
 	// Second factors (P3-10). Reads work on every deployment; the writes need

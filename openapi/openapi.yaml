@@ -140,6 +140,39 @@ paths:
             text/html:
               schema: {type: string}
 
+  /login/social/{provider}/link:
+    get:
+      operationId: socialLinkStart
+      tags: [Discovery]
+      summary: Start hosted authenticated social account linking
+      description: |
+        Consumes a single-use link-start handle issued by
+        `POST /v1/me/identities/{provider}/link`, verifies that the browser
+        carries the same live session bound to the caller's user and
+        organization, sets a Secure, HttpOnly, host-only browser binding cookie,
+        and redirects to the configured provider with PKCE, OIDC nonce where
+        applicable, and single-use OAuth state (`LinkIntent`). Fails closed to
+        the configured `AUTH_ACCOUNT_SETTINGS_URL` with `?social_link=failed`
+        when the session, handle, provider, or policy check fails.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: {type: string, enum: [google, microsoft, github]}
+        - name: request
+          in: query
+          required: true
+          schema: {type: string, maxLength: 256}
+      responses:
+        '302':
+          description: Redirect to the provider authorization endpoint or back to account settings with a result code.
+        '400':
+          description: Generic hosted error when no account settings return URL is configured or the request is malformed.
+          content:
+            text/html:
+              schema: {type: string}
+
   /login/social/{provider}/callback:
     get:
       operationId: socialLoginCallback
@@ -147,12 +180,17 @@ paths:
       summary: Complete a hosted social provider callback
       description: |
         Validates browser-bound single-use state before exchanging the code.
-        The tenant and pending request come from server-bound context, never
-        callback query parameters. Rechecks organization policy, resolves an
-        existing linked account by stable provider subject, and enforces account
-        status and local MFA before issuing a session. Session authentication
-        methods name the provider. Unknown identities and provider failures use
-        the same generic hosted error. Codes and provider tokens are never returned.
+        The tenant, intent (`signin` or `link`), and bound user/session come
+        from server-bound context, never callback query parameters. For sign-in,
+        rechecks organization policy, resolves an existing linked account by
+        stable provider subject, and enforces account status and local MFA before
+        issuing a session. For `link` intent, revalidates that the live browser
+        session still matches the bound user, organization, and session, links
+        the verified provider subject transactionally (idempotent for the same
+        user, conflict without owner disclosure if already owned), writes
+        `user.identity.linked`, and redirects to the fixed configured
+        account-settings URL with `social_link` set to `success`, `cancelled`,
+        `conflict`, or `failed`. Codes and provider tokens are never returned.
       security: []
       parameters:
         - name: provider
@@ -1257,6 +1295,92 @@ paths:
           description: The password is changed and other sessions are signed out.
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/me/identities:
+    get:
+      tags: [Account]
+      operationId: listMyIdentities
+      summary: Read the caller's linked social identities
+      description: |
+        Lists external social providers linked to the caller's account, whether
+        the caller holds a local password, and which configured providers are
+        allowed for linking by their organization.
+
+        Provider subjects, provider email addresses, and provider tokens are
+        never stored or returned (`ADR-030`).
+      responses:
+        "200":
+          description: The caller's linked identities and available providers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkedIdentityList"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /v1/me/identities/{provider}/link:
+    parameters:
+      - $ref: "#/components/parameters/IdentityProvider"
+
+    post:
+      tags: [Account]
+      operationId: startMyIdentityLink
+      summary: Start linking a social provider to the caller's account
+      description: |
+        Requires an authenticated user token backed by a live session. Checks
+        that linking (`AUTH_ACCOUNT_SETTINGS_URL`), the named provider, and the
+        caller's organization `allowed_login_methods` permit linking, then mints
+        a single-use hosted link-start handle and returns the same-origin
+        `/login/social/{provider}/link` URL for the caller's browser.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Hosted link-start redirect URL created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityLinkStart"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503":
+          description: Account linking or the requested provider is not configured.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /v1/me/identities/{provider}:
+    parameters:
+      - $ref: "#/components/parameters/IdentityProvider"
+
+    delete:
+      tags: [Account]
+      operationId: unlinkMyIdentity
+      summary: Unlink a social provider from the caller's account
+      description: |
+        Removes the caller's linked identity for `provider` and records
+        `user.identity.unlinked` in the same transaction.
+
+        **Refused with `409` when no other primary sign-in method remains.**
+        Passkeys are second factors and do not count as a primary sign-in
+        method: the caller must still hold a local password or another linked
+        social provider. Requires a live session; client-credentials tokens are
+        refused.
+      responses:
+        "204":
+          description: The identity was unlinked.
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
@@ -3597,6 +3721,14 @@ components:
       schema:
         $ref: "#/components/schemas/ResourceId"
 
+    IdentityProvider:
+      name: provider
+      in: path
+      required: true
+      description: External social identity provider key.
+      schema:
+        $ref: "#/components/schemas/SocialProvider"
+
     SessionId:
       name: session_id
       in: path
@@ -5687,6 +5819,53 @@ components:
         new_password:
           type: string
           format: password
+
+    SocialProvider:
+      type: string
+      enum: [google, microsoft, github]
+      description: Supported external social identity providers.
+
+    LinkedIdentity:
+      type: object
+      description: One linked social identity belonging to the caller. Never exposes provider subject or email.
+      required: [id, provider, linked_at]
+      additionalProperties: false
+      properties:
+        id:
+          $ref: "#/components/schemas/ResourceId"
+        provider:
+          $ref: "#/components/schemas/SocialProvider"
+        linked_at:
+          type: string
+          format: date-time
+
+    LinkedIdentityList:
+      type: object
+      required: [identities, available_providers, has_password]
+      additionalProperties: false
+      properties:
+        identities:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinkedIdentity"
+        available_providers:
+          type: array
+          description: Configured providers permitted for linking by the caller's organization. Empty when linking is unconfigured.
+          items:
+            $ref: "#/components/schemas/SocialProvider"
+        has_password:
+          type: boolean
+          description: Whether the caller currently holds a local password as a primary sign-in method.
+
+    IdentityLinkStart:
+      type: object
+      required: [redirect_url]
+      additionalProperties: false
+      properties:
+        redirect_url:
+          type: string
+          format: uri
+          description: Same-origin hosted link-start URL for the user's browser.
 
     MfaFactor:
       type: object

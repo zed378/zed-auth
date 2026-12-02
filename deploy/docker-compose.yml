@@ -122,6 +122,8 @@ services:
       # can only be registered for the exact hosts listed, comma-separated.
       AUTH_WEBHOOK_SEAL_KEY_REF: ${AUTH_WEBHOOK_SEAL_KEY_REF:-}
       AUTH_WEBHOOK_ALLOWED_HOSTS: ${AUTH_WEBHOOK_ALLOWED_HOSTS:-}
+      # Fixed account-settings return destination for P4-11 social linking (fails closed when unset).
+      AUTH_ACCOUNT_SETTINGS_URL: ${AUTH_ACCOUNT_SETTINGS_URL:-}
       AUTH_LOG_LEVEL: debug
       AUTH_LOG_FORMAT: json
     volumes:

@@ -10,9 +10,10 @@ import (
 // SocialConfig contains deployment credentials; organization policy separately
 // decides which configured providers a user may use.
 type SocialConfig struct {
-	Google    SocialProviderConfig
-	Microsoft SocialProviderConfig
-	GitHub    SocialProviderConfig
+	Google             SocialProviderConfig
+	Microsoft          SocialProviderConfig
+	GitHub             SocialProviderConfig
+	AccountSettingsURL string
 }
 
 type SocialProviderConfig struct {
@@ -29,9 +30,10 @@ func (c SocialProviderConfig) Configured() bool {
 
 func (l *loader) social() SocialConfig {
 	return SocialConfig{
-		Google:    l.socialProvider("GOOGLE", false),
-		Microsoft: l.socialProvider("MICROSOFT", true),
-		GitHub:    l.socialProvider("GITHUB", false),
+		Google:             l.socialProvider("GOOGLE", false),
+		Microsoft:          l.socialProvider("MICROSOFT", true),
+		GitHub:             l.socialProvider("GITHUB", false),
+		AccountSettingsURL: l.optional("AUTH_ACCOUNT_SETTINGS_URL", ""),
 	}
 }
 
@@ -71,6 +73,19 @@ func (l *loader) socialProvider(provider string, microsoft bool) SocialProviderC
 }
 
 func (l *loader) validateSocial(c *Config) {
+	if c.Social.AccountSettingsURL != "" {
+		raw := c.Social.AccountSettingsURL
+		u, err := url.Parse(raw)
+		schemeOK := err == nil && (u.Scheme == "https" || (u.Scheme == "http" && c.Environment == EnvLocal))
+		if !schemeOK || strings.ContainsAny(raw, "\r\n\x00") || u.Hostname() == "" || u.User != nil ||
+			u.Opaque != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(raw, "#") {
+			if err == nil && u != nil && u.Scheme == "http" && c.Environment != EnvLocal {
+				l.problem("AUTH_ACCOUNT_SETTINGS_URL must use https outside local development; got %q", raw)
+			} else {
+				l.problem("AUTH_ACCOUNT_SETTINGS_URL must be a clean absolute URL without query or fragment")
+			}
+		}
+	}
 	if !c.Social.Google.Configured() && !c.Social.Microsoft.Configured() && !c.Social.GitHub.Configured() {
 		return
 	}
