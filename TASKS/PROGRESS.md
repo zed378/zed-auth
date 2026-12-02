@@ -324,7 +324,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-49 | E2E suite for console flows | L | TODO | Track D |
 | PF-50 | Accessibility CI and manual audit | L | TODO | Tracks D, E |
 | PF-51 | Visual regression testing | M | TODO | Track A |
-| PF-52 | Frontend performance budget | M | TODO | Tracks D, F |
+| PF-52 | Frontend performance budget | M | **WIP** — console entry and per-route gzip budgets enforced in CI; datasets, layout shift, public site and device measurement open | Tracks D, F |
 | PF-53 | Frontend acceptance validation | M | TODO | all above |
 
 **Critical path within Phase F**: `PF-02` → `PF-04`/`PF-05` → `PF-16`/`PF-17` → every page task. The table and form primitives block more downstream work than anything else here, and `PF-07`'s role-source badge should be built with both values from the start even though "delegated" does not render until `PF-37`.
