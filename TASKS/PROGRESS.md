@@ -290,7 +290,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-30 | Roles tab | M | **WIP** — open deletion consequences follow current grant counts and removed roles; full acceptance pending | P2-02 |
 | PF-31 | Authorizations tab + User Grants tab | L | **WIP** — connection-specific recovery and request-local retry for users, grants and roles; full acceptance pending | P2-03 |
 | PF-32 | Policies — Access tab | M | **WIP** — connection-specific organization/impact recovery preserves drafts; full acceptance pending | P2-10 |
-| PF-33 | Sessions tab (Flow 4) | M | TODO | P3-09 |
+| PF-33 | Sessions tab (Flow 4) | M | **WIP** — pending feedback, relative last-active and device marker; Flow 4 E2E passes; visual and role-visibility checks open | P3-09 |
 | PF-34 | MFA tab | M | **WIP** — network read/action failures announced with retry, without claiming factor/code changes; live/manual acceptance pending | P3-02, P3-05 |
 | PF-35 | Personal account settings (mobile) | L | TODO | P3-09, P3-02 |
 | PF-36 | Project Grants tab (Flow 2) | L | **WIP** — current holder counts drive revocation and typed confirmation; full acceptance pending | P4-01 |

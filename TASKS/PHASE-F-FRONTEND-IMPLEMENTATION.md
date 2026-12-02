@@ -1048,7 +1048,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P3-09 · **Size** M · **Surface** console |
+| **Status** | **WIP** — worked-example gaps closed and Flow 4 E2E passes; visual and role-visibility acceptance open · **Gate** P3-09 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/19-FRONTEND-IMPLEMENTATION-CHAIN.md` § Worked Example, `docs/UI-UX/04-USER-FLOWS.md` Flow 4, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/UI-UX/16-MOBILE-UX.md` |
 
 **Goal** — `docs/UI-UX/19` specifies this screen's revoke button down to its screen-reader label as its worked example. Follow it row by row rather than re-deriving it.

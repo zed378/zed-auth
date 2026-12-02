@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-02 - PF-33: user detail Sessions tab
+
+- The Sessions tab marks the current session "This device", shows last activity as relative time, uses the secondary variant for revoke, and keeps a busy control visible while an optimistically removed row is being revoked. Parent task remains WIP ([record](./records/2026-12-02-PF-33-sessions-tab.md)).
+
 ### 2026-12-02 - PF-52: console bundle size budget
 
 - CI now fails when the console's entry graph or a route exceeds its gzip budget, when a budgeted route or the build is missing, or when a lazy page has no budget. Parent task remains WIP ([record](./records/2026-12-02-PF-52-bundle-budget.md)).
