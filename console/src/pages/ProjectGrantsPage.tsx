@@ -222,7 +222,7 @@ function ProjectGrantsScope() {
       />
 
       <RevokeGrantDialog
-        grant={accessDenied ? null : revoking}
+        grant={accessDenied ? null : rows.find((grant) => grant.id === revoking?.id && grant.status === "active") ?? null}
         orgId={orgId}
         projectId={projectId ?? null}
         onClose={() => setRevoking(null)}

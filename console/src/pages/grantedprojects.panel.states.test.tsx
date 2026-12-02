@@ -57,7 +57,59 @@ beforeEach(() => {
   signIn();
 });
 
+it("updates an open assignment panel when the granting organization ends the grant", async () => {
+  let current = grant;
+  const writes: string[] = [];
+  vi.stubGlobal("fetch", async (request: Request) => {
+    if (request.method !== "GET") writes.push(request.method);
+    if (request.url.includes("/user-grants")) return json({ grants: [assignment] });
+    if (request.url.includes("/project-grants")) return json({ grants: [current] });
+    return json({ users: [member] });
+  });
+  const client = mount();
+  const panel = await openPanel();
+  await userEvent.selectOptions(await panel.findByLabelText("Person"), "u1");
+  await userEvent.click(panel.getByRole("checkbox"));
+  expect(panel.getByRole("button", { name: "Assign roles" })).toBeEnabled();
+
+  current = { ...grant, status: "revoked" };
+  await act(async () => {
+    await client.invalidateQueries({ queryKey: [...queryKeys.receivedGrants, "org-1"] });
+  });
+  expect(await panel.findByText("Acme Vendor ended this grant")).toBeInTheDocument();
+  expect(panel.queryByLabelText("Person")).not.toBeInTheDocument();
+  expect(panel.queryByRole("button", { name: "Assign roles" })).not.toBeInTheDocument();
+  expect(panel.getByRole("button", { name: "Remove" })).toBeEnabled();
+  expect(writes).toEqual([]);
+});
+
 describe("Granted Project panel collection states", () => {
+  it("refreshes an open removal consequence and closes it when the assignment disappears", async () => {
+    let current = [assignment];
+    const writes: string[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method !== "GET") writes.push(request.method);
+      return request.url.includes("/user-grants")
+        ? json({ grants: current }) : json({ users: [member] });
+    });
+    const client = mount();
+    client.setQueryData([...queryKeys.receivedGrants, "org-1"], [{ ...grant, granted_role_keys: ["cashier", "manager"] }]);
+    const panel = await openPanel();
+    await userEvent.click(await panel.findByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("dialog", { name: "Remove these roles?" })).toHaveTextContent("cashier");
+
+    current = [{ ...assignment, role_keys: ["manager"] }];
+    await act(async () => { await client.invalidateQueries({ queryKey: assignmentKey }); });
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Remove these roles?" })).toHaveTextContent("manager"));
+    expect(screen.getByRole("dialog", { name: "Remove these roles?" })).not.toHaveTextContent("cashier");
+
+    current = [];
+    await act(async () => { await client.invalidateQueries({ queryKey: assignmentKey }); });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Remove these roles?" })).not.toBeInTheDocument());
+    expect(panel.getByText(/Nobody in this organization/)).toBeInTheDocument();
+    expect(writes).toEqual([]);
+  });
+
   it("announces pending assignments and members without flashing an empty result", async () => {
     const pending: { url: string; finish: (response: Response) => void }[] = [];
     vi.stubGlobal("fetch", (request: Request) => new Promise<Response>((finish) => {

@@ -55,6 +55,23 @@ beforeEach(() => {
   signIn();
 });
 
+it("refreshes an open revocation's affected-user count and closes it when the grant ends", async () => {
+  let current = { ...grant, holder_count: 0 };
+  stub(() => json({ grants: [current] }));
+  const client = mount();
+  await userEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Nobody currently holds a role");
+
+  current = { ...current, holder_count: 4 };
+  await act(async () => { await client.invalidateQueries({ queryKey: key }); });
+  await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("4 users in Private partner"));
+  expect(screen.getByRole("button", { name: "Revoke grant" })).toBeDisabled();
+
+  current = { ...current, status: "revoked" };
+  await act(async () => { await client.invalidateQueries({ queryKey: key }); });
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
 describe("Project Grants shared state adoption", () => {
   it("announces pending data with a table skeleton before offering the first grant", async () => {
     let finish!: (response: Response) => void;

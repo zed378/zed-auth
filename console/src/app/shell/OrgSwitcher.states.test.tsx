@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { clearToken } from "../../lib/auth/tokens";
 import { OrgProvider } from "../../lib/org/OrgProvider";
 import { useOrgId } from "../../lib/api/queries";
+import { queryKeys } from "../../lib/api/client";
 import { signIn, stubApi } from "../../test/harness";
 
 vi.mock("../../lib/auth/oidc", async () => {
@@ -61,6 +62,35 @@ beforeEach(() => {
 });
 
 describe("organization switcher recovery and focus", () => {
+  it.each([0, 1])("closes an open popup when a refreshed directory leaves %s organizations", async (count) => {
+    let available = organizations;
+    stubApi((url) => url.includes("/me/organizations")
+      ? { status: 200, body: { organizations: available } }
+      : { status: 200, body: { id: HOME, name: "Acme Corporation" } });
+    const { queryClient } = renderSwitcher();
+    await userEvent.click(await screen.findByRole("button", { name: /acme corporation/i }));
+    expect(screen.getByLabelText("Filter organizations")).toHaveFocus();
+
+    available = organizations.slice(0, count);
+    await act(async () => { await queryClient.refetchQueries({ queryKey: queryKeys.administered }); });
+
+    await waitFor(() => expect(screen.queryByLabelText("Filter organizations")).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /beta industries/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Acme Corporation")).toBeInTheDocument();
+    expect(screen.getByTestId("active-org")).toHaveTextContent(HOME);
+    if (count === 0) {
+      expect(screen.getByRole("status")).toHaveTextContent(/you do not administer this organization/i);
+    } else {
+      expect(screen.queryByText(/you do not administer this organization/i)).not.toBeInTheDocument();
+    }
+
+    available = organizations;
+    await act(async () => { await queryClient.refetchQueries({ queryKey: queryKeys.administered }); });
+    expect(await screen.findByRole("button", { name: /acme corporation/i })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Filter organizations")).not.toBeInTheDocument();
+    expect(screen.queryByText(/you do not administer this organization/i)).not.toBeInTheDocument();
+  });
+
   it("offers a request-local retry when the administered list fails", async () => {
     let requests = 0;
     stubApi((url) => {

@@ -1,10 +1,11 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { ClientSecretModal } from "../components/ClientSecretModal";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Modal } from "../components/Modal";
 import { SelectField, TextAreaField, TextField } from "../components/FormField";
 import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
@@ -35,6 +36,7 @@ type Application = {
   type: string;
   has_secret: boolean;
   redirect_uris: string[];
+  post_logout_redirect_uris?: string[];
   saml?: SamlRegistration;
 };
 
@@ -58,6 +60,8 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
   const [creating, setCreating] = useState(false);
   const [issued, setIssued] = useState<{ name: string; secret: string } | null>(null);
   const [editingSaml, setEditingSaml] = useState<Application | null>(null);
+  const [rotating, setRotating] = useState<Application | null>(null);
+  const [editingRedirects, setEditingRedirects] = useState<Application | null>(null);
   const { hasRole } = useAuth();
 
   const project = (projects.data ?? []).find((candidate) => candidate.id === projectId);
@@ -136,6 +140,18 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
             ) : null}
           </div>
         ),
+    },
+    {
+      key: "redirect_settings",
+      header: "Redirect settings",
+      cell: (app) => canManage && app.type !== "saml"
+        ? <Button onClick={() => setEditingRedirects(app)}>Edit redirect URIs</Button> : null,
+    },
+    {
+      key: "rotation",
+      header: "Credentials",
+      cell: (app) => canManage && app.has_secret && (app.type === "web" || app.type === "api")
+        ? <Button onClick={() => setRotating(app)}>Rotate secret</Button> : null,
     },
   ];
 
@@ -220,14 +236,122 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
         onClose={() => setEditingSaml(null)}
       />
 
+      {canManage && editingRedirects ? <EditRedirectsModal
+        key={editingRedirects.id}
+        application={editingRedirects}
+        orgId={orgId as string}
+        projectId={projectId as string}
+        onClose={() => setEditingRedirects(null)}
+      /> : null}
+
       <ClientSecretModal
         open={canManage && issued !== null}
         applicationName={canManage ? issued?.name ?? "" : ""}
         secret={canManage ? issued?.secret ?? "" : ""}
         onClose={() => setIssued(null)}
       />
+      {canManage && rotating ? <RotateSecretDialog
+        application={rotating}
+        orgId={orgId as string}
+        projectId={projectId as string}
+        onClose={() => setRotating(null)}
+        onIssued={(secret) => {
+          setRotating(null);
+          setIssued({ name: rotating.name, secret });
+        }}
+      /> : null}
     </>
   );
+}
+
+function EditRedirectsModal({ application, orgId, projectId, onClose }: {
+  application: Application;
+  orgId: string;
+  projectId: string;
+  onClose: () => void;
+}) {
+  const formId = useId();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: async (values: { redirect_uris: string; post_logout_redirect_uris: string }) => {
+      const lines = (value: string) => value.split("\n").map((line) => line.trim()).filter(Boolean);
+      const { error } = await api.PATCH(
+        "/v1/organizations/{org_id}/projects/{project_id}/applications/{application_id}",
+        {
+          params: { path: { org_id: orgId, project_id: projectId, application_id: application.id } },
+          body: { redirect_uris: lines(values.redirect_uris), post_logout_redirect_uris: lines(values.post_logout_redirect_uris) },
+        },
+      );
+      if (error !== undefined) throw error;
+    },
+    onSuccess: () => {
+      void invalidateQueries(queryClient, mutationInvalidations.applications(orgId, projectId)).catch(() => undefined);
+      onClose();
+    },
+  });
+  const form = useExplicitForm({
+    initialValues: {
+      redirect_uris: application.redirect_uris.join("\n"),
+      post_logout_redirect_uris: (application.post_logout_redirect_uris ?? []).join("\n"),
+    },
+    fields: { redirect_uris: { label: "Redirect URIs" }, post_logout_redirect_uris: { label: "Post-logout redirect URIs" } },
+    onSave: async (values) => { await save.mutateAsync(values); },
+  });
+  return <Modal open title={`Redirect URIs — ${application.name}`} onClose={onClose} dismissible={!form.saving}
+    footer={<>
+      <Button onClick={onClose} disabled={form.saving} disabledReason="Wait for redirect URIs to finish saving.">Cancel</Button>
+      <Button variant="primary" loading={form.saving} type="submit" form={formId}>Save redirect URIs</Button>
+    </>}>
+    <FormSystem {...form.formProps} id={formId} pattern="explicit" className="space-y-3">
+      <p>Changes take effect when saved. Removing a URI can stop sign-in or sign-out for applications using it.</p>
+      <TextAreaField label="Redirect URIs" {...form.field("redirect_uris")} rows={4}
+        helperText="One exact URI per line. The server validates registration rules before saving." />
+      <TextAreaField label="Post-logout redirect URIs" {...form.field("post_logout_redirect_uris")} rows={3}
+        helperText="One exact URI per line. Leave empty to remove all post-logout redirects." />
+      <Button type="button" onClick={() => form.reset()} disabled={form.saving} disabledReason="Wait for redirect URIs to finish saving.">Undo changes</Button>
+      <FormSummary message={form.summary} />
+    </FormSystem>
+  </Modal>;
+}
+
+function RotateSecretDialog({ application, orgId, projectId, onClose, onIssued }: {
+  application: Application;
+  orgId: string;
+  projectId: string;
+  onClose: () => void;
+  onIssued: (secret: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const rotate = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST(
+        "/v1/organizations/{org_id}/projects/{project_id}/applications/{application_id}/rotate-secret",
+        { params: { path: { org_id: orgId, project_id: projectId, application_id: application.id }, query: { overlap_hours: 24 } } },
+      );
+      if (error !== undefined) throw new Error("Rotation failed");
+      // The mutation returns no credential, so its cache never retains one.
+      void invalidateQueries(queryClient, mutationInvalidations.applications(orgId, projectId)).catch(() => undefined);
+      if (mounted.current) onIssued(data.client_secret);
+    },
+  });
+  return <ConfirmDialog
+    open
+    title={`Rotate the secret for ${application.name}?`}
+    verb="Rotate secret"
+    busy={rotate.isPending}
+    onCancel={onClose}
+    onConfirm={() => rotate.mutate()}
+    consequence={<>
+      <p>The previous secret will keep working for 24 hours. Update every deployment of {application.name} with the new secret before that window ends.</p>
+      <p className="mt-2">The new secret will be shown once and cannot be recovered.</p>
+      {rotate.isError ? <p role="alert" className="mt-2">The secret could not be rotated. Try again.</p> : null}
+    </>}
+  />;
 }
 
 function CreateApplicationModal({

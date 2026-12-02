@@ -10,6 +10,8 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-11-30 | PF review | [Existing-backend frontend review and continuation](./records/2026-11-30-PF-review-existing-backend-continuation.md) | Ten bounded worker assignments review prior changes; OIDC redirect editor, current-data dialog guards, MFA/organization recovery and publishable docs; parent acceptance remains open |
+| 2026-11-30 | PF checkpoint | [Prior ten-agent frontend/docs checkpoint](./records/2026-11-30-PF-ten-agent-existing-backend.md) | Preserved uncommitted implementation of project deletion, rotation, delegation and public guides; resumed and verified by the review continuation |
 | 2026-11-30 | PF-24/25/26 | [Invitation, profile and audit continuation](./records/2026-11-30-PF-24-25-26-console-continuation.md) | Advisory paginated email check, explicit-save user profile editor and exclusive audit date bound; 48 focused tests, lint/TypeScript/build and docs pass; live E2E/manual acceptance open |
 | 2026-11-30 | PF-16/17/19 | [Account isolation, Overview recovery and dialog focus](./records/2026-11-30-PF-16-17-19-account-overview-dialog.md) | Subject-scoped profile cache/password drafts, Overview network recovery and stable dialog focus; 710 component tests, build/lint and 14 Chromium checks pass; live/manual acceptance open |
 | 2026-11-27 | PF-16/17/19 | [Context, validation and focus recovery](./records/2026-11-27-PF-16-17-19-context-focus-recovery.md) | Applications project-context retry, retained policy rejections and authorization keyboard focus; 699 tests, build/lint and 14 Chromium checks pass; live/manual acceptance open |

@@ -45,6 +45,7 @@ export function OrgSwitcher() {
   // the filter below recompute whether or not anything changed.
   const options = useMemo(() => (administered.data ?? []) as Administered[], [administered.data]);
   const switchable = options.length > 1;
+  if (open && !switchable) setOpen(false);
 
   const matches = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -101,7 +102,6 @@ export function OrgSwitcher() {
   const unauthorized =
     orgId !== null &&
     administered.isSuccess &&
-    options.length > 0 &&
     !options.some((option) => option.id === orgId);
 
   if (homeOrgId === null) return null;

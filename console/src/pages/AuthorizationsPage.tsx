@@ -444,6 +444,7 @@ function AssignRolesModal({
   // and should not exist". The button says which action removes access, rather
   // than letting somebody discover the refusal.
   const emptied = chosen.length === 0;
+  const unavailable = !rolesPending && !rolesFailed && chosen.some((key) => !roles.some((role) => role.key === key));
 
   return (
     <ConfirmDialog
@@ -451,9 +452,10 @@ function AssignRolesModal({
       title={`Roles for ${user.email} in ${projectName}`}
       verb={save.isPending ? "Saving…" : "Save roles"}
       busy={save.isPending}
+      consequenceError={unavailable ? "Some selected roles are no longer available. Close this dialog and choose from the current roles before saving." : undefined}
       onCancel={onClose}
       onConfirm={() => {
-        if (!rolesPending && !rolesFailed && !emptied && changed) save.mutate();
+        if (!rolesPending && !rolesFailed && !unavailable && !emptied && changed) save.mutate();
       }}
       consequence={
         <>
@@ -604,6 +606,7 @@ function RevokeDialog({
 }
 
 function kindOf(error: unknown): "network" | "server" | "permission" | "validation" {
+  if (error instanceof TypeError) return "network";
   const failure = error as { kind?: "network" | "server" | "permission" | "validation" } | null;
   return failure?.kind ?? "server";
 }

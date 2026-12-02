@@ -51,6 +51,11 @@ type User = { id: string; email: string; display_name?: string | null };
  */
 export function GrantedProjectsPage() {
   const orgId = useOrgId();
+  return <GrantedProjectsScope key={orgId ?? ""} />;
+}
+
+function GrantedProjectsScope() {
+  const orgId = useOrgId();
   const grants = useReceivedGrants(orgId);
   const { hasRole } = useAuth();
 
@@ -198,7 +203,9 @@ export function GrantedProjectsPage() {
         </CollectionStateBoundary>
       </div>
 
-      <GrantPanel grant={accessDenied ? null : managing} orgId={orgId} onClose={() => setManaging(null)} />
+      <GrantPanel key={managing?.id ?? ""}
+        grant={accessDenied ? null : rows.find((grant) => grant.id === managing?.id) ?? null}
+        orgId={orgId} onClose={() => setManaging(null)} />
     </>
   );
 }
@@ -296,6 +303,7 @@ function GrantPanel({
 
   const members = useMemo(() => (usersDenied ? [] : users.data?.items ?? []) as User[], [users.data, usersDenied]);
   const held = useMemo(() => assignmentsDenied ? [] : assignments.data ?? [], [assignments.data, assignmentsDenied]);
+  const removalTarget = held.find((assignment) => assignment.user_id === removing?.user_id);
   const nameFor = (userId: string) =>
     members.find((member) => member.id === userId)?.email ?? userId;
 
@@ -482,16 +490,16 @@ function GrantPanel({
       </SidePanel>
 
       <ConfirmDialog
-        open={grant !== null && removing !== null && !assignmentsDenied}
+        open={grant !== null && removalTarget !== undefined && !assignmentsDenied}
         title="Remove these roles?"
         verb="Remove roles"
         busy={remove.isPending}
         onCancel={() => setRemoving(null)}
-        onConfirm={() => remove.mutate(removing?.user_id ?? "")}
+        onConfirm={() => { if (removalTarget) remove.mutate(removalTarget.user_id); }}
         consequence={
           <p>
-            {nameFor(removing?.user_id ?? "")} will lose{" "}
-            <span className="font-mono text-small">{removing?.role_keys.join(", ")}</span> in{" "}
+            {nameFor(removalTarget?.user_id ?? "")} will lose{" "}
+            <span className="font-mono text-small">{removalTarget?.role_keys.join(", ")}</span> in{" "}
             {grant?.granting_org_name}&apos;s {grant?.project_name} project. You can assign them
             again while the grant is active.
           </p>

@@ -53,6 +53,33 @@ beforeEach(() => {
 });
 
 describe("Policies shared screen states", () => {
+  it.each(["organization", "impact"] as const)("explains an %s connection failure and retries only that read", async (resource) => {
+    let offline = true;
+    const requests = stub((request) => {
+      const isImpact = request.url.endsWith("/mfa-impact");
+      if (offline && isImpact === (resource === "impact")) throw new TypeError("Private transport detail");
+      return isImpact
+        ? json({ members: 12, without_factor: 5, mfa_required: false, grace_period_days: 14, grace_ends_at: null })
+        : json(organization);
+    });
+    mount();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the service");
+    expect(screen.getByRole("alert")).toHaveTextContent("Check your connection");
+    expect(screen.queryByText("Private transport detail")).not.toBeInTheDocument();
+    if (resource === "impact") {
+      const minimum = screen.getByLabelText(/minimum length/i);
+      await userEvent.clear(minimum);
+      await userEvent.type(minimum, "18");
+    } else expect(screen.queryByLabelText(/minimum length/i)).not.toBeInTheDocument();
+    const before = requests.length;
+    offline = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(requests.slice(before).map((url) => new URL(url).pathname))
+      .toEqual([resource === "impact" ? "/v1/organizations/org-1/mfa-impact" : "/v1/organizations/org-1"]);
+    expect(screen.getByLabelText(/minimum length/i)).toHaveValue(resource === "impact" ? 18 : 16);
+  });
+
   it("announces loading before rendering defaults for an organization with no saved settings", async () => {
     let finish!: (response: Response) => void;
     stub((request) => request.url.endsWith("/mfa-impact")

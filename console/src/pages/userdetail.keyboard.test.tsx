@@ -81,7 +81,7 @@ describe("User detail keyboard tabs", () => {
     await user.keyboard("{Home}");
     expectSelected("Profile");
     await user.tab();
-    expect(screen.getByRole("button", { name: "Deactivate this user" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Edit profile" })).toHaveFocus();
     await user.tab({ shift: true });
     expectSelected("Profile");
     await user.keyboard("{ArrowDown}");

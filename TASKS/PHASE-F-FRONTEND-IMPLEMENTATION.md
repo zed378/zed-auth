@@ -518,7 +518,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** PF-12, PF-09 · **Surface** console · **Spec required** No |
+| **Status** | WIP — context-popup lifecycle fixed; full acceptance pending · **Depends on** PF-12, PF-09 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/03-INFORMATION-ARCHITECTURE.md`, `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md`, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` |
 
 **Steps**
@@ -781,7 +781,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-17 · **Size** M · **Surface** console |
+| **Status** | WIP — owner-only deletion and blocker recovery implemented; full acceptance pending · **Gate** P1-17 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08-PAGE-SPECIFICATIONS.md` (Project list) |
 
 **Steps**
@@ -801,7 +801,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-18 · **Size** L · **Surface** console |
+| **Status** | WIP — secret rotation and redirect editor implemented; shared validation, per-item undo and full acceptance pending · **Gate** P1-18 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Applications tab), `docs/UI-UX/11-MICRO-INTERACTIONS.md` § Copy-to-Clipboard, `docs/UI-UX/15-FORM-UX.md`, `docs/PLAN/09-SECURITY.md` |
 
 **Goal** — Register applications and handle the one-time client secret reveal, which is the highest-consequence micro-interaction in the console.
@@ -954,7 +954,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-08 · **Size** M · **Surface** console |
+| **Status** | WIP — directory shrink closes stale organization popup; full acceptance pending · **Gate** P2-08 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Organization switcher), `docs/PLAN/01-PRODUCT-SCOPE.md` § Out of Scope, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` |
 
 **Goal** — Context switching for an admin who administers several organizations — **not** the multi-organization end-user workspace switching that `docs/PLAN/01` explicitly defers. These are different features and must not be conflated.
@@ -979,7 +979,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-02 · **Size** M · **Surface** console |
+| **Status** | WIP — deletion follows current role/count; full acceptance pending · **Gate** P2-02 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Roles tab), `docs/UI-UX/15-FORM-UX.md`, `docs/PLAN/08-AUTHORIZATION.md` Part A |
 
 **Steps**
@@ -1000,7 +1000,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-03 · **Size** L · **Surface** console |
+| **Status** | WIP — connection-specific collection recovery; full acceptance pending · **Gate** P2-03 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Authorizations tab, User detail — Grants tab), `docs/UI-UX/06-VISUAL-LANGUAGE.md`, `docs/PLAN/08-AUTHORIZATION.md` |
 
 **Goal** — Assign and revoke project roles, with the role-source badge in place from day one — `docs/UI-UX/08` makes it mandatory on every screen showing roles.
@@ -1026,7 +1026,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P2-10 · **Size** M · **Surface** console |
+| **Status** | WIP — connection-specific policy/impact recovery; full acceptance pending · **Gate** P2-10 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Policies — Access tab), `docs/UI-UX/11-MICRO-INTERACTIONS.md` § Toggle Switches, `docs/PLAN/08-AUTHORIZATION.md` Part B |
 
 **Steps**
@@ -1075,7 +1075,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P3-02, P3-05 · **Size** M · **Surface** console |
+| **Status** | WIP — MFA network read/action recovery; full acceptance pending · **Gate** P3-02, P3-05 · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (MFA tab), `docs/UI-UX/16-MOBILE-UX.md`, `docs/UI-UX/13-ACCESSIBILITY.md` |
 
 **Goal** — Admins see status read-only; users manage their own factors fully — the split `docs/UI-UX/08` specifies.
@@ -1130,7 +1130,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P4-01 · **Size** L · **Surface** console |
+| **Status** | WIP — live holder counts and ended-grant suppression; full acceptance pending · **Gate** P4-01 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/18-DETAILED-PAGE-SPECIFICATIONS.md` § Project Grants Tab, `docs/UI-UX/04-USER-FLOWS.md` Flow 2, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/UI-UX/05-DESIGN-SYSTEM.md` |
 
 **Goal** — The granting side of delegation, implementing Flow 2 exactly. `docs/UI-UX/18` specifies this page in detail.
@@ -1156,7 +1156,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P4-02 · **Size** L · **Surface** console |
+| **Status** | WIP — live receiving-grant state and scoped panel drafts; full acceptance pending · **Gate** P4-02 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Granted Projects list), `docs/UI-UX/04-USER-FLOWS.md` Flow 3, `docs/UI-UX/11-MICRO-INTERACTIONS.md`, `docs/UI-UX/01-USER-PERSONAS.md` |
 
 **Goal** — The receiving side, implementing Flow 3 — with the hard constraint from `docs/UI-UX/08` that this screen **never shows non-granted roles**.
@@ -1384,7 +1384,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P0-16, P0-18 · **Size** L · **Surface** public-site, docs |
+| **Status** | WIP — existing-backend guides and content guards updated; full docs-shell acceptance pending · **Gate** P0-16, P0-18 · **Size** L · **Surface** public-site, docs |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Docs Home, § API Reference, `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` § API Reference Generation, `CLAUDE.md` |
 
 **Goal** — A docs experience good enough that fast search is not a differentiator but a baseline — `docs/PLAN/20` calls it make-or-break for adoption.

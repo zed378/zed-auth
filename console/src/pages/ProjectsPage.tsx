@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
 import { Button } from "../components/Button";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { TextField } from "../components/FormField";
 import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
 import { Modal } from "../components/Modal";
@@ -26,7 +27,12 @@ type Project = { id: string; name: string; created_at: string };
  */
 export function ProjectsPage() {
   const orgId = useOrgId();
+  return <ProjectsInOrganization key={orgId} orgId={orgId} />;
+}
+
+function ProjectsInOrganization({ orgId }: { orgId: string | null }) {
   const projects = useProjects(orgId);
+  const [deleting, setDeleting] = useState<Project | null>(null);
   const [search, setSearch] = useState("");
   const [creatingOrg, setCreatingOrg] = useState<string | null>(null);
   const { hasRole } = useAuth();
@@ -35,6 +41,8 @@ export function ProjectsPage() {
   const rows = all.filter((project) => project.name.toLowerCase().includes(search.toLowerCase()));
   const accessDenied = projects.isError && kindOf(projects.error) === "permission";
   const mayCreate = !accessDenied && hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER");
+  const mayDelete = !accessDenied && hasRole("ORG_OWNER", "INSTANCE_OWNER");
+  const deleteTarget = all.find((project) => project.id === deleting?.id);
 
   const columns: Column<Project>[] = [
     {
@@ -118,6 +126,8 @@ export function ProjectsPage() {
           rowKey={(project) => project.id}
           status="ready"
           what="projects"
+          rowLabel={(project) => project.name}
+          rowActions={mayDelete ? [{ label: "Delete project", onSelect: setDeleting }] : undefined}
           actions={(project) => (
             <Link to={`/projects/${project.id}`} className="text-accent underline">
               Applications
@@ -134,8 +144,42 @@ export function ProjectsPage() {
         onClose={() => setCreatingOrg((current) => current === orgId ? null : current)}
         existingNames={accessDenied ? [] : all.map((project) => project.name.toLowerCase())}
       />
+      {mayDelete && deleteTarget ? <DeleteProjectDialog key={deleteTarget.id} project={deleteTarget} orgId={orgId} onClose={() => setDeleting(null)} /> : null}
     </>
   );
+}
+
+function DeleteProjectDialog({ project, orgId, onClose }: {
+  project: Project; orgId: string | null; onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await api.DELETE("/v1/organizations/{org_id}/projects/{project_id}", {
+        params: { path: { org_id: orgId as string, project_id: project.id } },
+      });
+      if (error !== undefined) throw error;
+    },
+    onSuccess: () => {
+      void invalidateQueries(queryClient, mutationInvalidations.projects(orgId)).catch(() => undefined);
+      onClose();
+    },
+  });
+  const failure = remove.error as { error?: { code?: string; message?: string; details?: { field: string; issue: string }[] } } | null;
+  const conflict = failure?.error?.code === "CONFLICT";
+  return <ConfirmDialog open title={`Delete ${project.name}?`} verb="Delete project" busy={remove.isPending}
+    onCancel={onClose} onConfirm={() => remove.mutate()} consequence={<>
+      <p>{project.name} will be permanently deleted. Applications and roles must be removed first; the service refuses deletion while resources remain.</p>
+      {remove.isError ? <div role="alert" className="mt-3 text-small text-text-primary">
+        <p>{conflict ? "This project still has resources in it. Delete or move them first."
+          : "The project could not be deleted. Check your connection and access, then try again."}</p>
+        {conflict ? <ul className="mt-2 space-y-2">{failure?.error?.details?.map((detail, index) => <li key={`${detail.field}-${index}`}>
+          {detail.field === "applications" ? "Applications" : detail.field === "roles" ? "Roles" : "Project"}: {detail.issue}
+          {detail.field === "applications" ? <> <Link className="text-accent underline" to={`/projects/${project.id}`}>Review applications</Link></>
+            : detail.field === "roles" ? <> <Link className="text-accent underline" to={`/projects/${project.id}/roles`}>Review roles</Link></> : null}
+        </li>)}</ul> : null}
+      </div> : null}
+    </>} />;
 }
 
 function CreateProjectModal({

@@ -91,6 +91,7 @@ function RolesInProject({ orgId, projectId }: { orgId: string | null; projectId:
   // UX only. The API refuses independently on every request, and a hidden
   // button has never been a security control (`docs/PLAN/08`, `CLAUDE.md`).
   const mayManage = !accessDenied && hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER");
+  const deleteTarget = accessDenied ? null : all.find((role) => role.id === deleting?.id) ?? null;
 
   const columns: Column<Role>[] = [
     {
@@ -262,7 +263,8 @@ function RolesInProject({ orgId, projectId }: { orgId: string | null; projectId:
       />
 
       <DeleteRoleDialog
-        role={accessDenied ? null : deleting}
+        key={deleteTarget?.id ?? "none"}
+        role={deleteTarget}
         orgId={orgId}
         projectId={projectId ?? null}
         onClose={() => setDeleting(null)}

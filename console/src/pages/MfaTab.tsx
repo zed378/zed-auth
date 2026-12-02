@@ -65,7 +65,8 @@ function MemberFactors({ orgId, userId }: { orgId: string | null; userId: string
   });
 
   const rows = factors.data?.factors ?? [];
-  const kind = factors.error instanceof ApiFailure ? factors.error.kind : "server";
+  const kind = factors.error instanceof ApiFailure ? factors.error.kind
+    : factors.error instanceof TypeError ? "network" : "server";
 
   // A successful MFA response also contains recovery metadata. Keep its
   // empty-factor guidance inside the boundary instead of hiding that metadata.
@@ -128,7 +129,9 @@ function MemberFactors({ orgId, userId }: { orgId: string | null; userId: string
       />
       {reset.isError ? (
         <p role="alert" className="mt-2 text-small text-text-primary">
-          The reset did not go through. {reset.error instanceof Error ? reset.error.message : ""}
+          {reset.error instanceof ApiFailure ? `The reset did not go through. ${reset.error.message}`
+            : reset.error instanceof TypeError ? "Could not reach the service. Check your connection and try the reset again."
+            : "The reset could not be completed. Try the reset again."}
         </p>
       ) : null}
     </CollectionStateBoundary>
@@ -250,7 +253,8 @@ function ScopedMyFactors({ orgId, returnPath }: { orgId: string | null; returnPa
     },
   });
 
-  const kind = mfa.error instanceof ApiFailure ? mfa.error.kind : "server";
+  const kind = mfa.error instanceof ApiFailure ? mfa.error.kind
+    : mfa.error instanceof TypeError ? "network" : "server";
   const details: components["schemas"]["MyMfa"] = mfa.data ?? {
     factors: [], recovery_codes_remaining: 0, mfa_required: false, available_types: [],
   };
@@ -274,8 +278,10 @@ function ScopedMyFactors({ orgId, returnPath }: { orgId: string | null; returnPa
   };
 
   const failure = remove.error ?? regenerate.error;
-  const shownFailure =
-    failure instanceof ApiFailure && failure.code !== "REAUTHENTICATION_REQUIRED" ? failure : null;
+  const shownFailure = failure === null ? null
+    : failure instanceof ApiFailure ? failure.code === "REAUTHENTICATION_REQUIRED" ? null : failure.message
+    : failure instanceof TypeError ? "Could not reach the service. Check your connection and try again."
+    : "The change could not be completed. Try again.";
 
   return (
     <CollectionStateBoundary
@@ -332,7 +338,11 @@ function ScopedMyFactors({ orgId, returnPath }: { orgId: string | null; returnPa
               disabled={lastUnderMandate}
               aria-describedby={lastUnderMandate ? "last-factor-reason" : undefined}
               aria-label={`Remove ${describe(factor)}`}
-              onClick={() => setRemoving(factor)}
+              onClick={() => {
+                remove.reset();
+                regenerate.reset();
+                setRemoving(factor);
+              }}
             >
               Remove
             </Button>
@@ -380,7 +390,11 @@ function ScopedMyFactors({ orgId, returnPath }: { orgId: string | null; returnPa
         ) : null}
         {canPasskey ? <Button onClick={addPasskey}>Add passkey</Button> : null}
         {factors.length > 0 ? (
-          <Button onClick={() => setRegenerating(true)}>
+          <Button onClick={() => {
+            remove.reset();
+            regenerate.reset();
+            setRegenerating(true);
+          }}>
             {remaining === 0 ? "Generate recovery codes" : "Replace recovery codes"}
           </Button>
         ) : null}
@@ -388,7 +402,7 @@ function ScopedMyFactors({ orgId, returnPath }: { orgId: string | null; returnPa
 
       {shownFailure !== null ? (
         <p role="alert" className="mt-3 max-w-prose text-small text-text-primary">
-          {shownFailure.message}
+          {shownFailure}
         </p>
       ) : null}
 
