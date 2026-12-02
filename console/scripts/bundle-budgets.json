@@ -1,0 +1,19 @@
+{
+  "entry": { "source": "index.html", "gzipBytes": 130527 },
+  "routes": {
+    "src/pages/CallbackPage.tsx": 801,
+    "src/pages/SilentCallbackPage.tsx": 374,
+    "src/pages/OverviewPage.tsx": 2774,
+    "src/pages/ApplicationsPage.tsx": 9199,
+    "src/pages/AuditLogPage.tsx": 2594,
+    "src/pages/AuthorizationsPage.tsx": 6098,
+    "src/pages/GrantedProjectsPage.tsx": 6115,
+    "src/pages/PlaceholderPage.tsx": 541,
+    "src/pages/PoliciesPage.tsx": 6537,
+    "src/pages/ProjectGrantsPage.tsx": 7674,
+    "src/pages/ProjectsPage.tsx": 3790,
+    "src/pages/RolesPage.tsx": 5909,
+    "src/pages/UserDetailPage.tsx": 6360,
+    "src/pages/UsersPage.tsx": 6039
+  }
+}

@@ -12,8 +12,8 @@ export default defineConfig({
 
   build: {
     outDir: "dist",
-    // Fail the build rather than silently shipping a chunk large enough to
-    // hurt first paint on the login redirect.
+    manifest: true,
+    // Vite warns here; check:bundle enforces gzip budgets with a nonzero exit.
     chunkSizeWarningLimit: 600,
     sourcemap: true,
   },
@@ -27,6 +27,6 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
   },
 });
