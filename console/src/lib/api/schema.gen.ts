@@ -2360,7 +2360,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        WebhookEventTypes: ("user.created" | "user.deleted" | "role.assigned" | "role.revoked" | "login.success" | "login.failed")[];
+        WebhookEventTypes: ("user.created" | "user.deactivated" | "role.assigned" | "role.revoked" | "login.success" | "login.failed")[];
         WebhookEndpoint: {
             id: components["schemas"]["ResourceId"];
             org_id: components["schemas"]["ResourceId"];

@@ -21,6 +21,9 @@ var errStoreUnavailable = errors.New("webhook store is unavailable")
 // A claim abandoned by a crash is picked up again when it expires.
 const deliveryLease = 5 * time.Minute
 
+// errAlreadyDisabled lets only the caller that disabled an endpoint announce it.
+var errAlreadyDisabled = errors.New("webhook endpoint is already disabled")
+
 type Store struct {
 	db  *postgres.DB
 	box *SecretBox
@@ -66,7 +69,7 @@ func WebhookEventType(eventType audit.EventType) (string, bool) {
 	case audit.EventUserCreated:
 		return "user.created", true
 	case audit.EventUserDeactivated:
-		return "user.deleted", true
+		return "user.deactivated", true
 	case audit.EventRoleAssigned:
 		return "role.assigned", true
 	case audit.EventRoleRevoked:
@@ -417,7 +420,15 @@ func (s *Store) DisableEndpoint(ctx context.Context, orgID, endpointID string) e
 		return err
 	}
 	return s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
-		_, err := tx.Exec(ctx, "UPDATE webhook_endpoints SET status = 'disabled' WHERE id = $1", endpointID)
+		result, err := tx.Exec(ctx,
+			"UPDATE webhook_endpoints SET status = 'disabled' WHERE id = $1 AND status = 'active'", endpointID)
+		if err != nil {
+			return err
+		}
+		changed, err := result.RowsAffected()
+		if err == nil && changed == 0 {
+			err = errAlreadyDisabled
+		}
 		return err
 	})
 }

@@ -79,7 +79,7 @@ func validEvents(events []string) bool {
 	seen := map[string]bool{}
 	for _, event := range events {
 		switch event {
-		case "user.created", "user.deleted", "role.assigned", "role.revoked", "login.success", "login.failed":
+		case "user.created", "user.deactivated", "role.assigned", "role.revoked", "login.success", "login.failed":
 		default:
 			return false
 		}

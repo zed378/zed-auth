@@ -193,55 +193,6 @@ func run() error {
 	auditor := audit.NewWriter(db, log, nil)
 	auditor.SetObserver(auditObserver{m: metrics})
 
-	var webhookAPI httpserver.Webhooks
-	if cfg.Webhook.Enabled() {
-		box, err := webhook.NewSecretBox(secrets.webhookSealKey)
-		if err != nil {
-			return fmt.Errorf("construct webhook secret box: %w", err)
-		}
-		webhookStore, err := webhook.NewStore(db, box)
-		if err != nil {
-			return fmt.Errorf("construct webhook store: %w", err)
-		}
-		policy := webhook.URLPolicy{AllowedHosts: cfg.Webhook.AllowedHosts}
-		auditor.WebhookHook = webhookStore.EnqueueAuditEvent
-		webhookAPI = &webhook.Handler{Store: webhookStore, Policy: policy, Audit: auditor}
-
-		go func() {
-			worker := &webhook.Worker{
-				Store:    webhookStore,
-				Policy:   policy,
-				Notifier: webhook.AuditDisableNotifier{Writer: auditor},
-				OnError: func(orgID string, err error) {
-					log.Error("webhook delivery pass failed",
-						slog.String("org_id", orgID), slog.String("error", err.Error()))
-				},
-			}
-			err := worker.Run(ctx, func(orgCtx context.Context) ([]string, error) {
-				var orgIDs []string
-				err := db.WithInstanceScope(orgCtx, "listing active organizations for webhook delivery", func(tx *postgres.Tx) error {
-					rows, err := tx.Query(orgCtx, "SELECT id::text FROM organizations WHERE status = 'active' ORDER BY id")
-					if err != nil {
-						return err
-					}
-					defer rows.Close()
-					for rows.Next() {
-						var orgID string
-						if err := rows.Scan(&orgID); err != nil {
-							return err
-						}
-						orgIDs = append(orgIDs, orgID)
-					}
-					return rows.Err()
-				})
-				return orgIDs, err
-			})
-			if err != nil && ctx.Err() == nil {
-				log.Error("webhook worker stopped")
-			}
-		}()
-	}
-
 	// docs/PLAN/08 Part B requires the cross-tenant database path to be auditable.
 	// A hook rather than a direct call, because audit already imports postgres
 	// and importing back would be a cycle. It runs outside the scoped
@@ -592,6 +543,60 @@ func run() error {
 		log.Warn("no outbound mail is configured; invitations and password resets will not be delivered",
 			"remedy", "set AUTH_SMTP_URL and AUTH_MAIL_FROM")
 	}
+	var webhookAPI httpserver.Webhooks
+	if cfg.Webhook.Enabled() {
+		box, err := webhook.NewSecretBox(secrets.webhookSealKey)
+		if err != nil {
+			return fmt.Errorf("construct webhook secret box: %w", err)
+		}
+		webhookStore, err := webhook.NewStore(db, box)
+		if err != nil {
+			return fmt.Errorf("construct webhook store: %w", err)
+		}
+		policy := webhook.URLPolicy{AllowedHosts: cfg.Webhook.AllowedHosts}
+		auditor.WebhookHook = webhookStore.EnqueueAuditEvent
+		webhookAPI = &webhook.Handler{Store: webhookStore, Policy: policy, Audit: auditor}
+
+		notifier := webhook.AdminNotifier{Record: webhook.AuditDisableNotifier{Writer: auditor}, DB: db}
+		if mailer != nil {
+			notifier.Mailer = mailer
+		}
+
+		go func() {
+			worker := &webhook.Worker{
+				Store:    webhookStore,
+				Policy:   policy,
+				Notifier: notifier,
+				OnError: func(orgID string, err error) {
+					log.Error("webhook delivery pass failed",
+						slog.String("org_id", orgID), slog.String("error", err.Error()))
+				},
+			}
+			err := worker.Run(ctx, func(orgCtx context.Context) ([]string, error) {
+				var orgIDs []string
+				err := db.WithInstanceScope(orgCtx, "listing active organizations for webhook delivery", func(tx *postgres.Tx) error {
+					rows, err := tx.Query(orgCtx, "SELECT id::text FROM organizations WHERE status = 'active' ORDER BY id")
+					if err != nil {
+						return err
+					}
+					defer rows.Close()
+					for rows.Next() {
+						var orgID string
+						if err := rows.Scan(&orgID); err != nil {
+							return err
+						}
+						orgIDs = append(orgIDs, orgID)
+					}
+					return rows.Err()
+				})
+				return orgIDs, err
+			})
+			if err != nil && ctx.Err() == nil {
+				log.Error("webhook worker stopped")
+			}
+		}()
+	}
+
 	if cfg.Mail.AllowCleartext && cfg.Environment != config.EnvLocal {
 		// Every start, deliberately. This is a claim the DEPLOYMENT makes
 		// about its own topology — that the mail hop never leaves the host —

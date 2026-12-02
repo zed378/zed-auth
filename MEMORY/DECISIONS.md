@@ -70,6 +70,37 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 
 ## Log
 
+### ADR-031 — Webhooks name the event `user.deactivated`, and a disabled endpoint is mailed to the administrators
+
+| | |
+|---|---|
+| **Date** | 2026-12-02 |
+| **Status** | Accepted |
+| **Task** | P4-12 |
+| **Deciders** | Project owner |
+
+**Context** — The P4-12 spec lists a `user.deleted` event, but the service has no
+user deletion; the only candidate source is deactivation. The spec also requires a
+notification when an endpoint is disabled without naming a channel.
+
+**Decision** — The event is published as `user.deactivated`. Disabling an endpoint
+after repeated failures writes the audit event and mails the organization's active
+`ORG_OWNER` and `ORG_ADMIN` users, naming the endpoint ID and receiver host only.
+Deleting an endpoint removes its delivery log.
+
+**Alternatives considered** — Keeping `user.deleted`: a receiver could erase its own
+copy of a user who was only suspended. Dropping the event: receivers lose the signal
+they need to revoke access. Console status or audit only: easy to miss for the one
+failure that silently stops an integration. Soft-deleting endpoints to keep their
+logs: a migration and API change for logs nobody asked to retain.
+
+**Consequences** — The spec's event list and the published one differ by one name.
+Migration 49 keeps `user.deleted` accepted by the database for the previous
+application version; removing it is a later contract step. Without outbound mail the
+audit event is the only notice. Mail is best effort and is not retried.
+
+---
+
 ### ADR-030 — Social login requires an existing local account and authenticated linking
 
 | | |

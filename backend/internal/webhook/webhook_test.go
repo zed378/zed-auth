@@ -159,7 +159,7 @@ func TestWebhookEventType(t *testing.T) {
 		ok    bool
 	}{
 		{audit.EventUserCreated, "user.created", true},
-		{audit.EventUserDeactivated, "user.deleted", true},
+		{audit.EventUserDeactivated, "user.deactivated", true},
 		{audit.EventRoleAssigned, "role.assigned", true},
 		{audit.EventRoleRevoked, "role.revoked", true},
 		{audit.EventLoginSucceeded, "login.success", true},
