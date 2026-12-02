@@ -19,6 +19,7 @@ var errStoreUnavailable = errors.New("webhook store is unavailable")
 type Store struct {
 	db  *postgres.DB
 	box *SecretBox
+	tx  *postgres.Tx
 }
 
 // EndpointRecord contains public endpoint configuration. Signing secrets are
@@ -90,7 +91,7 @@ func (s *Store) CreateEndpoint(ctx context.Context, orgID, url string, eventType
 		ID: endpointID, OrgID: orgID, URL: url,
 		EventTypes: append([]string(nil), eventTypes...), Status: "active",
 	}
-	err = s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+	err = s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		return tx.QueryRow(ctx, `INSERT INTO webhook_endpoints
 			(id, org_id, url, event_types, secret_encrypted)
 			VALUES ($1, $2, $3, $4, $5)
@@ -109,7 +110,7 @@ func (s *Store) GetEndpoint(ctx context.Context, orgID, endpointID string) (Endp
 	}
 	var record EndpointRecord
 	var rawEventTypes []byte
-	err := s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+	err := s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		return tx.QueryRow(ctx, `SELECT id, org_id, url, to_jsonb(event_types), status, created_at
 			FROM webhook_endpoints WHERE id = $1`, endpointID).
 			Scan(&record.ID, &record.OrgID, &record.URL, &rawEventTypes, &record.Status, &record.CreatedAt)
@@ -128,7 +129,7 @@ func (s *Store) ListEndpoints(ctx context.Context, orgID string) ([]EndpointReco
 		return nil, err
 	}
 	records := make([]EndpointRecord, 0)
-	err := s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+	err := s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, org_id, url, to_jsonb(event_types), status, created_at
 			FROM webhook_endpoints ORDER BY created_at, id`)
 		if err != nil {
@@ -158,7 +159,7 @@ func (s *Store) UpdateEndpoint(ctx context.Context, orgID, endpointID, url strin
 	if err := s.ready(); err != nil {
 		return err
 	}
-	return s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+	return s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE webhook_endpoints
 			SET url = $1, event_types = $2, status = $3
 			WHERE id = $4`, url, eventTypes, status, endpointID)
@@ -170,7 +171,7 @@ func (s *Store) DeleteEndpoint(ctx context.Context, orgID, endpointID string) er
 	if err := s.ready(); err != nil {
 		return err
 	}
-	return s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+	return s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		_, err := tx.Exec(ctx, "DELETE FROM webhook_endpoints WHERE id = $1", endpointID)
 		return err
 	})
@@ -336,7 +337,7 @@ func (s *Store) ListDeliveries(ctx context.Context, orgID, endpointID string, li
 		return nil, errors.New("webhook delivery limit must be positive")
 	}
 	deliveries := make([]DeliveryRecord, 0)
-	err := s.db.WithTenant(ctx, orgID, func(tx *postgres.Tx) error {
+	err := s.withTenant(ctx, orgID, func(tx *postgres.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, endpoint_id, event_id, event_created_at,
 			status, attempt_count, next_attempt_at, last_response_status, created_at
 			FROM webhook_deliveries

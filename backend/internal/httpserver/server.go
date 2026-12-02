@@ -16,6 +16,7 @@ import (
 	"github.com/zed378/zed-auth/backend/internal/management"
 	"github.com/zed378/zed-auth/backend/internal/observability"
 	"github.com/zed378/zed-auth/backend/internal/oidc"
+	"github.com/zed378/zed-auth/backend/internal/webhook"
 )
 
 // Server owns the HTTP listener and its lifecycle.
@@ -198,7 +199,8 @@ type Deps struct {
 	//
 	// Optional. nil means /v1 is not served at all, which is the honest answer
 	// for a deployment that does not offer the Management API.
-	V1 *management.Chain
+	WebhookAPI Webhooks
+	V1         *management.Chain
 
 	// TrustProxyHeaders must be true only when a proxy in front of this service
 	// strips client-supplied correlation headers. See RequestID.
@@ -477,6 +479,9 @@ func New(cfg config.HTTPConfig, deps Deps) *Server {
 	// request nobody can investigate.
 	//
 	// The probes keep their quiet: AccessLog skips them by path.
+	if deps.WebhookAPI == nil {
+		deps.WebhookAPI = &webhook.Handler{}
+	}
 	routes := apiRoutes{
 		Health:            deps.Health,
 		Handler:           deps.Discovery,
@@ -492,6 +497,7 @@ func New(cfg config.HTTPConfig, deps Deps) *Server {
 		FactorManagement:  deps.MfaAPI,
 		ProjectGrants:     deps.ProjectGrantAPI,
 		AccountManagement: deps.AccountAPI,
+		Webhooks:          deps.WebhookAPI,
 	}
 	// The two error paths the generated wrapper would otherwise answer with
 	// http.Error — a bare text/plain body and a status of its choosing.
@@ -645,6 +651,7 @@ type apiRoutes struct {
 	FactorManagement
 	AccountManagement
 	ProjectGrants
+	Webhooks
 }
 
 // Manager is the part of the generated interface the Management API implements.
@@ -865,4 +872,14 @@ func (s *Server) Run(ctx context.Context) error {
 		s.log.Info("shutdown complete")
 		return nil
 	}
+}
+
+// Webhooks implements the P4-12 organization-scoped endpoint operations.
+type Webhooks interface {
+	ListWebhookEndpoints(context.Context, api.ListWebhookEndpointsRequestObject) (api.ListWebhookEndpointsResponseObject, error)
+	CreateWebhookEndpoint(context.Context, api.CreateWebhookEndpointRequestObject) (api.CreateWebhookEndpointResponseObject, error)
+	GetWebhookEndpoint(context.Context, api.GetWebhookEndpointRequestObject) (api.GetWebhookEndpointResponseObject, error)
+	UpdateWebhookEndpoint(context.Context, api.UpdateWebhookEndpointRequestObject) (api.UpdateWebhookEndpointResponseObject, error)
+	DeleteWebhookEndpoint(context.Context, api.DeleteWebhookEndpointRequestObject) (api.DeleteWebhookEndpointResponseObject, error)
+	ListWebhookDeliveries(context.Context, api.ListWebhookDeliveriesRequestObject) (api.ListWebhookDeliveriesResponseObject, error)
 }

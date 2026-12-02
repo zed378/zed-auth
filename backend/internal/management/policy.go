@@ -34,6 +34,13 @@ import (
 // routes the router actually registers and fails on any that is missing. The
 // failure lands on the first test run rather than as a 403 in production.
 var Policy = map[string]Requirement{
+	"GET /v1/organizations/{org_id}/webhooks":                          {Role: OrgAdmin, Scope: ScopeOrganization},
+	"POST /v1/organizations/{org_id}/webhooks":                         {Role: OrgAdmin, Scope: ScopeOrganization},
+	"GET /v1/organizations/{org_id}/webhooks/{endpoint_id}":            {Role: OrgAdmin, Scope: ScopeOrganization},
+	"PATCH /v1/organizations/{org_id}/webhooks/{endpoint_id}":          {Role: OrgAdmin, Scope: ScopeOrganization},
+	"DELETE /v1/organizations/{org_id}/webhooks/{endpoint_id}":         {Role: OrgAdmin, Scope: ScopeOrganization},
+	"GET /v1/organizations/{org_id}/webhooks/{endpoint_id}/deliveries": {Role: OrgAdmin, Scope: ScopeOrganization},
+
 	// --- The caller themselves (P2-13) ---
 	//
 	// The one route in the table that demands no role. It reports which
