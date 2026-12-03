@@ -96,6 +96,7 @@ type LogoutHandler struct {
 	Log       *slog.Logger
 
 	Policy session.Policy
+	IP     ClientIP
 
 	Now func() time.Time
 }
@@ -252,7 +253,7 @@ func (h *LogoutHandler) confirm(w http.ResponseWriter, r *http.Request) {
 func (h *LogoutHandler) finish(
 	w http.ResponseWriter, r *http.Request, req request, current session.Session, scope Scope,
 ) {
-	invalidate, count, err := h.revoke(r.Context(), current, scope)
+	invalidate, count, err := h.revoke(r, current, scope)
 	if err != nil {
 		if h.Log != nil {
 			h.Log.Error("logging out failed",
@@ -293,8 +294,9 @@ func (h *LogoutHandler) finish(
 
 // revoke ends what the scope says, inside one transaction.
 func (h *LogoutHandler) revoke(
-	ctx context.Context, current session.Session, scope Scope,
+	r *http.Request, current session.Session, scope Scope,
 ) (func(context.Context) error, int64, error) {
+	ctx := r.Context()
 	var (
 		invalidate func(context.Context) error
 		ended      int64
@@ -337,11 +339,16 @@ func (h *LogoutHandler) revoke(
 			OrgID:       current.OrgID,
 			ActorUserID: current.UserID,
 			Type:        audit.EventLogout,
+			IP:          h.clientIP(r),
 			Payload:     payload,
 		})
 	})
 
 	return invalidate, ended, err
+}
+
+func (h *LogoutHandler) clientIP(r *http.Request) string {
+	return (&Handler{IP: h.IP}).clientIP(r)
 }
 
 // --- parsing and validation ---------------------------------------------------------

@@ -138,7 +138,7 @@ func (h *Handler) Forgot(w http.ResponseWriter, r *http.Request) {
 
 	// Everything below is best-effort and NONE of it changes what the browser
 	// sees. The work happens; the answer does not depend on it.
-	h.issueReset(r.Context(), requestID, email)
+	h.issueReset(r, requestID, email)
 
 	h.notice(w, r, http.StatusOK, Notice{
 		Title: "Check your email",
@@ -154,7 +154,8 @@ func (h *Handler) Forgot(w http.ResponseWriter, r *http.Request) {
 // account, a mail server refusing the recipient and a database failure must all
 // look the same from outside, so the only place any of them is visible is the
 // log and the metrics.
-func (h *Handler) issueReset(ctx context.Context, requestID, email string) {
+func (h *Handler) issueReset(r *http.Request, requestID, email string) {
+	ctx := r.Context()
 	if requestID == "" || email == "" {
 		return
 	}
@@ -207,6 +208,7 @@ func (h *Handler) issueReset(ctx context.Context, requestID, email string) {
 		return h.Audit.Write(ctx, tx, audit.Event{
 			OrgID:       pending.App.OrgID,
 			Type:        audit.EventPasswordResetSent,
+			IP:          h.clientIP(r),
 			ActorUserID: target.ID,
 			Payload: map[string]any{
 				"user_id":   target.ID,
@@ -370,6 +372,7 @@ func (h *Handler) SetPassword(w http.ResponseWriter, r *http.Request) {
 			OrgID:       claim.OrgID,
 			ActorUserID: consumed.UserID,
 			Type:        kind,
+			IP:          h.clientIP(r),
 			Payload: map[string]any{
 				"user_id": consumed.UserID,
 				"via":     consumed.Purpose,
