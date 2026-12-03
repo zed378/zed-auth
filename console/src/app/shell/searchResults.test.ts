@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { buildSearchResults, isResourceIdQuery } from "./searchResults";
+import { describe, expect, it, vi } from "vitest";
+import { buildSearchResults, fetchBoundedPages, isResourceIdQuery } from "./searchResults";
 import type { components } from "../../lib/api/schema.gen";
 
 const org = (id: string, name: string): components["schemas"]["AdministeredOrganization"] => ({ id, name, roles: ["ORG_ADMIN"] });
@@ -34,8 +34,38 @@ describe("global search results", () => {
     expect(results).toEqual([]);
   });
 
+  it("keeps organization results when the server indicates more organization pages exist", () => {
+    const results = buildSearchResults({
+      query: "acme",
+      activeOrgId: "org-1",
+      organizations: [org("org-1", "Acme")],
+      organizationsComplete: false,
+      projects: [],
+      users: [],
+    });
+    expect(results.map(({ kind, title }) => [kind, title])).toEqual([["Organization", "Acme"]]);
+  });
+
   it("recognizes only complete UUID-like IDs for exact user lookups", () => {
     expect(isResourceIdQuery("123e4567-e89b-42d3-a456-426614174000")).toBe(true);
     expect(isResourceIdQuery("alice@example.test")).toBe(false);
+  });
+
+  it("bounds page walks and aborts superseded walks before fetching extra pages", async () => {
+    const fetchPage = vi.fn(async (token?: string) => ({
+      items: [token ?? "first"],
+      next: token === "p2" ? "p3" : "p2",
+    }));
+    const bounded = await fetchBoundedPages(fetchPage, undefined, () => true, 2);
+    expect(bounded).toEqual({ items: ["first", "p2"], complete: false });
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+
+    let current = true;
+    const supersededFetch = vi.fn(async () => {
+      current = false;
+      return { items: ["stale"], next: "p2" };
+    });
+    await expect(fetchBoundedPages(supersededFetch, undefined, () => current, 2)).rejects.toThrow("Aborted");
+    expect(supersededFetch).toHaveBeenCalledTimes(1);
   });
 });
