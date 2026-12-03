@@ -66,6 +66,25 @@ for (const id of ["delegation", "create-project-grant"]) {
   }
 }
 
+const grantGuide = pages.get("create-project-grant") ?? "";
+const samlGuide = pages.get("setup-saml") ?? "";
+const delegation = pages.get("delegation") ?? "";
+if (!/PROJECT_OWNER/.test(grantGuide) || !/role_keys/.test(grantGuide)
+    || !/DELETE/.test(grantGuide) || !/type the receiving\s+organization's name/i.test(grantGuide)) {
+  problems.push("create-project-grant must document grant authorization, role keys, revocation, and console confirmation");
+}
+if (!/ORG_ADMIN/.test(delegation) || !/PROJECT_GRANT_OWNER/.test(delegation)
+    || !/cannot be passed on/i.test(delegation)) {
+  problems.push("delegation must document both receiving-side roles and no onward delegation");
+}
+if (!/email.*username.*display_name.*role_keys/s.test(samlGuide)
+    || !/saml\/init\?entity_id/i.test(samlGuide)
+    || !/HTTP-Redirect are refused/i.test(samlGuide)
+    || !/current and next signing certificates/i.test(samlGuide)
+    || !/previous certificate is not published/i.test(samlGuide)) {
+  problems.push("setup-saml must match supported attributes, IdP-initiation, signed-request binding, and key rotation behavior");
+}
+
 const assignments = pages.get("assign-delegated-roles") ?? "";
 if (!/organization-wide discovery requires an `ORG_ADMIN`/i.test(assignments)
     || !/grant UUID from an organization administrator/i.test(assignments)) {
