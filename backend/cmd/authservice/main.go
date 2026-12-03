@@ -418,12 +418,16 @@ func run() error {
 		Policy:    session.DefaultPolicy,
 	}
 
+	clientIP := configureClientIP(log, cfg.HTTP)
+
 	// BL-06: the protocol endpoints that take client credentials, each under its
 	// own namespace so one allowance cannot be spent by another's traffic.
 	clientQuotas := ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log)
 
 	tokenHandler := &token.Handler{
-		Quota: clientQuotas.WithQuota(ratelimit.PerClientToken, "oauth_token"),
+		Quota:    clientQuotas.WithQuota(ratelimit.PerClientToken, "oauth_token"),
+		IPQuota:  clientQuotas.WithQuota(ratelimit.PerIPToken, "oauth_token_ip"),
+		ClientIP: clientIP.Of,
 		// P2-04: the role claims. Wired explicitly so a deployment that
 		// forgets it issues role-less tokens loudly rather than silently.
 		Roles:    grant.NewTokenClaims(db),
@@ -468,14 +472,6 @@ func run() error {
 		Observer: userInfoObserver{metrics},
 		Log:      log,
 	}
-
-	// The client-IP source, and the rate limiter it feeds (P1-13).
-	//
-	// Resolved before the login handler is built, because the handler must not
-	// be able to fall back to reading RemoteAddr on its own: on this
-	// deployment that is the Docker gateway and is the same for every user in
-	// the world.
-	clientIP := configureClientIP(log, cfg.HTTP)
 
 	limiter := ratelimit.New(rdb, rateLimitObserver{metrics}, log)
 

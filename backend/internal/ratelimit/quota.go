@@ -67,6 +67,7 @@ var PerClientAuthz = Quota{Limit: 6000, Window: time.Minute}
 // an application out.
 var (
 	PerClientToken  = Quota{Limit: 600, Window: time.Minute}
+	PerIPToken      = Quota{Limit: 600, Window: time.Minute}
 	PerClientRevoke = Quota{Limit: 600, Window: time.Minute}
 	// Introspection is on a resource server's hot path, like /v1/authz/check.
 	PerClientIntrospect = Quota{Limit: 6000, Window: time.Minute}
