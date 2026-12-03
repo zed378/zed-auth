@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { useAuth } from "../lib/auth/AuthProvider";
 import { SignInPage } from "../pages/SignInPage";
+import type { ManagerRole } from "./permissions";
 
 /**
  * A route that needs a session, and optionally a role (P1-21).
@@ -16,11 +17,11 @@ import { SignInPage } from "../pages/SignInPage";
  */
 export function RequireAuth({
   children,
-  roles,
+  requiredRoles,
 }: {
   children: ReactNode;
-  /** Any one of these roles is enough. Omitted means a session is enough. */
-  roles?: string[];
+  /** Any one of these API manager roles is enough. */
+  requiredRoles?: readonly ManagerRole[];
 }) {
   const { status, error, hasRole } = useAuth();
 
@@ -52,14 +53,14 @@ export function RequireAuth({
     return <SignInPage />;
   }
 
-  if (roles !== undefined && !hasRole(...roles)) {
+  if (requiredRoles !== undefined && requiredRoles.length > 0 && !hasRole(...requiredRoles)) {
     // Not a redirect and not a 404. The user is signed in and this page exists;
     // saying so plainly is more useful than pretending it does not, and the
     // API would refuse the data anyway.
     return (
       <main className="card">
         <h1>You do not have access to this</h1>
-        <p>Your account does not carry the role this screen needs.</p>
+        <p>Your account does not carry the manager permission this screen needs.</p>
       </main>
     );
   }

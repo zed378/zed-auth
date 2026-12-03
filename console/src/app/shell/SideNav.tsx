@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../../lib/auth/AuthProvider";
+import { routePermission, type ProtectedRoute } from "../permissions";
 import { discloseAdvancedItems } from "./navigationDisclosure";
 import { useNavigationDisclosure } from "./useNavigationDisclosure";
 
@@ -46,10 +48,16 @@ const SECTIONS: NavSection[] = [
  */
 export function SideNav() {
   const [expandedAtTablet, setExpandedAtTablet] = useState(false);
+  const { claims, hasRole } = useAuth();
   const disclosure = useNavigationDisclosure();
   const sections = SECTIONS.map((section) => ({
     ...section,
-    items: discloseAdvancedItems(section.items, disclosure),
+    items: discloseAdvancedItems(section.items, disclosure).filter((item) => {
+      const requiredRoles = routePermission(item.to as ProtectedRoute).requiredRoles;
+      // Without a session there are no roles to filter by; the route guard
+      // answers every link with the sign-in screen.
+      return claims === null || requiredRoles.length === 0 || hasRole(...requiredRoles);
+    }),
   }));
 
   return (
