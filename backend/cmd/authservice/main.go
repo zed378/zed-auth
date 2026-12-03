@@ -563,23 +563,7 @@ func run() error {
 				},
 			}
 			err := worker.Run(ctx, func(orgCtx context.Context) ([]string, error) {
-				var orgIDs []string
-				err := db.WithInstanceScope(orgCtx, "listing active organizations for webhook delivery", func(tx *postgres.Tx) error {
-					rows, err := tx.Query(orgCtx, "SELECT id::text FROM organizations WHERE status = 'active' ORDER BY id")
-					if err != nil {
-						return err
-					}
-					defer rows.Close()
-					for rows.Next() {
-						var orgID string
-						if err := rows.Scan(&orgID); err != nil {
-							return err
-						}
-						orgIDs = append(orgIDs, orgID)
-					}
-					return rows.Err()
-				})
-				return orgIDs, err
+				return webhook.ListActiveOrganizations(orgCtx, db)
 			})
 			if err != nil && ctx.Err() == nil {
 				log.Error("webhook worker stopped")
