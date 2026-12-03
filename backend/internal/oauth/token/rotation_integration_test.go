@@ -134,6 +134,7 @@ func TestReuseRevokesTheWholeFamily(t *testing.T) {
 // Reuse is audited, with the family named and no token in the payload.
 func TestReuseIsAudited(t *testing.T) {
 	f := setup(t)
+	f.handler.ClientIP = func(*http.Request) string { return "192.0.2.42" }
 	original := f.firstRefresh(t)
 
 	_, body := f.refreshWith(t, original)
@@ -148,6 +149,11 @@ func TestReuseIsAudited(t *testing.T) {
 		t.Fatalf("found %d reuse events, want 1 — an operator would not be paged", count)
 	}
 
+	var ip string
+	f.factory.QueryRow(&ip, `SELECT host(ip) FROM events WHERE event_type = 'token.refresh.reuse_detected'`)
+	if ip != "192.0.2.42" {
+		t.Errorf("reuse IP = %q", ip)
+	}
 	var payload string
 	f.factory.QueryRow(&payload,
 		`SELECT payload::text FROM events WHERE event_type = 'token.refresh.reuse_detected'`)

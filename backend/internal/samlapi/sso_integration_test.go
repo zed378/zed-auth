@@ -658,6 +658,7 @@ func TestASessionFromAnotherOrganizationCannotCompleteTheLogin(t *testing.T) {
 // does not know SAML exists still finds it (F-8).
 func TestAnIssuedAssertionIsAuditedAsAnIssuedToken(t *testing.T) {
 	f := setupSSO(t, []string{"email"}, []string{"pwd"}, true)
+	f.handler.ClientIP = func(*http.Request) string { return "192.0.2.45" }
 	f.handler.Audit = NewAuditWriter(audit.NewWriter(f.db, slog.New(slog.NewTextHandler(io.Discard, nil)), nil))
 
 	if w := f.redirect(t, deflateEncode(t, authnRequestFor("_req9", "https://sp.example.test", "")), ""); w.Code != http.StatusOK {
@@ -668,6 +669,7 @@ func TestAnIssuedAssertionIsAuditedAsAnIssuedToken(t *testing.T) {
 	f.factory.QueryRow(&count, `
 		SELECT count(*) FROM events
 		 WHERE event_type = 'token.issued'
+		   AND host(ip) = '192.0.2.45'
 		   AND payload->>'protocol' = 'saml'
 		   AND payload->>'entity_id' = 'https://sp.example.test'`)
 	if count != 1 {

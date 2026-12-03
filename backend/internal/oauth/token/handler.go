@@ -155,6 +155,7 @@ type response struct {
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r = r.WithContext(withAuditIP(r.Context(), h.clientAddress(r)))
 	start := h.now()
 
 	if r.Method != http.MethodPost {
@@ -498,6 +499,7 @@ func (h *Handler) killFamily(
 		return h.Audit.Write(ctx, tx, audit.Event{
 			OrgID: lineage.OrgID,
 			Type:  audit.EventRefreshReuseDetected,
+			IP:    auditIP(ctx),
 			Payload: map[string]any{
 				"family_id":      lineage.FamilyID,
 				"client_id":      app.ID,
@@ -787,6 +789,7 @@ func (h *Handler) audit(ctx context.Context, app client.Application, userID, gra
 			OrgID:       app.OrgID,
 			ActorUserID: userID,
 			Type:        audit.EventTokenIssued,
+			IP:          auditIP(ctx),
 			Payload: map[string]any{
 				"client_id": app.ID,
 				"grant":     grant,

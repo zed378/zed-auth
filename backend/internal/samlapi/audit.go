@@ -48,7 +48,7 @@ func NewAuditWriter(recorder Recorder) *AuditWriter { return &AuditWriter{Record
 // It runs inside the caller's transaction — the same one that read the claims —
 // so an assertion that was issued and an event that says so cannot come apart.
 func (a *AuditWriter) SAMLAuthenticated(
-	ctx context.Context, tx *postgres.Tx, orgID, userID, entityID string,
+	ctx context.Context, tx *postgres.Tx, orgID, userID, entityID, ip string,
 ) error {
 	if a == nil || a.Recorder == nil {
 		return nil
@@ -57,6 +57,7 @@ func (a *AuditWriter) SAMLAuthenticated(
 		OrgID:       orgID,
 		ActorUserID: userID,
 		Type:        audit.EventTokenIssued,
+		IP:          ip,
 		Payload: map[string]any{
 			// `protocol` is what distinguishes this from an OAuth issuance,
 			// and it is a payload field rather than a type so that a query
