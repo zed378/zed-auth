@@ -542,7 +542,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** PF-10, PF-12 · **Surface** console · **Spec required** No |
+| **Status** | WIP · **Depends on** PF-10, PF-12 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/03-INFORMATION-ARCHITECTURE.md` § Search, `docs/UI-UX/00-DESIGN-DIRECTION.md` |
 
 **Goal** — Resolve organizations, projects, and users by name, email, or id from anywhere — a lookup admins do dozens of times a day, which otherwise costs a full walk down the nav tree.

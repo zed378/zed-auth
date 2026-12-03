@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P4-11, PF-14, BL-09: linked sign-ins, search, userinfo contract
+
+- Users can manage linked sign-ins in the console; global search is bounded and states partial results; `POST /oauth/userinfo` is documented ([record](./records/2026-12-03-P4-11-PF-14-BL-09.md)).
+
 ### 2026-12-03 - P4-11, P4-12: main CI repaired
 
 - The webhook rollback test now restores the later event-rename migration, which shuffled test order exposed; `internal/account` has fail-closed identity tests and is back above its coverage floor (82.3%).

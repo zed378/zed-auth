@@ -611,7 +611,44 @@ export interface paths {
          */
         get: operations["userinfo"];
         put?: never;
-        post?: never;
+        /**
+         * UserInfo endpoint (POST)
+         * @description Returns the claims the presented access token's scopes authorise, and
+         *     nothing beyond them.
+         *
+         *     **Send the token in the `Authorization` header**, just as for GET. A
+         *     form-encoded `access_token` (RFC 6750 section 2.2) is refused on POST,
+         *     and so is a query parameter.
+         *
+         *     **Scopes decide the claims.** `openid` yields `sub`; `profile` yields
+         *     `name`, `preferred_username` and `updated_at`; `email` yields `email`.
+         *     A claim outside the granted scopes is never returned, and a claim whose
+         *     underlying value is not set is omitted rather than returned empty.
+         *
+         *     `email_verified` is **not** returned. Nothing in this service verifies
+         *     an address yet, and asserting `false` would say we checked and it is
+         *     not verified — which we did not.
+         *
+         *     **`sub` is the user's identifier and is stable.** It is not sequential,
+         *     not guessable, and never the email address. Store it as the user's
+         *     permanent key; an address may change.
+         *
+         *     **The token stops working the moment the session behind it ends.** An
+         *     access token is not looked up, but the session it was issued from is —
+         *     so a logout, a revocation, or a deactivated account invalidates it
+         *     immediately rather than at its expiry.
+         *
+         *     **Every unusable token gets the same answer**: `401` with
+         *     `WWW-Authenticate: Bearer error="invalid_token"`. Expired, forged,
+         *     wrong audience, and revoked are not distinguished, because a caller
+         *     that could tell them apart could ask this endpoint whether a user has
+         *     logged out.
+         *
+         *     A token that is otherwise valid but lacks the `openid` scope gets `403`
+         *     with `error="insufficient_scope"`, which is a different thing and is
+         *     worth telling you: your token is fine, and it does not cover this.
+         */
+        post: operations["userinfoPost"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4975,6 +5012,57 @@ export interface operations {
         };
     };
     userinfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The claims the granted scopes authorise. */
+            200: {
+                headers: {
+                    /** @description Always `no-store`. The response is personal data addressed to one caller. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserInfo"];
+                };
+            };
+            /**
+             * @description The access token is missing, expired, forged, for another
+             *     audience, or its session has ended. All of these are the same
+             *     answer, deliberately.
+             */
+            401: {
+                headers: {
+                    /**
+                     * @description `Bearer realm="<issuer>"`, with
+                     *     `error="invalid_token"` when a credential was presented.
+                     */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The token is valid and does not carry the `openid` scope. */
+            403: {
+                headers: {
+                    /** @description `Bearer error="insufficient_scope", scope="openid"`. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    userinfoPost: {
         parameters: {
             query?: never;
             header?: never;

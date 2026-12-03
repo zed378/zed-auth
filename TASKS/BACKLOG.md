@@ -496,6 +496,8 @@ The intent is right and the mechanism it points at is wrong. `P3-04` stores **SH
 
 ### BL-07 — `authn`'s login-policy code has no unit tests and reads 0% coverage
 
+**Closed 2026-12-03** ([record](../MEMORY/records/2026-12-03-P4-11-PF-14-BL-09.md)).
+
 **Affects**: `internal/authn/loginpolicy.go` (`ParseLoginPolicy`, `LoginPolicy.Allows`, `PolicyStore.LoginPolicy`), introduced by `P2-10`.
 
 Found while restoring the coverage floor for `P3-03`, and **not caused by it**. The three functions that decide an organization's `allowed_login_methods` and session lifetime have no test in their own package at all:
@@ -950,6 +952,8 @@ Worth doing alongside `BL-08`, whose sweeper has exactly this trap waiting: a pl
 ---
 
 ### BL-09 — The shipped-endpoint guard checks paths, not methods, and `POST /oauth/userinfo` slipped through it
+
+**Closed 2026-12-03** ([record](../MEMORY/records/2026-12-03-P4-11-PF-14-BL-09.md)).
 
 **Found**: 2026-09-21, adding `GET /saml/slo`. **Affects**: `openapi/openapi.yaml`, `scripts/openapi-shipped-paths.py`.
 

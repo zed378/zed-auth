@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-03 | P4-11 / PF-14 | [Linked sign-ins, global search, userinfo contract](./records/2026-12-03-P4-11-PF-14-BL-09.md) | BL-09 and BL-07 closed; E2E link and manual accessibility open |
 | 2026-12-02 | P4-12 | [Webhook backend and review corrections](./records/2026-12-02-P4-12-webhooks.md) | API, fan-out and worker; review fixed claiming, deletion, worker death and stale clients; WIP |
 | 2026-12-02 | P4-11 | [Account linking backend](./records/2026-12-02-P4-11-account-linking.md) | Link and unlink API with abuse tests; ADR-032; console screen and acceptance open |
 | 2026-12-02 | PF-27 | [Organization settings](./records/2026-12-02-PF-27-organization-settings.md) | Name and domain editing; branding and verification blocked on missing API; E2E pending |

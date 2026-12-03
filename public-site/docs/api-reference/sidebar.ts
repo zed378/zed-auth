@@ -114,6 +114,12 @@ const sidebar: SidebarsConfig = {
           label: "UserInfo endpoint",
           className: "api-method get",
         },
+        {
+          type: "doc",
+          id: "api-reference/userinfo-post",
+          label: "UserInfo endpoint (POST)",
+          className: "api-method post",
+        },
       ],
     },
     {
