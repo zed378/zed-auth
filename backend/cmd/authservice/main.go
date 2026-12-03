@@ -830,6 +830,7 @@ func run() error {
 		// SECURITY DEFINER path, and the login package deliberately holds only
 		// the narrow Tenant interface.
 		Password: &login.PasswordFlow{
+			Quota:     ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log).WithQuota(ratelimit.PerIPForgot, "forgot_ip"),
 			Users:     userStore,
 			Policy:    passwordValidator,
 			BaseURL:   cfg.Issuer,

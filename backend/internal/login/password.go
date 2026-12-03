@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,11 +55,19 @@ type PasswordFlow struct {
 	// BaseURL is where the link points.
 	BaseURL string
 
+	// Quota prevents varying recipients to evade the source-network request bound.
+	Quota ForgotQuota
+
 	// MailLimit bounds messages per recipient (card step 4). The self-service
 	// forgot form is the more exposed of the two amplification vectors: it is
 	// unauthenticated, so anybody who can reach the login page can ask for a
 	// message to be sent to any address they can name.
 	MailLimit MailLimiter
+}
+
+// ForgotQuota stays separate from recipient mail limits because they bound different abuse cases.
+type ForgotQuota interface {
+	Consume(context.Context, string, time.Time) ratelimit.Verdict
 }
 
 // MailLimiter bounds how often one address may be mailed.
@@ -104,6 +113,24 @@ func (h *Handler) Forgot(w http.ResponseWriter, r *http.Request) {
 	if !checkCSRF(r, r.PostFormValue("csrf_token")) {
 		h.showForgotForm(w, r, "That form expired. Please try again.")
 		return
+	}
+
+	if r.Method == http.MethodPost && h.Password.Quota != nil {
+		if network := ratelimit.NetworkOf(h.clientIP(r)); network != "" {
+			verdict := h.Password.Quota.Consume(r.Context(), network, h.now())
+			if !verdict.Allowed {
+				seconds := int(verdict.RetryAfter / time.Second)
+				if verdict.RetryAfter%time.Second != 0 {
+					seconds++
+				}
+				if seconds < 1 {
+					seconds = 1
+				}
+				w.Header().Set("Retry-After", strconv.Itoa(seconds))
+				h.showForgotFormStatus(w, r, http.StatusTooManyRequests, "Too many requests. Please wait before trying again.")
+				return
+			}
+		}
 	}
 
 	requestID := r.PostFormValue("request")
@@ -209,6 +236,10 @@ func (h *Handler) issueReset(ctx context.Context, requestID, email string) {
 }
 
 func (h *Handler) showForgotForm(w http.ResponseWriter, r *http.Request, problem string) {
+	h.showForgotFormStatus(w, r, http.StatusOK, problem)
+}
+
+func (h *Handler) showForgotFormStatus(w http.ResponseWriter, r *http.Request, status int, problem string) {
 	token, err := h.csrfFor(w, r)
 	if err != nil {
 		h.serverError(w, r, "issuing a CSRF token", err)
@@ -233,7 +264,7 @@ func (h *Handler) showForgotForm(w http.ResponseWriter, r *http.Request, problem
 		h.serverError(w, r, "rendering the forgot page", err)
 		return
 	}
-	h.write(w, http.StatusOK, page.ContentSecurityPolicy(), body)
+	h.write(w, status, page.ContentSecurityPolicy(), body)
 }
 
 // --- the set-password page --------------------------------------------------------------
