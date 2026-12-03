@@ -15,20 +15,33 @@ type ClientQuota interface {
 	Consume(ctx context.Context, clientID string, now time.Time) ratelimit.Verdict
 }
 
-// spendClientQuota counts an AUTHENTICATED request and sets the rate limit
-// headers. It must run after client authentication and before anything that
-// consumes a code or a refresh token, so a refused request can be retried.
-//
-// Public clients are not counted. They prove nothing, so their allowance would
-// belong to whoever read the client id out of a browser URL.
+// spendIPQuota counts a failed authentication or an authenticated public-client
+// request against its network allowance.
+func spendIPQuota(
+	ctx context.Context, w http.ResponseWriter, quota ClientQuota, address string, now time.Time,
+) error {
+	network := ratelimit.NetworkOf(address)
+	if quota == nil || network == "" {
+		return nil
+	}
+	return spendQuota(ctx, w, quota, network, now, "this address")
+}
+
+// spendClientQuota counts an authenticated confidential-client request before
+// any code or refresh token is consumed. Public clients use the IP quota.
 func spendClientQuota(
 	ctx context.Context, w http.ResponseWriter, quota ClientQuota, app client.Application, now time.Time,
 ) error {
 	if quota == nil || !app.Type.IsConfidential() {
 		return nil
 	}
-	v := quota.Consume(ctx, app.ID, now)
+	return spendQuota(ctx, w, quota, app.ID, now, "this client")
+}
 
+func spendQuota(
+	ctx context.Context, w http.ResponseWriter, quota ClientQuota, key string, now time.Time, subject string,
+) error {
+	v := quota.Consume(ctx, key, now)
 	h := w.Header()
 	h.Set("X-RateLimit-Limit", strconv.Itoa(v.Limit))
 	h.Set("X-RateLimit-Remaining", strconv.Itoa(v.Remaining))
@@ -42,6 +55,6 @@ func spendClientQuota(
 	h.Set("Retry-After", strconv.FormatInt(max(wait, 1), 10))
 	return Error{
 		Code: ErrTemporarilyUnavailable, Status: http.StatusTooManyRequests,
-		Description: "too many requests from this client; retry later",
+		Description: "too many requests from " + subject + "; retry later",
 	}
 }

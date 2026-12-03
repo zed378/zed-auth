@@ -544,6 +544,18 @@ func TestByClientIDOnAnUnknownID(t *testing.T) {
 	}
 }
 
+// A client_id that is not a UUID is a stranger's typo, not a server failure: the
+// token endpoint answers 401 and counts it against the address (BL-11).
+func TestByClientIDOnAMalformedID(t *testing.T) {
+	f := setup(t)
+
+	for _, id := range []string{"", "unknown-client", "' OR 1=1 --", "00000000-0000-0000-0000-00000000000g"} {
+		if _, err := f.store.ByClientID(context.Background(), f.db, id); !errors.Is(err, ErrNotFound) {
+			t.Errorf("ByClientID(%q) = %v, want ErrNotFound", id, err)
+		}
+	}
+}
+
 // CredentialsFor takes the resolved application rather than a bare client_id,
 // so the secret hash is read on the tenant-scoped path — which is why the
 // bootstrap function does not need to return one.

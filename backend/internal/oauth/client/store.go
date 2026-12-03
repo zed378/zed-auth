@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/zed378/zed-auth/backend/internal/audit"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
@@ -551,6 +553,12 @@ func (s *Store) ByClientID(ctx context.Context, db *postgres.DB, clientID string
 		grants     jsonStrings
 		origins    jsonStrings
 	)
+
+	// The id is whatever a stranger typed. Anything but a canonical UUID names no
+	// client, and must not reach the database to come back as a server error.
+	if len(clientID) != 36 || uuid.Validate(clientID) != nil {
+		return Application{}, fmt.Errorf("%w: not a client id", ErrNotFound)
+	}
 
 	err := db.SQL().QueryRowContext(ctx, `
 		SELECT id, org_id, project_id, name, type,
