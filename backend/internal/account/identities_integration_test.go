@@ -16,6 +16,7 @@ import (
 	"github.com/zed378/zed-auth/backend/internal/oauth/token"
 	"github.com/zed378/zed-auth/backend/internal/ratelimit"
 	"github.com/zed378/zed-auth/backend/internal/signing"
+	"github.com/zed378/zed-auth/backend/internal/social"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
@@ -239,5 +240,47 @@ func TestAccountIdentitiesAbuseCasesAndAuditAtomicity(t *testing.T) {
 	w = f.call(t, bearer, http.MethodDelete, "/v1/me/identities/github", "")
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("revoked session DELETE = %d, want 401", w.Code)
+	}
+}
+
+type unavailableLinkStarts struct{}
+
+func (unavailableLinkStarts) Issue(context.Context, social.LinkStart) (string, error) {
+	return "", social.ErrStateUnavailable
+}
+
+func TestAccountIdentitiesFailClosedOnDependencyAndAccountState(t *testing.T) {
+	f := setup(t)
+	bearer, _, _ := f.signIn(t)
+	f.factory.Exec(`UPDATE organizations SET settings = jsonb_set(settings, '{allowed_login_methods}', '["password","google"]'::jsonb) WHERE id = $1`, f.orgID)
+	f.factory.Exec(`INSERT INTO user_identities (user_id, provider, provider_subject) VALUES ($1, 'google', 'sub')`, f.member)
+
+	expect := func(step, method, path string, want int) {
+		t.Helper()
+		if w := f.call(t, bearer, method, path, ""); w.Code != want {
+			t.Fatalf("%s: %s %s = %d, want %d:\n%s", step, method, path, w.Code, want, w.Body.String())
+		}
+	}
+
+	original := *f.api
+	f.api.LinkStarts = unavailableLinkStarts{}
+	expect("state store down", http.MethodPost, "/v1/me/identities/google/link", http.StatusServiceUnavailable)
+	f.api.LinkStarts = original.LinkStarts
+	f.api.Policies = nil
+	expect("no policy store", http.MethodPost, "/v1/me/identities/google/link", http.StatusServiceUnavailable)
+	f.api.Policies = original.Policies
+	f.api.Identities = nil
+	expect("no identity store", http.MethodGet, "/v1/me/identities", http.StatusInternalServerError)
+	expect("no identity store", http.MethodDelete, "/v1/me/identities/google", http.StatusInternalServerError)
+	f.api.Identities = original.Identities
+
+	// A still-valid token must not act for an account that has since been deactivated.
+	f.factory.Exec(`UPDATE users SET status = 'deactivated' WHERE id = $1`, f.member)
+	expect("deactivated", http.MethodPost, "/v1/me/identities/google/link", http.StatusForbidden)
+	expect("deactivated", http.MethodDelete, "/v1/me/identities/google", http.StatusForbidden)
+	var count int
+	f.factory.QueryRow(&count, `SELECT count(*) FROM user_identities WHERE user_id = $1`, f.member)
+	if count != 1 {
+		t.Fatalf("identity removed for a deactivated account: count=%d", count)
 	}
 }
