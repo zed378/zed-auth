@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P1-15: OAuth endpoints rate limited per client
+
+- Token, revocation and introspection are bounded for authenticated confidential clients ([record](./records/2026-12-03-P1-15-oauth-client-rate-limit.md)).
+
 ### 2026-12-03 - P0-14: staging synced with `0b96697`
 
 - Schema 49, new account settings URL, console rebuilt; public site still held ([record](./records/2026-12-03-P0-14-staging-sync-0b96697.md)).

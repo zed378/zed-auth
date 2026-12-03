@@ -418,7 +418,12 @@ func run() error {
 		Policy:    session.DefaultPolicy,
 	}
 
+	// BL-06: the protocol endpoints that take client credentials, each under its
+	// own namespace so one allowance cannot be spent by another's traffic.
+	clientQuotas := ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log)
+
 	tokenHandler := &token.Handler{
+		Quota: clientQuotas.WithQuota(ratelimit.PerClientToken, "oauth_token"),
 		// P2-04: the role claims. Wired explicitly so a deployment that
 		// forgets it issues role-less tokens loudly rather than silently.
 		Roles:    grant.NewTokenClaims(db),
@@ -439,15 +444,17 @@ func run() error {
 	// would be duplicating the rule that says a client may only see or destroy
 	// its own tokens.
 	lifecycleHandler := &token.LifecycleHandler{
-		Issuer:   cfg.Issuer,
-		Clients:  clientLookup{store: clients, db: db},
-		Verifier: signing.NewVerifier(keys),
-		Refresh:  refreshLookup{store: token.NewRefreshStore(), db: db},
-		Sessions: sessionLiveness{sessions: sessions, policy: session.DefaultPolicy},
-		Tenant:   db,
-		Audit:    auditor,
-		Observer: lifecycleObserver{metrics},
-		Log:      log,
+		IntrospectQuota: clientQuotas.WithQuota(ratelimit.PerClientIntrospect, "oauth_introspect"),
+		RevokeQuota:     clientQuotas.WithQuota(ratelimit.PerClientRevoke, "oauth_revoke"),
+		Issuer:          cfg.Issuer,
+		Clients:         clientLookup{store: clients, db: db},
+		Verifier:        signing.NewVerifier(keys),
+		Refresh:         refreshLookup{store: token.NewRefreshStore(), db: db},
+		Sessions:        sessionLiveness{sessions: sessions, policy: session.DefaultPolicy},
+		Tenant:          db,
+		Audit:           auditor,
+		Observer:        lifecycleObserver{metrics},
+		Log:             log,
 	}
 
 	// The userinfo endpoint (P1-08). The first consumer signing.Verifier has

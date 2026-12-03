@@ -421,6 +421,12 @@ paths:
       operationId: token
       summary: Token endpoint
       description: |
+        **Rate limit.** An authenticated confidential client may make
+        600 requests a minute. Responses to it carry the `X-RateLimit-*`
+        headers, and a request over the bound gets `429` with `Retry-After`
+        before anything is redeemed or revoked. Public clients are
+        not counted against a per-client bound.
+
         Exchanges an authorization code, a refresh token, or client
         credentials for tokens. `docs/PLAN/12` calls this the highest-volume,
         most latency-sensitive endpoint in the system.
@@ -525,6 +531,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthError"
+        "429": { $ref: "#/components/responses/OAuthRateLimited" }
 
   /oidc/logout:
     get:
@@ -649,6 +656,11 @@ paths:
       operationId: introspect
       summary: Token introspection (RFC 7662)
       description: |
+        **Rate limit.** An authenticated confidential client may make
+        6000 requests a minute. Responses to it carry the `X-RateLimit-*`
+        headers, and a request over the bound gets `429` with `Retry-After`
+        before anything is redeemed or revoked.
+
         Answers whether a token is currently good. Most useful for a refresh
         token, which is opaque and cannot be inspected any other way.
 
@@ -719,6 +731,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthError"
+        "429": { $ref: "#/components/responses/OAuthRateLimited" }
 
   /oauth/revoke:
     post:
@@ -726,6 +739,12 @@ paths:
       operationId: revoke
       summary: Token revocation (RFC 7009)
       description: |
+        **Rate limit.** An authenticated confidential client may make
+        600 requests a minute. Responses to it carry the `X-RateLimit-*`
+        headers, and a request over the bound gets `429` with `Retry-After`
+        before anything is redeemed or revoked. Public clients are
+        not counted against a per-client bound.
+
         Throws a token away deliberately - on logout, on a user disconnecting
         an integration, on a suspected leak.
 
@@ -789,6 +808,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthError"
+        "429": { $ref: "#/components/responses/OAuthRateLimited" }
 
   /saml/init:
     get:
@@ -6296,6 +6316,33 @@ components:
                 error:
                   code: CONFLICT
                   message: A user with this email already exists in this organization
+
+    OAuthRateLimited:
+      description: |
+        The authenticated client has used its allowance for this endpoint. Wait
+        for `Retry-After` and repeat the same request.
+      headers:
+        X-RateLimit-Limit:
+          description: Requests permitted in the current window.
+          schema: { type: integer }
+        X-RateLimit-Remaining:
+          description: Requests left in the current window.
+          schema: { type: integer }
+        X-RateLimit-Reset:
+          description: Unix seconds at which the window resets.
+          schema: { type: integer }
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/OAuthError"
+          examples:
+            limited:
+              value:
+                error: temporarily_unavailable
+                error_description: too many requests from this client; retry later
 
     RateLimited:
       description: |

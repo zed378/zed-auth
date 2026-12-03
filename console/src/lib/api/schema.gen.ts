@@ -201,7 +201,13 @@ export interface paths {
         put?: never;
         /**
          * Token endpoint
-         * @description Exchanges an authorization code, a refresh token, or client
+         * @description **Rate limit.** An authenticated confidential client may make
+         *     600 requests a minute. Responses to it carry the `X-RateLimit-*`
+         *     headers, and a request over the bound gets `429` with `Retry-After`
+         *     before anything is redeemed or revoked. Public clients are
+         *     not counted against a per-client bound.
+         *
+         *     Exchanges an authorization code, a refresh token, or client
          *     credentials for tokens. `docs/PLAN/12` calls this the highest-volume,
          *     most latency-sensitive endpoint in the system.
          *
@@ -317,7 +323,12 @@ export interface paths {
         put?: never;
         /**
          * Token introspection (RFC 7662)
-         * @description Answers whether a token is currently good. Most useful for a refresh
+         * @description **Rate limit.** An authenticated confidential client may make
+         *     6000 requests a minute. Responses to it carry the `X-RateLimit-*`
+         *     headers, and a request over the bound gets `429` with `Retry-After`
+         *     before anything is redeemed or revoked.
+         *
+         *     Answers whether a token is currently good. Most useful for a refresh
          *     token, which is opaque and cannot be inspected any other way.
          *
          *     **Client authentication is required, and the client must be
@@ -359,7 +370,13 @@ export interface paths {
         put?: never;
         /**
          * Token revocation (RFC 7009)
-         * @description Throws a token away deliberately - on logout, on a user disconnecting
+         * @description **Rate limit.** An authenticated confidential client may make
+         *     600 requests a minute. Responses to it carry the `X-RateLimit-*`
+         *     headers, and a request over the bound gets `429` with `Retry-After`
+         *     before anything is redeemed or revoked. Public clients are
+         *     not counted against a per-client bound.
+         *
+         *     Throws a token away deliberately - on logout, on a user disconnecting
          *     an integration, on a suspected leak.
          *
          *     **Always answers `200`**, whether something was revoked, nothing
@@ -4145,6 +4162,26 @@ export interface components {
             };
         };
         /**
+         * @description The authenticated client has used its allowance for this endpoint. Wait
+         *     for `Retry-After` and repeat the same request.
+         */
+        OAuthRateLimited: {
+            headers: {
+                /** @description Requests permitted in the current window. */
+                "X-RateLimit-Limit"?: number;
+                /** @description Requests left in the current window. */
+                "X-RateLimit-Remaining"?: number;
+                /** @description Unix seconds at which the window resets. */
+                "X-RateLimit-Reset"?: number;
+                /** @description Seconds to wait before retrying. */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["OAuthError"];
+            };
+        };
+        /**
          * @description Too many requests. Limits are applied per `client_id` or API key rather
          *     than per IP, so one noisy tenant behind a shared NAT cannot exhaust
          *     another's budget (`docs/PLAN/05` Part B).
@@ -4567,6 +4604,7 @@ export interface operations {
                     "application/json": components["schemas"]["OAuthError"];
                 };
             };
+            429: components["responses"]["OAuthRateLimited"];
         };
     };
     logout: {
@@ -4725,6 +4763,7 @@ export interface operations {
                     "application/json": components["schemas"]["OAuthError"];
                 };
             };
+            429: components["responses"]["OAuthRateLimited"];
         };
     };
     revoke: {
@@ -4776,6 +4815,7 @@ export interface operations {
                     "application/json": components["schemas"]["OAuthError"];
                 };
             };
+            429: components["responses"]["OAuthRateLimited"];
         };
     };
     samlInitiate: {

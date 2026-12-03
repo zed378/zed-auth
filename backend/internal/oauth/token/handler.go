@@ -76,6 +76,9 @@ type Handler struct {
 	Mandate Mandate
 
 	Now func() time.Time
+
+	// Quota bounds one confidential client's requests; nil leaves it unbounded.
+	Quota ClientQuota
 }
 
 // Mandate reports whether an organization's MFA mandate is unmet for a user.
@@ -178,6 +181,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	now := h.now()
 	if err := AuthenticateClient(app, creds, stored, now); err != nil {
+		h.fail(w, grant, err)
+		return
+	}
+
+	if err := spendClientQuota(r.Context(), w, h.Quota, app, now); err != nil {
 		h.fail(w, grant, err)
 		return
 	}

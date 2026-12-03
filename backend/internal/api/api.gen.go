@@ -2980,6 +2980,11 @@ type InternalError = Error
 // writes one error path rather than one per endpoint.
 type NotFound = Error
 
+// OAuthRateLimited OAuth 2.1's error shape (RFC 6749 § 5.2), used by the protocol
+// endpoints. Distinct from the `Error` envelope every other endpoint
+// returns, because this is what a consumer's OAuth library parses.
+type OAuthRateLimited = OAuthError
+
 // RateLimited The error envelope for every non-2xx response, without exception
 // (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
 // writes one error path rather than one per endpoint.
@@ -8132,6 +8137,18 @@ type ForbiddenJSONResponse Error
 type InternalErrorJSONResponse Error
 
 type NotFoundJSONResponse Error
+
+type OAuthRateLimitedResponseHeaders struct {
+	RetryAfter          int
+	XRateLimitLimit     int
+	XRateLimitRemaining int
+	XRateLimitReset     int
+}
+type OAuthRateLimitedJSONResponse struct {
+	Body OAuthError
+
+	Headers OAuthRateLimitedResponseHeaders
+}
 
 type RateLimitedResponseHeaders struct {
 	RetryAfter          int

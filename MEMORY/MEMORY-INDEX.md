@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-03 | P1-15 | [OAuth per-client rate limit](./records/2026-12-03-P1-15-oauth-client-rate-limit.md) | BL-06 closed; ADR-033, public clients not counted; not on staging |
 | 2026-12-03 | P0-14 | [Staging sync with `0b96697`](./records/2026-12-03-P0-14-staging-sync-0b96697.md) | Migration 49 applied; acceptance 71/71; account settings URL set; public site held |
 | 2026-12-03 | P4-11 / PF-14 | [Linked sign-ins, global search, userinfo contract](./records/2026-12-03-P4-11-PF-14-BL-09.md) | BL-09 and BL-07 closed; E2E link and manual accessibility open |
 | 2026-12-02 | P4-12 | [Webhook backend and review corrections](./records/2026-12-02-P4-12-webhooks.md) | API, fan-out and worker; review fixed claiming, deletion, worker death and stale clients; WIP |

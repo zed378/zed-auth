@@ -70,6 +70,24 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 
 ## Log
 
+### ADR-033 — The OAuth per-client bound counts only authenticated confidential clients
+
+| | |
+|---|---|
+| **Date** | 2026-12-03 |
+| **Status** | Accepted |
+| **Task** | `P1-15` (`BL-06`) |
+| **Deciders** | Project owner (bounds); implementer (what is counted) |
+
+**Context** — A `client_id` is public. A bound consumed before authentication, or by a
+public client, can be spent by anyone, locking every user of that application out.
+
+**Decision** — Count after a confidential client has proved its secret. Public clients and
+failed authentications spend nothing. Refuse before anything is redeemed or revoked.
+
+**Consequences** — A compromised confidential client is bounded. Public clients are not
+bounded per client; that needs a key an outsider cannot spend (`BL-05`).
+
 ### ADR-032 — A passkey is not a primary sign-in method, and linking returns to one configured address
 
 | | |
