@@ -34,7 +34,7 @@ beforeEach(() => {
   vi.stubEnv("VITE_AUTH_ISSUER", "https://auth.example.test");
 });
 
-it("edits the existing URI lists, supports undo, and patches only redirects", async () => {
+it("edits individual URI rows and patches only redirects when explicitly saved", async () => {
   const bodies: unknown[] = [];
   const urls: string[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
@@ -46,48 +46,43 @@ it("edits the existing URI lists, supports undo, and patches only redirects", as
   });
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  const redirects = screen.getByLabelText("Redirect URIs");
-  expect(redirects).toHaveValue(application.redirect_uris[0]);
-  expect(screen.getByLabelText("Post-logout redirect URIs")).toHaveValue(application.post_logout_redirect_uris[0]);
-  await userEvent.clear(redirects);
-  await userEvent.click(screen.getByRole("button", { name: "Undo changes" }));
-  expect(redirects).toHaveValue(application.redirect_uris[0]);
+  const redirect = screen.getByLabelText("Redirect URI 1");
+  await userEvent.clear(redirect);
+  await userEvent.type(redirect, "https://new.example/callback");
+  await userEvent.type(screen.getByLabelText("New redirect URI"), "https://other.example/callback");
+  await userEvent.click(screen.getByRole("button", { name: "Add redirect URI" }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove Post-logout redirect URI 1" }));
   expect(bodies).toEqual([]);
   expect(screen.getByRole("dialog")).toBeInTheDocument();
-  await userEvent.clear(redirects);
-  await userEvent.type(redirects, " https://new.example/callback \n\nhttps://other.example/cb");
-  await userEvent.clear(screen.getByLabelText("Post-logout redirect URIs"));
   await userEvent.click(screen.getByRole("button", { name: "Save redirect URIs" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(bodies).toEqual([{ redirect_uris: ["https://new.example/callback", "https://other.example/cb"], post_logout_redirect_uris: [] }]);
+  expect(bodies).toEqual([{ redirect_uris: ["https://new.example/callback", "https://other.example/callback"], post_logout_redirect_uris: [] }]);
   expect(urls).toEqual(["/v1/organizations/org-1/projects/p1/applications/app-1"]);
 });
 
-it("retains a draft rejected by the application's backend validation and allows correction", async () => {
+it("retains a draft rejected by backend validation and allows correction", async () => {
   let reject = true;
   const patches = vi.fn();
   vi.stubGlobal("fetch", async (request: Request) => {
     if (request.method !== "PATCH") return Response.json({ applications: [application] });
     patches();
-    return reject ? Response.json({ error: { code: "VALIDATION_ERROR", details: [{ field: "application", issue: "Wildcards are not allowed." }] } }, { status: 400 })
+    return reject
+      ? Response.json({ error: { code: "VALIDATION_ERROR", details: [{ field: "application", issue: "The server rejected this application update." }] } }, { status: 400 })
       : Response.json(application);
   });
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  const redirects = screen.getByLabelText("Redirect URIs");
-  await userEvent.clear(redirects);
-  await userEvent.type(redirects, "https://*.example/callback");
+  const redirect = screen.getByLabelText("Redirect URI 1");
+  await userEvent.clear(redirect);
+  await userEvent.type(redirect, "https://changed.example/callback");
   await userEvent.click(screen.getByRole("button", { name: "Save redirect URIs" }));
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Wildcards are not allowed."));
-  expect(redirects).toHaveValue("https://*.example/callback");
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("The server rejected this application update."));
+  expect(redirect).toHaveValue("https://changed.example/callback");
   reject = false;
-  await userEvent.clear(redirects);
-  await userEvent.type(redirects, "https://valid.example/callback");
   await userEvent.click(screen.getByRole("button", { name: "Save redirect URIs" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(patches).toHaveBeenCalledTimes(2);
 });
-
 it("hides redirect editing for SAML and users without organization administration", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ applications: [{ ...application, type: "saml" }] }));
   mount();
@@ -107,9 +102,9 @@ it("discards an unsaved redirect draft when navigating to another project", asyn
   vi.stubGlobal("fetch", async () => Response.json({ applications: [application] }));
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  await userEvent.type(screen.getByLabelText("Redirect URIs"), "/unsaved");
+  await userEvent.type(screen.getByLabelText("Redirect URI 1"), "/unsaved");
   await userEvent.click(screen.getByRole("link", { name: "Other project" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  expect(screen.getByLabelText("Redirect URIs")).toHaveValue(application.redirect_uris[0]);
+  expect(screen.getByLabelText("Redirect URI 1")).toHaveValue(application.redirect_uris[0]);
 });
