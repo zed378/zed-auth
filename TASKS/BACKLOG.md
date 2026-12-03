@@ -951,6 +951,30 @@ Worth doing alongside `BL-08`, whose sweeper has exactly this trap waiting: a pl
 
 ---
 
+### BL-12 — Several audit events and the access log carry no client address
+
+**Found**: 2026-12-03, during `BL-05`. Password forgot and set, "this was not me", MFA
+challenge and enrolment, logout, and the OAuth token and SAML events record no IP, and the
+access log has none. Investigating an attack cannot tie these to a source.
+
+---
+
+### BL-11 — Some credential paths have no per-IP bound
+
+**Found**: 2026-12-03, during `BL-05`. The self-service password change passes an empty
+address to the limiter, and `/login/forgot` and `/oauth/token` are not limited by address.
+`/oauth/token` is bounded per authenticated confidential client only (ADR-033).
+
+---
+
+### BL-10 — Address-keyed counters do not normalize the address
+
+**Found**: 2026-12-03, during `BL-05`. The header value is used as sent, and IPv6 addresses
+are not grouped by `/64`, so one IPv6 client can take a fresh counter per address. Needs a
+decision on the prefix length before `BL-05` is relied on for IPv6.
+
+---
+
 ### BL-09 — The shipped-endpoint guard checks paths, not methods, and `POST /oauth/userinfo` slipped through it
 
 **Closed 2026-12-03** ([record](../MEMORY/records/2026-12-03-P4-11-PF-14-BL-09.md)).
@@ -1033,14 +1057,17 @@ This is now a wiring task rather than a design one: `ratelimit.NewQuotas` is reu
 
 The service warns loudly at startup when no client-IP source is configured, and does **not** disable the bound — a limiter that quietly turns itself off is worse than one that is loudly misconfigured.
 
-**The fix is configuration, not code.** On the VM, in `/home/infra/auth-state/.env`:
+**Code and deploy files ready 2026-12-03** ([record](../MEMORY/records/2026-12-03-P1-13-trusted-client-address.md));
+staging is not yet configured. The Compose files did not pass either setting through, so this
+was never configuration only. On the VM, set in `/home/infra/auth-state/.env`:
 
 ```
 AUTH_CLIENT_IP_HEADER=CF-Connecting-IP
-AUTH_TRUSTED_PROXY_CIDRS=172.16.0.0/12
+AUTH_TRUSTED_PROXY_CIDRS=<gateway of the service network>/32
 ```
 
-The CIDR must be the range `cloudflared` actually connects from — check `docker inspect` for the bridge subnet before setting it, because a wrong range means the header is ignored and nothing changes, silently.
+Read the gateway with `docker inspect`; a wrong range means the header is ignored. Do not
+trust a broad range such as `172.16.0.0/12`.
 
 **The per-address bound is unaffected** and is the one that stops a targeted attack. What is currently missing is the credential-stuffing bound, and the exposure is that reaching it locks out everyone rather than one attacker.
 

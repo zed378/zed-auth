@@ -475,22 +475,7 @@ func run() error {
 	// be able to fall back to reading RemoteAddr on its own: on this
 	// deployment that is the Docker gateway and is the same for every user in
 	// the world.
-	clientIP, badCIDRs := httpserver.NewClientIP(cfg.HTTP.ClientIPHeader, cfg.HTTP.TrustedProxyCIDRs)
-	for _, bad := range badCIDRs {
-		// Reported rather than dropped: narrowing the trusted set to nothing
-		// looks identical to working and would quietly turn every user into
-		// one IP.
-		log.Error("AUTH_TRUSTED_PROXY_CIDRS contains an entry that is not a CIDR",
-			"entry", bad, "remedy", "correct or remove it; the other entries are still in use")
-	}
-	if !clientIP.Configured() {
-		// Loud, and it does NOT disable the per-IP bound. A limiter that
-		// quietly turns itself off is worse than one that is loudly
-		// misconfigured — the second gets fixed.
-		log.Warn("no client IP source is configured; per-IP rate limiting will treat "+
-			"every request as one client if anything is proxying in front of this service",
-			"remedy", "set AUTH_CLIENT_IP_HEADER and AUTH_TRUSTED_PROXY_CIDRS")
-	}
+	clientIP := configureClientIP(log, cfg.HTTP)
 
 	limiter := ratelimit.New(rdb, rateLimitObserver{metrics}, log)
 
