@@ -67,6 +67,7 @@ output-options:
     - authorize
     - token
     - userinfo
+    - userinfoPost
     - introspect
     - revoke
     - logout

@@ -14,6 +14,9 @@ site for every unbuilt endpoint at once.
 When an endpoint ships, add it to SHIPPED in the same commit that adds it to
 the spec. The duplication is the point: it makes publishing an endpoint a
 deliberate two-line act rather than a side effect of editing YAML.
+
+Hand-registered operations are also compared by method against server.go in
+both directions; generated operations already have a compiler-enforced contract.
 """
 
 import re
@@ -149,6 +152,40 @@ SHIPPED = {
 SPEC = Path(__file__).resolve().parent.parent / "openapi" / "openapi.yaml"
 
 
+SERVER = SPEC.parent.parent / "backend" / "internal" / "httpserver" / "server.go"
+# Includes hosted HTML routes: parser drift must not silently shrink coverage.
+MIN_HAND_REGISTERED_ROUTES = 32
+
+
+def hand_registered_operations(text: str) -> set[tuple[str, str]]:
+    text = re.sub(r"//[^\n]*", "", text)
+    routes = re.findall(
+        r'^\s*mux\.Method\(\s*http\.Method([A-Za-z]+)\s*,\s*"([^"]+)"\s*,',
+        text, re.M,
+    )
+    if len(routes) < MIN_HAND_REGISTERED_ROUTES:
+        raise SystemExit(
+            f"{SERVER}: parsed {len(routes)} hand-registered routes; "
+            f"expected at least {MIN_HAND_REGISTERED_ROUTES}; the parser or router changed"
+        )
+    # Hosted HTML forms are intentionally outside the public API contract.
+    return {(path, method.upper()) for method, path in routes if path in SHIPPED}
+
+
+def documented_operations(text: str) -> set[tuple[str, str]]:
+    body = text.partition("\npaths:")[2].partition("\ncomponents:")[0]
+    operations = set()
+    path = None
+    for line in body.splitlines():
+        match = re.match(r"^  (/[^\s:]*):", line)
+        if match:
+            path = match[1]
+        method = re.match(r"^    (get|post|put|patch|delete|head|options|trace):", line)
+        if path and method:
+            operations.add((path, method[1].upper()))
+    return operations
+
+
 def documented_paths(text: str) -> list[str]:
     """Path keys under the top-level `paths:` mapping.
 
@@ -201,7 +238,25 @@ def main() -> int:
         )
         return 1
 
-    print(f"{len(paths)} documented endpoint(s), all shipped.")
+    served = hand_registered_operations(SERVER.read_text(encoding="utf-8"))
+    hand_paths = {path for path, _ in served}
+    documented = {
+        operation for operation in documented_operations(text) if operation[0] in hand_paths
+    }
+    drift = False
+    for heading, operations in (
+        ("Hand-registered operations served but undocumented:", served - documented),
+        ("Hand-registered operations documented but not served:", documented - served),
+    ):
+        if operations:
+            drift = True
+            print(heading, file=sys.stderr)
+            for path, method in sorted(operations):
+                print(f"  {method} {path}", file=sys.stderr)
+    if drift:
+        return 1
+
+    print(f"{len(paths)} documented endpoint(s), all shipped; {len(served)} hand-registered operations match.")
     return 0
 
 
