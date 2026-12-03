@@ -17,7 +17,7 @@ What helps a report get fixed quickly:
 
 - What you did, in enough detail to reproduce it.
 - What you expected, and what happened instead.
-- Any affected version, URL, or account identifier — but **not** credentials or
+- Any affected version, URL, or account identifier, but **not** credentials or
   personal data belonging to anyone else.
 
 Please give us a reasonable window to fix and ship before publishing. We will confirm
