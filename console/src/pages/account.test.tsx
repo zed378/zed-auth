@@ -46,6 +46,12 @@ function api(onPassword?: () => { status: number; body: unknown }) {
         body: { factors: [], recovery_codes_remaining: 0, mfa_required: false, available_types: ["totp"] },
       };
     }
+    if (url.endsWith("/v1/me/identities")) {
+      return {
+        status: 200,
+        body: { identities: [], available_providers: [], has_password: true },
+      };
+    }
     if (url.includes("/v1/me/sessions")) return { status: 200, body: { sessions: [] } };
     return { status: 404, body: { error: { code: "NOT_FOUND", message: "x" } } };
   });
@@ -187,12 +193,12 @@ describe("personal account settings", () => {
     expect(screen.getByLabelText("Current password")).toHaveValue("");
   });
 
-  it("shows social sign-in as unavailable, with nothing to press", async () => {
+  it("shows linked sign-ins honestly when no external providers are enabled", async () => {
     api();
     renderScreen(<AccountPage />);
 
-    expect(await screen.findByText("Not available")).toBeInTheDocument();
     const section = screen.getByRole("region", { name: "Linked sign-ins" });
+    expect(await screen.findByText("No linked sign-ins yet")).toBeInTheDocument();
     expect(section.querySelector("button, a")).toBeNull();
   });
 });

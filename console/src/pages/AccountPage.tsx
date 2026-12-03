@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { FormSummary, FormSystem, useExplicitForm } from "../components/FormSystem";
 import { ErrorState, LoadingRegion, Skeleton } from "../components/states";
 import { api } from "../lib/api/client";
 import { ApiFailure, asFailure, useOrgId } from "../lib/api/queries";
 import { useAuth } from "../lib/auth/AuthProvider";
+import { LinkedIdentitiesSection } from "./LinkedIdentitiesSection";
 import { MyFactors } from "./MfaTab";
 import { SessionsTab } from "./SessionsTab";
 
@@ -106,17 +106,8 @@ export function AccountPage() {
         <h2 id="linked-heading" className="text-heading-2 font-medium text-text-primary">
           Linked sign-ins
         </h2>
-        {/*
-          docs/UI-UX/21's governance rule: never imply a capability that is not
-          shipped. Social sign-in arrives in Phase 4; until then this says so
-          plainly, with no button that looks like it would do something.
-        */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded border border-border bg-bg-surface p-4">
-          <Badge tone="muted">Not available</Badge>
-          <p className="text-body text-text-secondary">
-            Signing in with another account, such as Google or Microsoft, is not available on this
-            service yet.
-          </p>
+        <div className="mt-3">
+          <LinkedIdentitiesSection orgId={orgId} enabled={claims !== null} />
         </div>
       </section>
     </div>

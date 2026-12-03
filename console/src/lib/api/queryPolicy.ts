@@ -24,6 +24,7 @@ export const mutationInvalidations = {
     [...queryKeys.receivedGrants, orgId],
   ],
   mfa: (orgId: string | null): Invalidation => [[...queryKeys.mfa, orgId]],
+  identities: (orgId: string | null): Invalidation => [[...queryKeys.identities, orgId]],
   organization: (orgId: string | null): Invalidation => [[...queryKeys.organizations, orgId]],
   projects: (orgId: string | null): Invalidation => [[...queryKeys.projects, orgId]],
   projectGrants: (orgId: string | null, projectId: string | null): Invalidation => [
