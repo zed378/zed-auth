@@ -156,3 +156,33 @@ func TestIPv6PeersAreHandled(t *testing.T) {
 		t.Errorf("client IP = %q, want the header from a trusted IPv6 peer", got)
 	}
 }
+
+func TestTrustedHeaderIsCanonicalizedWithoutReducingToPrefix(t *testing.T) {
+	c := trusted(t)
+
+	cases := map[string]string{
+		"uppercase and expanded IPv6": "2001:DB8:0:0:0:0:0:1",
+		"mapped IPv4":                 "::ffff:203.0.113.7",
+	}
+	for name, value := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := c.Of(request(t, "172.18.0.1:5000", "CF-Connecting-IP", value))
+			want := map[string]string{
+				"uppercase and expanded IPv6": "2001:db8::1",
+				"mapped IPv4":                 "203.0.113.7",
+			}[name]
+			if got != want {
+				t.Fatalf("header %q resolved to %q, want %q", value, got, want)
+			}
+		})
+	}
+}
+
+func TestHeaderZoneHostPortAndJunkFallBackToPeer(t *testing.T) {
+	c := trusted(t)
+	for _, value := range []string{"fe80::1%eth0", "203.0.113.7:443", "203.0.113.7,198.51.100.9", "not-an-ip"} {
+		if got := c.Of(request(t, "172.18.0.1:5000", "CF-Connecting-IP", value)); got != "172.18.0.1" {
+			t.Errorf("header %q resolved to %q, want peer", value, got)
+		}
+	}
+}

@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P1-13: IPv6 clients counted by /64
+
+- The per-IP login bound and the social login quota can no longer be escaped by rotating addresses inside a /64 ([record](./records/2026-12-03-P1-13-ipv6-prefix.md)).
+
 ### 2026-12-03 - P0-14: staging synced with `c28fe74`, client address enabled
 
 - Per-IP rate limiting on staging now counts each client separately; `BL-05` closed ([record](./records/2026-12-03-P0-14-staging-sync-c28fe74.md)).

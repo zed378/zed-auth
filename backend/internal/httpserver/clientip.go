@@ -3,6 +3,7 @@ package httpserver
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 )
 
@@ -102,10 +103,14 @@ func (c ClientIP) Of(r *http.Request) string {
 		return peer
 	}
 
-	if net.ParseIP(value) == nil {
+	if strings.Contains(value, "%") {
 		return peer
 	}
-	return value
+	addr, err := netip.ParseAddr(value)
+	if err != nil {
+		return peer
+	}
+	return addr.Unmap().String()
 }
 
 func (c ClientIP) trusts(peer string) bool {

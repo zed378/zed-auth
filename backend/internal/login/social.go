@@ -110,7 +110,7 @@ func (h *Handler) SocialLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if flow.Quota != nil && !flow.Quota.Consume(r.Context(), string(provider)+":"+h.clientIP(r), h.now()).Allowed {
+	if flow.Quota != nil && !flow.Quota.Consume(r.Context(), string(provider)+":"+ratelimit.NetworkOf(h.clientIP(r)), h.now()).Allowed {
 		if isLinkStart && flow.AccountSettingsURL != "" {
 			h.redirectLinkResult(w, r, flow.AccountSettingsURL, provider, "failed")
 			return

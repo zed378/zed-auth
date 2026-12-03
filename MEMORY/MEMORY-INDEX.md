@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-03 | P1-13 | [IPv6 counted by /64](./records/2026-12-03-P1-13-ipv6-prefix.md) | BL-10 closed, ADR-034; not on staging |
 | 2026-12-03 | P0-14 | [Staging sync c28fe74, client address](./records/2026-12-03-P0-14-staging-sync-c28fe74.md) | BL-05 closed; gateway /32 trusted, counters verified separate |
 | 2026-12-03 | P1-13 | [Trusted client address](./records/2026-12-03-P1-13-trusted-client-address.md) | BL-05 code and deploy ready, staging not configured; BL-10 to BL-12 opened |
 | 2026-12-03 | P0-14 | [Staging sync with `ee54461`](./records/2026-12-03-P0-14-staging-sync-ee54461.md) | BL-06 checked live; acceptance 71/71; a cut-short probe left a fixture, removed |
