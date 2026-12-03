@@ -846,7 +846,6 @@ func (f fixture) secondClient(t *testing.T) (client.Record, client.Secret) {
 func TestIntrospectingALiveRefreshToken(t *testing.T) {
 	f := setup(t)
 	h := f.lifecycle(t)
-	h.ClientIP = func(*http.Request) string { return "192.0.2.44" }
 
 	body := decode(t, f.exchange(t, f.issueCode(t, nil)))
 	refresh, _ := body["refresh_token"].(string)
@@ -1045,6 +1044,7 @@ func TestARevocationIsAuditedWithoutTheToken(t *testing.T) {
 	f := setup(t)
 	f.handler.ClientIP = func(*http.Request) string { return "192.0.2.43" }
 	h := f.lifecycle(t)
+	h.ClientIP = func(*http.Request) string { return "192.0.2.44" }
 
 	body := decode(t, f.exchange(t, f.issueCode(t, nil)))
 	refresh, _ := body["refresh_token"].(string)
