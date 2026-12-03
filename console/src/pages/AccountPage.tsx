@@ -1,3 +1,5 @@
+import "./account.mobile.css";
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -41,7 +43,7 @@ export function AccountPage() {
   const accessDenied = me.isError && errorKind === "permission";
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-8">
+    <div className="account-settings mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-8">
       <h1 className="text-heading-1 font-medium text-text-primary">Your account</h1>
 
       <section aria-labelledby="profile-heading">
@@ -161,6 +163,7 @@ function PasswordForm({ policy }: { policy: Policy }) {
     `At least ${policy.min_length} characters`,
     ...(policy.require_uppercase ? ["At least one uppercase letter"] : []),
     ...(policy.breach_checked ? ["Not a password that has appeared in a known data breach"] : []),
+    // Not a policy setting: POST /v1/me/password refuses an unchanged password.
     "Different from your current password",
   ];
 
@@ -206,7 +209,7 @@ function PasswordForm({ policy }: { policy: Policy }) {
         {...form.field("confirm_password")}
       />
 
-      <div>
+      <div className="account-primary-actions">
         <Button
           type="submit"
           variant="primary"

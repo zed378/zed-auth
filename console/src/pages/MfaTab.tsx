@@ -382,7 +382,7 @@ function ScopedMyFactors({ orgId, returnPath }: { orgId: string | null; returnPa
         <p className="mt-3 text-small text-text-secondary">Unused recovery codes: {remaining}</p>
       ) : null}
 
-      <div className="mt-6 flex flex-wrap gap-2 border-t border-border pt-4">
+      <div className="account-primary-actions mt-6 flex flex-wrap gap-2 border-t border-border pt-4">
         {canTotp ? (
           <Button variant="primary" onClick={() => setEnrolling(true)}>
             Add authenticator app
@@ -647,7 +647,7 @@ export function RecoveryCodesDialog({ codes, onDone }: { codes: string[]; onDone
         <strong>These codes will not be shown again.</strong> Each one gets you into your account
         once if you lose your second factor. Keep them somewhere safe and private.
       </p>
-      <ul aria-label="Recovery codes" className="mt-3 grid grid-cols-2 gap-2 font-mono text-body">
+      <ul aria-label="Recovery codes" className="mt-3 grid grid-cols-1 gap-2 font-mono text-body tablet:grid-cols-2">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
@@ -662,7 +662,7 @@ export function RecoveryCodesDialog({ codes, onDone }: { codes: string[]; onDone
         </Button>
         <Button onClick={download}>Download</Button>
       </div>
-      <label className="mt-4 flex items-center gap-2 text-body text-text-primary">
+      <label className="mt-4 flex min-h-7 items-center gap-2 text-body text-text-primary">
         <input type="checkbox" checked={saved} onChange={(event) => setSaved(event.target.checked)} />
         I have saved these codes
       </label>

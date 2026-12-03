@@ -162,28 +162,6 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
       what="active sessions" onRetry={() => void sessions.refetch()}
       errorKind={kind === "network" ? "network" : "server"}
     >
-      {self ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Button
-            variant="primary"
-            loading={revokeOthers.isPending}
-            disabled={others.length === 0}
-            disabledReason="There are no other active sessions to revoke."
-            onClick={() => {
-              setNotice(null);
-              revokeOthers.mutate();
-            }}
-          >
-            Revoke all other sessions
-          </Button>
-          {notice !== null ? (
-            <p role={notice.failed ? "alert" : "status"} className="text-body text-text-secondary">
-              {notice.message}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
       {revoke.isPending && revoke.variables !== undefined ? (
         <p role="status" className="mb-4 flex flex-wrap items-center gap-3">
           <Button loading aria-label={`Revoking session on ${deviceOf(revoke.variables)}`}>
@@ -223,6 +201,28 @@ function ScopedSessions({ orgId, userId }: { orgId: string | null; userId: strin
       {self && others.length === 0 ? (
         // Not "no sessions": the one you are using always exists (card step 6).
         <p className="mt-3 text-body text-text-secondary">No other active sessions.</p>
+      ) : null}
+
+      {self ? (
+        <div className="account-primary-actions mt-4 flex flex-wrap items-center gap-3">
+          <Button
+            variant="primary"
+            loading={revokeOthers.isPending}
+            disabled={others.length === 0}
+            disabledReason="There are no other active sessions to revoke."
+            onClick={() => {
+              setNotice(null);
+              revokeOthers.mutate();
+            }}
+          >
+            Revoke all other sessions
+          </Button>
+          {notice !== null ? (
+            <p role={notice.failed ? "alert" : "status"} className="text-body text-text-secondary">
+              {notice.message}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       <ConfirmDialog
