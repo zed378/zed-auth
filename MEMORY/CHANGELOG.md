@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P0-14: staging synced with `bb9a21b`
+
+- IPv6 grouping by /64 is live on staging ([record](./records/2026-12-03-P0-14-staging-sync-bb9a21b.md)).
+
 ### 2026-12-03 - P1-13: IPv6 clients counted by /64
 
 - The per-IP login bound and the social login quota can no longer be escaped by rotating addresses inside a /64 ([record](./records/2026-12-03-P1-13-ipv6-prefix.md)).
