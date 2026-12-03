@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P0-14: staging synced with `ee54461`
+
+- The OAuth per-client bound is live and checked on staging ([record](./records/2026-12-03-P0-14-staging-sync-ee54461.md)).
+
 ### 2026-12-03 - P1-15: OAuth endpoints rate limited per client
 
 - Token, revocation and introspection are bounded for authenticated confidential clients ([record](./records/2026-12-03-P1-15-oauth-client-rate-limit.md)).

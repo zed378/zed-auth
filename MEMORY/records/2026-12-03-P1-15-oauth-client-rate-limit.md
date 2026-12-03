@@ -1,6 +1,6 @@
 # P1-15 — Per-client bound on the OAuth protocol endpoints (`BL-06`)
 
-Date: 2026-12-03. Result: implemented; not yet on staging.
+Date: 2026-12-03. Result: implemented; deployed and checked on staging the same day.
 
 ## Changed
 
@@ -19,5 +19,5 @@ Date: 2026-12-03. Result: implemented; not yet on staging.
 
 ## Open
 
-Staging deploy. Public clients remain unbounded until a trusted client address exists
+Public clients remain unbounded until a trusted client address exists
 (`BL-05`). The bounds are the owner's estimates, not load-tested.
