@@ -486,7 +486,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | **WIP** — lazy route chunks and direct-route guards; shared permission mapping remains · **Depends on** PF-02, P1-21 · **Surface** console · **Spec required** Yes — authorization surface |
+| **Status** | **WIP** — shared route permission module in place; destination across silent renewal and refresh stability remain ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Depends on** PF-02, P1-21 · **Surface** console · **Spec required** Yes — authorization surface |
 | **Plan refs** | `docs/UI-UX/08-PAGE-SPECIFICATIONS.md` § Cross-Screen Requirements, `docs/PLAN/08-AUTHORIZATION.md`, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md`, `docs/UI-UX/03-INFORMATION-ARCHITECTURE.md` § Depth Rule |
 
 **Goal** — Routes that a user's claims don't permit are **genuinely unreachable**, not merely hidden by CSS — the rule `docs/UI-UX/08` states as non-negotiable.
@@ -801,7 +801,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | WIP — secret rotation and redirect editor implemented; shared validation, per-item undo and full acceptance pending · **Gate** P1-18 · **Size** L · **Surface** console |
+| **Status** | **WIP** — secret rotation and per-row redirect editor in place; shared validation and live acceptance pending ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P1-18 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Applications tab), `docs/UI-UX/11-MICRO-INTERACTIONS.md` § Copy-to-Clipboard, `docs/UI-UX/15-FORM-UX.md`, `docs/PLAN/09-SECURITY.md` |
 
 **Goal** — Register applications and handle the one-time client secret reveal, which is the highest-consequence micro-interaction in the console.
@@ -930,7 +930,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-16, P1-20 · **Size** L · **Surface** console |
+| **Status** | **WIP** — organization list, create, suspend and reactivate; instance policies and audit have no endpoint ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P1-16, P1-20 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/08` (Organization list, Instance-wide policies, Instance audit log), `docs/UI-UX/03-INFORMATION-ARCHITECTURE.md`, `docs/PLAN/08-AUTHORIZATION.md` Part C |
 
 **Goal** — The `INSTANCE_OWNER` surface: the three screens most admins will never see.
@@ -1102,7 +1102,7 @@ Every task below inherits: the `docs/UI-UX/19` chain table, the twelve console-w
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P3-09, P3-02 · **Size** L · **Surface** console |
+| **Status** | **WIP** — narrow-width layout; real-device testing pending ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P3-09, P3-02 · **Size** L · **Surface** console |
 | **Plan refs** | `docs/UI-UX/16-MOBILE-UX.md`, `docs/UI-UX/08` § Responsive Scope, `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md` |
 
 **Goal** — The self-service surface, and the **only** console screen group requiring full mobile optimization — because end users, unlike admins, will reach it from a phone, often immediately after realizing they lost a device (`docs/UI-UX/16`, `docs/UI-UX/02` Journey 4).
@@ -1341,7 +1341,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P0-18 · **Size** L · **Surface** public-site |
+| **Status** | **WIP** — claims and calls to action audited; first paint and rendered accessibility unmeasured ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P0-18 · **Size** L · **Surface** public-site |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Detailed Spec: Landing Page, `docs/UI-UX/21-CONTENT-AND-COPY-STRATEGY.md`, `CLAUDE.md` |
 
 **Steps**
@@ -1362,7 +1362,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P0-18 · **Size** M · **Surface** public-site |
+| **Status** | **WIP** — about page current; disclosure address monitoring unverified ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P0-18 · **Size** M · **Surface** public-site |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Page Inventory, `docs/UI-UX/21-CONTENT-AND-COPY-STRATEGY.md`, `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` |
 
 **Steps**

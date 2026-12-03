@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P1-13: per-address bounds, audit addresses and a parallel batch
+
+- `/login/forgot`, password change and `/oauth/token` are bounded per address; audit events and the access log carry it; webhook delivery now finds organizations; console and public-site cards advanced ([record](./records/2026-12-03-P1-13-parallel-batch.md)).
+
 ### 2026-12-03 - P0-14: staging synced with `bb9a21b`
 
 - IPv6 grouping by /64 is live on staging ([record](./records/2026-12-03-P0-14-staging-sync-bb9a21b.md)).

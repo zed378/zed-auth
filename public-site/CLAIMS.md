@@ -52,7 +52,7 @@ What is *not* claimed, and what the status sentence exists to say: there is no h
 | "Every capability in the management console is available through the same public REST API." | **Design principle** | `docs/PLAN/02` FR-14, and enforced by `CLAUDE.md`. Neither surface exists yet, so nothing contradicts it. |
 | "cross-tenant isolation is a property of the database rather than of the code that queries it" | **Shipped** | `P0-08`: row-level security on every tenant-scoped table; the service refuses to start as a role that can bypass it. |
 | "an architecture decision record for every significant choice live in the repository" | **Shipped** | Fourteen ADRs in `MEMORY/DECISIONS.md`. |
-| "**Status.** In development, in phases. Single sign-on, the management API, roles and multiple organizations are built, and two-step verification, passkeys and refresh token rotation are in final testing. Delegation across organizations, social sign-in and SAML come next." | **Accurate** | Replaces "the authentication and authorization endpoints are being built", true at `P0-19` and false from `P1-26`. |
+| "Zed Auth is in active development. Shipped capabilities include single sign-on … project delegation, and SAML identity-provider sign-in. Users from a partner organization cannot yet sign in to your applications, so delegated roles do not appear in tokens." | **Accurate** | `PF-45`. Phases 1 to 3 as above; delegation `P4-01` to `P4-06`; SAML `P4-07` to `P4-09`, accepted on staging. Social login and webhooks are not listed. The limit is ADR-025. |
 
 ---
 

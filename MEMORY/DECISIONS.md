@@ -70,6 +70,31 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 
 ## Log
 
+### ADR-035 — Per-address bounds on password reset requests and the token endpoint
+
+| | |
+|---|---|
+| **Date** | 2026-12-03 |
+| **Status** | Accepted |
+| **Task** | `P1-13` (`BL-14`) |
+| **Deciders** | Project owner (limits and what counts) |
+
+**Context** — `/login/forgot` and `/oauth/token` had no bound by client address. ADR-033
+bounds only authenticated confidential clients, because a `client_id` is public.
+
+**Decision** — `/login/forgot`: 30 per hour per address. `/oauth/token`: 600 per minute per
+address, counting only public clients and failed client authentication. Addresses key as in
+ADR-034. Both fail open when Redis is unreachable (ADR-017).
+
+**Alternatives considered** — Counting every token request per address: a backend serving many
+users from one address would be throttled by its own legitimate traffic. A lower reset bound:
+offices behind one NAT would exhaust it.
+
+**Consequences** — Secret guessing and public-client abuse from one address are bounded.
+Public clients behind one NAT share 600 a minute. An attacker with many addresses is not stopped.
+
+**Plan impact** — `docs/PLAN/05` Rate Limiting amended.
+
 ### ADR-034 — Address-keyed counters group IPv6 clients by /64
 
 | | |

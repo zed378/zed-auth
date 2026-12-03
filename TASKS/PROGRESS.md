@@ -192,7 +192,7 @@ Sizes: `S` under half a day · `M` one to two days · `L` several days · `XL` m
 | P4-11 | Account linking and reconciliation | L | **WIP** — backend, abuse tests (ADR-032) and console screen done; real-link E2E, device pass and P4-10 acceptance open | P4-10 |
 | P4-12 | Webhooks | L | **WIP** — backend built and reviewed; disabled endpoints mailed to administrators and the event named `user.deactivated` (ADR-031); endpoint list paginated and capped at 20 per organization; real-receiver and staging acceptance open | P0-12 |
 | P4-13 | SCIM provisioning (optional) | L | **DROPPED** — deferred by project owner 2026-11-25; no named integration; DF-05 / ADR-029 | P1-19 |
-| P4-14 | Docs — delegation, SAML, social login | M | TODO | P4-06, P4-09, P4-10 |
+| P4-14 | Docs — delegation, SAML, social login | M | **WIP** — delegation and SAML guides verified; social login guide waits for P4-10 and P4-11 | P4-06, P4-09, P4-10 |
 | P4-15 | Phase 4 test suite | L | TODO | all above |
 | P4-16 | Phase 4 acceptance validation | M | TODO | P4-15 |
 
@@ -266,7 +266,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-09 | Breadcrumb | S | **REVIEW** — route-derived hierarchy, navigation and axe tests; adoption across nested screens pending | PF-02 |
 | PF-10 | Search Input — global and scoped | M | **REVIEW** — debounced queries, delayed feedback, current result announcements and URL filters; persistent shell adoption remains PF-14 | PF-02 |
 | PF-11 | Supporting components (tabs, step indicator, toast, copy, KPI card, pagination, error banner) | L | **REVIEW** — seven workbench groups, URL tabs/step example, clipboard feedback and cursor pagination; page/browser/AT acceptance pending | PF-02 |
-| PF-12 | Routing and permission-gated navigation | L | **WIP** — lazy route chunks and direct-route guards; shared permission mapping remains | PF-02, P1-21 |
+| PF-12 | Routing and permission-gated navigation | L | **WIP** — shared route permission module in place; destination across silent renewal and refresh stability remain | PF-02, P1-21 |
 | PF-13 | Navigation chrome and organization context | M | **WIP** — organization popup closes when refreshed context no longer offers a switch; broader navigation acceptance pending | PF-12, PF-09 |
 | PF-14 | Global search | M | **WIP** — bounded, server-scoped search with partial-result notice; manual accessibility pass open | PF-10, PF-12 |
 | PF-15 | Progressive disclosure rules | S | TODO | PF-13 |
@@ -282,19 +282,19 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 |---|---|---|---|---|
 | PF-21 | Organization Overview | L | **REVIEW** — policy summary, real drill-down links and activity states implemented; browser acceptance pending | P1-16 |
 | PF-22 | Project list | M | **WIP** — owner-only project deletion, confirmation and actionable resource blockers implemented; browser/live acceptance pending | P1-17 |
-| PF-23 | Applications tab | L | **WIP** — confirmed confidential-client secret rotation with 24-hour overlap and one-time reveal implemented; OIDC redirect editor and full acceptance pending | P1-18 |
+| PF-23 | Applications tab | L | **WIP** — secret rotation and per-row redirect editor in place; shared validation and live acceptance pending | P1-18 |
 | PF-24 | User list (incl. invite Flow 1) | L | **WIP** — list states and shared two-step invite form implemented; advisory paginated email-availability check and stale-result regressions pass; E2E and acceptance pending | P1-19 |
 | PF-25 | User detail shell + Profile tab | M | **WIP** — tab/profile baseline and explicit-save editor implemented; component and API-round-trip/history tests added; live E2E and acceptance pending | P1-19 |
 | PF-26 | Audit Log | M | **WIP** — readable baseline, filters, pagination and detail implemented; exclusive date upper-bound regression fixed; acceptance pending | P1-20 |
 | PF-27 | Organization Settings | M | **WIP** — name and domain editing; branding, logo upload and domain verification blocked on missing API; E2E pending | P1-16 |
-| PF-28 | Instance screens (org list, policies, audit) | L | TODO | P1-16, P1-20 |
+| PF-28 | Instance screens (org list, policies, audit) | L | **WIP** — organization list, create, suspend and reactivate; instance policies and audit have no endpoint | P1-16, P1-20 |
 | PF-29 | Organization switcher | M | **WIP** — existing switcher handles directory shrink without retaining or reopening a stale popup; broader acceptance pending | P2-08 |
 | PF-30 | Roles tab | M | **WIP** — open deletion consequences follow current grant counts and removed roles; full acceptance pending | P2-02 |
 | PF-31 | Authorizations tab + User Grants tab | L | **WIP** — connection-specific recovery and request-local retry for users, grants and roles; full acceptance pending | P2-03 |
 | PF-32 | Policies — Access tab | M | **WIP** — connection-specific organization/impact recovery preserves drafts; full acceptance pending | P2-10 |
 | PF-33 | Sessions tab (Flow 4) | M | **WIP** — pending feedback, relative last-active and device marker; Flow 4 E2E passes; visual and role-visibility checks open | P3-09 |
 | PF-34 | MFA tab | M | **WIP** — network read/action failures announced with retry, without claiming factor/code changes; live/manual acceptance pending | P3-02, P3-05 |
-| PF-35 | Personal account settings (mobile) | L | TODO | P3-09, P3-02 |
+| PF-35 | Personal account settings (mobile) | L | **WIP** — narrow-width layout; real-device testing pending | P3-09, P3-02 |
 | PF-36 | Project Grants tab (Flow 2) | L | **WIP** — current holder counts drive revocation and typed confirmation; full acceptance pending | P4-01 |
 | PF-37 | Granted Projects list (Flow 3) | L | **WIP** — open panels reflect external revocation and isolate organization/grant drafts; full acceptance pending | P4-02 |
 | PF-38 | Policies — ABAC tab (Flow 5) | L | TODO | P4B-04, P4B-05 |
@@ -313,8 +313,8 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | ID | Task | Size | Status | Gate |
 |---|---|---|---|---|
 | PF-43 | Layout and shared visual language | M | TODO | P0-18 |
-| PF-44 | Landing page | L | TODO | P0-18 |
-| PF-45 | About, Contact, Changelog | M | TODO | P0-18 |
+| PF-44 | Landing page | L | **WIP** — claims and calls to action audited; first paint and rendered accessibility unmeasured | P0-18 |
+| PF-45 | About, Contact, Changelog | M | **WIP** — about page current; disclosure address monitoring unverified | P0-18 |
 | PF-46 | Docs shell and generated API reference | L | **WIP** — user lifecycle guide, corrected console/delegation/SAML documentation and content guards; generated reference unchanged, full docs-shell acceptance pending | P0-16, P0-18 |
 | PF-47 | Security and trust page | M | TODO | P5-03 |
 
