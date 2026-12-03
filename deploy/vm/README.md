@@ -119,6 +119,52 @@ sudo "$EDITOR" /etc/zed-auth/env      # replace every REPLACE_ME
 
 Generate passwords with `openssl rand -base64 32`. Do not reuse one between `auth_owner` and `auth_app`: the whole point of the split is that compromising the service does not yield owner access.
 
+### 4a. Per-IP rate-limit client IP
+
+Without these two settings the service sees the proxy's address on every request,
+so the per-IP bound is one bound shared by all users. Both Compose files pass
+`AUTH_CLIENT_IP_HEADER` and `AUTH_TRUSTED_PROXY_CIDRS` to `authservice`; both
+default to empty. Set them in the environment file this host loads
+(`/etc/zed-auth/env` for the checked-in unit).
+
+**Host `cloudflared` tunnel** (`docker-compose.tunnel.yml`). The trusted peer is
+the gateway of the service's network:
+
+```bash
+sudo docker inspect --format '{{json .NetworkSettings.Networks}}' zedauth-authservice-1
+```
+
+Trust only that address, as a `/32`. If inspect shows `172.27.0.1`:
+
+```dotenv
+AUTH_CLIENT_IP_HEADER=CF-Connecting-IP
+AUTH_TRUSTED_PROXY_CIDRS=172.27.0.1/32
+```
+
+A valid but wrong CIDR produces no error: the header is ignored and every user
+stays in one bucket. A broad range such as `172.16.0.0/12` trusts every container
+on the host. The network's subnet is not pinned, so the gateway can change if the
+network is recreated; the watchdog alerts when the trusted ranges no longer
+include it.
+
+Recreate only `authservice`, from this directory in the checkout:
+
+```bash
+sudo docker compose --env-file /etc/zed-auth/env -f docker-compose.tunnel.yml \
+  up -d --no-deps --force-recreate authservice
+sudo docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' zedauth-authservice-1 \
+  | grep -E '^AUTH_CLIENT_IP_HEADER=|^AUTH_TRUSTED_PROXY_CIDRS='
+```
+
+If the watchdog is installed, re-run `watch/install.sh` so the installed copy has
+the gateway check.
+
+**Caddy** (`docker-compose.yml`). Use `X-Forwarded-For`, which the Caddyfile
+overwrites with the connecting address. Trust the Caddy container's current
+network address as a `/32`
+(`docker inspect --format '{{json .NetworkSettings.Networks}}' zed-auth-caddy-1`)
+and update it if that address changes. The watchdog does not check this variant.
+
 ### 4b. Metrics scrape token
 
 Required whenever `AUTH_ADMIN_ADDR` is not loopback — which includes this compose deployment, because the bind is `0.0.0.0` *inside* the container. The service cannot see what the host does or does not publish, and correctly declines to assume anything about it.

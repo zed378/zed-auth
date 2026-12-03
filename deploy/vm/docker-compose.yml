@@ -67,6 +67,8 @@ services:
     environment:
       AUTH_ENV: ${AUTH_ENV:?required}
       AUTH_ISSUER: ${AUTH_ISSUER:?required}
+      AUTH_CLIENT_IP_HEADER: ${AUTH_CLIENT_IP_HEADER:-}
+      AUTH_TRUSTED_PROXY_CIDRS: ${AUTH_TRUSTED_PROXY_CIDRS:-}
       # Optional social providers; secrets resolve from the read-only secrets mount.
       AUTH_SOCIAL_GOOGLE_CLIENT_ID: ${AUTH_SOCIAL_GOOGLE_CLIENT_ID:-}
       AUTH_SOCIAL_GOOGLE_CLIENT_SECRET_REF: ${AUTH_SOCIAL_GOOGLE_CLIENT_SECRET_REF:-}

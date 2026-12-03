@@ -125,6 +125,34 @@ check_state() {
     if [[ -z "$mounted" || "$mounted" != "$(stat -L -c '%d:%i' "$SECRETS_DIR" 2>/dev/null)" ]]; then
       problem "the running service is not mounted on the current secrets directory. Do not restart it"
     fi
+
+    local client_ip_header trusted_cidrs gateway
+    client_ip_header=$(env_value AUTH_CLIENT_IP_HEADER "$ENV_FILE")
+    if [[ -n "$client_ip_header" ]]; then
+      trusted_cidrs=$(env_value AUTH_TRUSTED_PROXY_CIDRS "$ENV_FILE")
+      if [[ -z "$trusted_cidrs" ]]; then
+        problem "AUTH_TRUSTED_PROXY_CIDRS is empty while AUTH_CLIENT_IP_HEADER is set"
+      elif [[ "${client_ip_header,,}" == "cf-connecting-ip" ]]; then
+        # A host tunnel reaches the service from its network gateway. A proxy
+        # container (Caddy, X-Forwarded-For) has its own address instead.
+        gateway=$(docker inspect "$SERVICE" --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' \
+          </dev/null 2>/dev/null) || gateway=""
+        if ! python3 -c '
+import ipaddress, sys
+try:
+    gateways = [ipaddress.ip_address(value) for value in sys.argv[1].split()]
+    networks = [
+        ipaddress.ip_network(value.strip(), strict=False)
+        for value in sys.argv[2].split(",") if value.strip()
+    ]
+except ValueError:
+    raise SystemExit(1)
+raise SystemExit(0 if any(gateway in network for gateway in gateways for network in networks) else 1)
+' "$gateway" "$trusted_cidrs"; then
+          problem "AUTH_TRUSTED_PROXY_CIDRS does not include service network gateway"
+        fi
+      fi
+    fi
   fi
 
   check_age "$STATE_DIR/db-backup.ok" "$BACKUP_MAX_HOURS" "database backup"
