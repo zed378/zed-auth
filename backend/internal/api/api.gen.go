@@ -191,8 +191,8 @@ type AdministeredOrganization struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -238,8 +238,7 @@ type AdministeredOrganizationList struct {
 // Application A registered OIDC client.
 //
 // `id` **is** the `client_id`. There is no separate field, because two
-// identifiers for one thing is how a console shows the wrong one
-// (`docs/PLAN/04` § applications).
+// identifiers for one thing is how a console shows the wrong one.
 type Application struct {
 	// AllowedOrigins Browser origins permitted to **read** a response obtained with this
 	// application's tokens — `scheme://host[:port]`, nothing more.
@@ -279,8 +278,8 @@ type Application struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -310,8 +309,8 @@ type Application struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -327,7 +326,7 @@ type Application struct {
 
 	// RedirectUris Matched by **exact string comparison** at authorization time, never
 	// by prefix or pattern. Prefix matching is the open-redirect
-	// vulnerability (`docs/PLAN/09` § Protection Against Common Attacks).
+	// vulnerability.
 	//
 	// Empty for a `saml` application, which participates in no redirect
 	// flow: an assertion goes to the registered `saml.acs_url` and
@@ -434,8 +433,8 @@ type ApplicationCreated struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -465,8 +464,8 @@ type ApplicationCreated struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -482,7 +481,7 @@ type ApplicationCreated struct {
 
 	// RedirectUris Matched by **exact string comparison** at authorization time, never
 	// by prefix or pattern. Prefix matching is the open-redirect
-	// vulnerability (`docs/PLAN/09` § Protection Against Common Attacks).
+	// vulnerability.
 	//
 	// Empty for a `saml` application, which participates in no redirect
 	// flow: an assertion goes to the registered `saml.acs_url` and
@@ -591,8 +590,8 @@ type AuthorizationCheck struct {
 		// The prefix has a real benefit: an id pasted into a support ticket is
 		// self-describing, and passing a project id where a user id belongs is
 		// visible on sight rather than at the database. What it cannot survive is
-		// being applied to only part of the surface. `docs/PLAN/04` makes every
-		// primary key a UUID, the access token's `org_id` claim is a UUID, and
+		// being applied to only part of the surface. Every primary key is a UUID,
+		// the access token's `org_id` claim is a UUID, and
 		// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 		// callers store as a user's permanent key.
 		//
@@ -640,8 +639,8 @@ type DelegatedGrantCreate struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -669,9 +668,8 @@ type DelegatedGrantList struct {
 	PageInfo *PageInfo `json:"page_info,omitempty"`
 }
 
-// Error The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// Error The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type Error struct {
 	Error struct {
 		// Code A stable, machine-readable code. Clients branch on this; `message` is
@@ -679,8 +677,7 @@ type Error struct {
 		//
 		// Deliberately coarse. A code per failure mode leaks internal structure
 		// and becomes an enumeration oracle — `USER_NOT_FOUND` versus
-		// `PERMISSION_DENIED` tells an attacker which addresses are registered
-		// (`docs/SECURITY/02` §12).
+		// `PERMISSION_DENIED` tells an attacker which addresses are registered.
 		Code ErrorCode `json:"code"`
 
 		// Details Field-level problems. Omitted when there are none.
@@ -688,7 +685,7 @@ type Error struct {
 
 		// Message Human-readable, safe to surface in a UI, and never containing a
 		// token, a password, a raw `/v1/authz/check` resource attribute,
-		// a stack trace, or a SQL fragment (`docs/PLAN/13`, `CLAUDE.md`).
+		// a stack trace, or a SQL fragment.
 		Message string `json:"message"`
 	} `json:"error"`
 }
@@ -698,8 +695,7 @@ type Error struct {
 //
 // Deliberately coarse. A code per failure mode leaks internal structure
 // and becomes an enumeration oracle — `USER_NOT_FOUND` versus
-// `PERMISSION_DENIED` tells an attacker which addresses are registered
-// (`docs/SECURITY/02` §12).
+// `PERMISSION_DENIED` tells an attacker which addresses are registered.
 type ErrorCode string
 
 // ErrorDetail One specific problem within a failed request. Present for
@@ -770,7 +766,7 @@ type EventList struct {
 // project. When set, the grant was made by another organization's
 // administrators through that Project Grant, its role keys are a subset
 // of what the grant delegates, and it confers nothing once the grant is
-// revoked (`docs/PLAN/08` Part C).
+// revoked.
 type Grant struct {
 	CreatedAt *time.Time `json:"created_at,omitempty"`
 
@@ -786,8 +782,8 @@ type Grant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -815,8 +811,8 @@ type Grant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -842,8 +838,8 @@ type GrantCreate struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -939,8 +935,8 @@ type LinkedIdentity struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -992,8 +988,8 @@ type Me struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1016,8 +1012,8 @@ type Me struct {
 		// The prefix has a real benefit: an id pasted into a support ticket is
 		// self-describing, and passing a project id where a user id belongs is
 		// visible on sight rather than at the database. What it cannot survive is
-		// being applied to only part of the surface. `docs/PLAN/04` makes every
-		// primary key a UUID, the access token's `org_id` claim is a UUID, and
+		// being applied to only part of the surface. Every primary key is a UUID,
+		// the access token's `org_id` claim is a UUID, and
 		// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 		// callers store as a user's permanent key.
 		//
@@ -1059,8 +1055,8 @@ type MfaFactor struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1190,7 +1186,7 @@ type OpenIDConfiguration struct {
 	EndSessionEndpoint            *string   `json:"end_session_endpoint,omitempty"`
 
 	// GrantTypesSupported Never contains `implicit` or `password`: both are ruled out
-	// permanently by `docs/PLAN/05` § Supported Grant Types, and advertising
+	// permanently, and advertising
 	// a grant this service refuses invites a client to build against it.
 	GrantTypesSupported              *[]string `json:"grant_types_supported,omitempty"`
 	IdTokenSigningAlgValuesSupported []string  `json:"id_token_signing_alg_values_supported"`
@@ -1237,8 +1233,8 @@ type Organization struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1257,7 +1253,7 @@ type Organization struct {
 	// support-ticket generator.
 	Name string `json:"name"`
 
-	// Settings The organization's policy (`docs/PLAN/08` Part B).
+	// Settings The organization's policy.
 	//
 	// **Unknown properties are rejected rather than stored.** A misspelled
 	// key kept silently becomes a policy that is not in force and looks like
@@ -1286,13 +1282,12 @@ type OrganizationStatus string
 
 // OrganizationCreate Note what cannot be set: `id`, `status`, `created_at`, and the instance.
 // Every one of those is server-set, and a request body with nowhere to put
-// them is why a mass-assignment attempt has nothing to land on
-// (`docs/SECURITY/02` §11).
+// them is why a mass-assignment attempt has nothing to land on.
 type OrganizationCreate struct {
 	Domain nullable.Nullable[string] `json:"domain,omitempty"`
 	Name   string                    `json:"name"`
 
-	// Settings The organization's policy (`docs/PLAN/08` Part B).
+	// Settings The organization's policy.
 	//
 	// **Unknown properties are rejected rather than stored.** A misspelled
 	// key kept silently becomes a policy that is not in force and looks like
@@ -1323,7 +1318,7 @@ type OrganizationList struct {
 	PageInfo *PageInfo `json:"page_info,omitempty"`
 }
 
-// OrganizationSettings The organization's policy (`docs/PLAN/08` Part B).
+// OrganizationSettings The organization's policy.
 //
 // **Unknown properties are rejected rather than stored.** A misspelled
 // key kept silently becomes a policy that is not in force and looks like
@@ -1377,7 +1372,7 @@ type OrganizationUpdate struct {
 	Domain nullable.Nullable[string] `json:"domain,omitempty"`
 	Name   *string                   `json:"name,omitempty"`
 
-	// Settings The organization's policy (`docs/PLAN/08` Part B).
+	// Settings The organization's policy.
 	//
 	// **Unknown properties are rejected rather than stored.** A misspelled
 	// key kept silently becomes a policy that is not in force and looks like
@@ -1422,7 +1417,7 @@ type PasswordChange struct {
 }
 
 // PermissionKey A permission a role carries, in `resource:action` form — `user:read`,
-// `billing:write` (`docs/PLAN/08` Part A).
+// `billing:write`.
 //
 // The resource may be dotted (`billing.invoice:read`) so a consumer
 // application can namespace its own vocabulary instead of inventing a
@@ -1459,8 +1454,8 @@ type Project struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1482,8 +1477,7 @@ type Project struct {
 }
 
 // ProjectCreate There is no `org_id` here. The organization comes from the path, and a
-// tenant taken from a request body is a tenant the caller can choose
-// (`docs/SECURITY/02` §11).
+// tenant taken from a request body is a tenant the caller can choose.
 type ProjectCreate struct {
 	Name string `json:"name"`
 }
@@ -1501,8 +1495,8 @@ type ProjectGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1531,8 +1525,8 @@ type ProjectGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1561,8 +1555,8 @@ type ProjectGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1585,8 +1579,8 @@ type ProjectGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1617,8 +1611,8 @@ type ProjectGrantCreate struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1662,8 +1656,8 @@ type ProjectGrantOwner struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1686,8 +1680,8 @@ type ProjectGrantOwner struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1713,8 +1707,8 @@ type ProjectGrantOwnerCreate struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1794,8 +1788,8 @@ type ReceivedGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1822,8 +1816,8 @@ type ReceivedGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1846,8 +1840,8 @@ type ReceivedGrant struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1906,8 +1900,8 @@ type ResetRequested struct {
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -1924,7 +1918,7 @@ type ResourceId = openapi_types.UUID
 // Role A named bundle of permission keys, belonging to exactly one project.
 //
 // Roles are scoped per project so that `admin` in one project cannot
-// imply `admin` in another (`docs/PLAN/08` Part A) — the failure that
+// imply `admin` in another — the failure that
 // prevents is the one nobody notices until it is an incident.
 type Role struct {
 	CreatedAt   time.Time `json:"created_at"`
@@ -1943,8 +1937,8 @@ type Role struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -1963,11 +1957,10 @@ type Role struct {
 	IsBuiltin bool `json:"is_builtin"`
 
 	// Key A role's stable identifier, unique within its project. `admin` in one
-	// project is unrelated to `admin` in another (`docs/PLAN/08` Part A).
+	// project is unrelated to `admin` in another.
 	//
 	// The character set is bounded because a role key appears inside a JWT
-	// claim key (`docs/PLAN/08` Part A § How Role Claims Get Into the Token),
-	// so it must not be able to change the shape of a token claim. The same
+	// claim key, so it cannot change the shape of a token claim. The same
 	// pattern is the `roles_key_shape` constraint in the database.
 	Key RoleKey `json:"key"`
 
@@ -1984,8 +1977,8 @@ type Role struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2006,11 +1999,10 @@ type RoleCreate struct {
 	DisplayName string `json:"display_name"`
 
 	// Key A role's stable identifier, unique within its project. `admin` in one
-	// project is unrelated to `admin` in another (`docs/PLAN/08` Part A).
+	// project is unrelated to `admin` in another.
 	//
 	// The character set is bounded because a role key appears inside a JWT
-	// claim key (`docs/PLAN/08` Part A § How Role Claims Get Into the Token),
-	// so it must not be able to change the shape of a token claim. The same
+	// claim key, so it cannot change the shape of a token claim. The same
 	// pattern is the `roles_key_shape` constraint in the database.
 	Key RoleKey `json:"key"`
 
@@ -2021,11 +2013,10 @@ type RoleCreate struct {
 }
 
 // RoleKey A role's stable identifier, unique within its project. `admin` in one
-// project is unrelated to `admin` in another (`docs/PLAN/08` Part A).
+// project is unrelated to `admin` in another.
 //
 // The character set is bounded because a role key appears inside a JWT
-// claim key (`docs/PLAN/08` Part A § How Role Claims Get Into the Token),
-// so it must not be able to change the shape of a token claim. The same
+// claim key, so it cannot change the shape of a token claim. The same
 // pattern is the `roles_key_shape` constraint in the database.
 type RoleKey = string
 
@@ -2206,8 +2197,8 @@ type Session struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2317,8 +2308,8 @@ type TotpEnrolment struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2381,8 +2372,8 @@ type User struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2453,8 +2444,8 @@ type UserCreated struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2568,8 +2559,8 @@ type WebhookDelivery struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2612,8 +2603,8 @@ type WebhookEndpoint struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2636,8 +2627,8 @@ type WebhookEndpoint struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2677,8 +2668,8 @@ type WebhookEndpointCreated struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2701,8 +2692,8 @@ type WebhookEndpointCreated struct {
 	// The prefix has a real benefit: an id pasted into a support ticket is
 	// self-describing, and passing a project id where a user id belongs is
 	// visible on sight rather than at the database. What it cannot survive is
-	// being applied to only part of the surface. `docs/PLAN/04` makes every
-	// primary key a UUID, the access token's `org_id` claim is a UUID, and
+	// being applied to only part of the surface. Every primary key is a UUID,
+	// the access token's `org_id` claim is a UUID, and
 	// OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 	// callers store as a user's permanent key.
 	//
@@ -2760,8 +2751,8 @@ type WebhookEventTypes = []string
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2784,8 +2775,8 @@ type ApplicationId = ResourceId
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2814,8 +2805,8 @@ type IdentityProvider = SocialProvider
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2844,8 +2835,8 @@ type PageToken = string
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2868,8 +2859,8 @@ type ProjectGrantId = ResourceId
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2892,8 +2883,8 @@ type ProjectId = ResourceId
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2916,8 +2907,8 @@ type RoleId = ResourceId
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2940,8 +2931,8 @@ type SessionId = ResourceId
 // The prefix has a real benefit: an id pasted into a support ticket is
 // self-describing, and passing a project id where a user id belongs is
 // visible on sight rather than at the database. What it cannot survive is
-// being applied to only part of the surface. `docs/PLAN/04` makes every
-// primary key a UUID, the access token's `org_id` claim is a UUID, and
+// being applied to only part of the surface. Every primary key is a UUID,
+// the access token's `org_id` claim is a UUID, and
 // OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
 // callers store as a user's permanent key.
 //
@@ -2955,29 +2946,24 @@ type SessionId = ResourceId
 // arrive everywhere at once or not at all.
 type UserId = ResourceId
 
-// BadRequest The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// BadRequest The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type BadRequest = Error
 
-// Conflict The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// Conflict The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type Conflict = Error
 
-// Forbidden The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// Forbidden The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type Forbidden = Error
 
-// InternalError The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// InternalError The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type InternalError = Error
 
-// NotFound The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// NotFound The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type NotFound = Error
 
 // OAuthRateLimited OAuth 2.1's error shape (RFC 6749 § 5.2), used by the protocol
@@ -2985,14 +2971,12 @@ type NotFound = Error
 // returns, because this is what a consumer's OAuth library parses.
 type OAuthRateLimited = OAuthError
 
-// RateLimited The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// RateLimited The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type RateLimited = Error
 
-// Unauthorized The error envelope for every non-2xx response, without exception
-// (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-// writes one error path rather than one per endpoint.
+// Unauthorized The error envelope for every non-2xx response, without exception. One
+// shape means a client writes one error path rather than one per endpoint.
 type Unauthorized = Error
 
 // StartMyIdentityLinkParams defines parameters for StartMyIdentityLink.
@@ -3001,7 +2985,7 @@ type StartMyIdentityLinkParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3011,7 +2995,7 @@ type RegenerateMyRecoveryCodesParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3021,7 +3005,7 @@ type BeginMyTotpEnrolmentParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3044,7 +3028,7 @@ type ChangeMyPasswordParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3067,7 +3051,7 @@ type RevokeMyOtherSessionsParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3090,7 +3074,7 @@ type CreateOrganizationParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3103,7 +3087,7 @@ type DeleteOrganizationParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3154,7 +3138,7 @@ type AssignProjectGrantOwnerParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3164,7 +3148,7 @@ type RemoveProjectGrantOwnerParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3187,7 +3171,7 @@ type AssignDelegatedRolesParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3197,7 +3181,7 @@ type RemoveDelegatedRolesParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3220,7 +3204,7 @@ type CreateProjectParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3230,7 +3214,7 @@ type DeleteProjectParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3253,7 +3237,7 @@ type CreateApplicationParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3263,7 +3247,7 @@ type DeleteApplicationParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3286,7 +3270,7 @@ type RotateApplicationSecretParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3309,7 +3293,7 @@ type CreateProjectGrantParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3319,7 +3303,7 @@ type RevokeProjectGrantParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3342,7 +3326,7 @@ type CreateRoleParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3368,7 +3352,7 @@ type CreateUserParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3378,7 +3362,7 @@ type DeactivateUserParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3388,7 +3372,7 @@ type GrantRolesToUserParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3398,7 +3382,7 @@ type ResetUserMfaParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3408,7 +3392,7 @@ type ResetUserPasswordParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
@@ -3418,7 +3402,7 @@ type ReactivateUserParams struct {
 	// request with the same key returns the original result rather than
 	// creating a second resource — which matters most for automated
 	// provisioning, where a network timeout is indistinguishable from a
-	// failure (`docs/PLAN/05` Part B).
+	// failure.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 

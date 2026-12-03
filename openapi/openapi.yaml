@@ -424,6 +424,11 @@ paths:
         before anything is redeemed or revoked. Public clients are
         not counted against a per-client bound.
 
+        Requests from public clients, and requests whose client
+        authentication fails, are instead bounded to 600 a minute for each
+        client address (an IPv6 /64). A confidential client that
+        authenticates is not affected by other traffic from its address.
+
         Exchanges an authorization code, a refresh token, or client
         credentials for tokens. It is the highest-volume, most latency-sensitive
         endpoint in the system.
@@ -6308,8 +6313,9 @@ components:
 
     OAuthRateLimited:
       description: |
-        The authenticated client has used its allowance for this endpoint. Wait
-        for `Retry-After` and repeat the same request.
+        The authenticated client, or on the token endpoint the calling address,
+        has used its allowance. Wait for `Retry-After` and repeat the same
+        request.
       headers:
         X-RateLimit-Limit:
           description: Requests permitted in the current window.

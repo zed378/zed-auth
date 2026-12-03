@@ -659,6 +659,7 @@ func run() error {
 	// RP-initiated logout (P1-10). Shares the login package because the
 	// confirmation interstitial is the same kind of browser page.
 	logoutHandler := &login.LogoutHandler{
+		IP:        clientIP,
 		Issuer:    cfg.Issuer,
 		Clients:   clientLookup{store: clients, db: db},
 		Sessions:  sessions,
