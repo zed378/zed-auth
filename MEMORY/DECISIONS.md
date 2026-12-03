@@ -70,6 +70,24 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 
 ## Log
 
+### ADR-034 — Address-keyed counters group IPv6 clients by /64
+
+| | |
+|---|---|
+| **Date** | 2026-12-03 |
+| **Status** | Accepted |
+| **Task** | `P1-13` (`BL-10`) |
+| **Deciders** | Project owner (prefix length) |
+
+**Context** — An IPv6 client usually controls a whole /64, so a counter per address gives it
+an unlimited supply of fresh counters.
+
+**Decision** — Counters key on the /64. IPv4 and IPv4-mapped addresses key on the IPv4
+address. Audit records keep the full address.
+
+**Consequences** — Rotation inside a /64 no longer escapes a bound. Users sharing a /64 share
+it. Holders of shorter prefixes still get several counters.
+
 ### ADR-033 — The OAuth per-client bound counts only authenticated confidential clients
 
 | | |

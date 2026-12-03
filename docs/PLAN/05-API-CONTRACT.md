@@ -53,7 +53,7 @@ GET  /oidc/logout                        → end-session (single logout)
 
 ### Rate Limiting & Brute-Force Protection
 
-Limit login attempts per account (cooldown, not permanent lockout) and per IP (credential stuffing protection); CAPTCHA after repeated failures is optional/later phase.
+Limit login attempts per account (cooldown, not permanent lockout) and per IP (credential stuffing protection; an IPv6 client is counted by its /64, ADR-034); CAPTCHA after repeated failures is optional/later phase.
 
 ## Part B — Management REST API
 

@@ -195,5 +195,5 @@ func AddressKey(address string) string {
 
 // IPKey is the per-IP counter's key.
 func IPKey(ip string) string {
-	return "ratelimit:login:ip:" + ip
+	return "ratelimit:login:ip:" + NetworkOf(ip)
 }

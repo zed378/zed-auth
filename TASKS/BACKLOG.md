@@ -932,6 +932,8 @@ validation finishes. [Remediation record](../MEMORY/records/2026-11-25-BL-11-dep
 
 ### BL-10 — Nothing catches a query that reads an RLS-protected table under instance scope
 
+**Closed 2026-12-03** with a /64 prefix ([record](../MEMORY/records/2026-12-03-P1-13-ipv6-prefix.md), ADR-034).
+
 **Found**: 2026-09-21, after the second occurrence. **Affects**: every `WithInstanceScope` call site, and `BL-08`'s janitor before it is written.
 
 `postgres.withScope` sets `app.current_org_id` to the empty string for instance scope, so `current_org_id()` is NULL and every tenant policy evaluates false. Its own comment states the intent: *"Instance-scoped work therefore still cannot read a policy-protected table by accident — it has to query something not under RLS, or the caller has to be the owner."*
