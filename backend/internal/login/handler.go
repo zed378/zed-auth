@@ -725,7 +725,7 @@ func (h *Handler) authenticate(
 	if decision.Challenge {
 		// No session, no cookie, no resumed authorization. The password is
 		// proven and that is all that has happened.
-		h.auditChallenged(ctx, user, pending)
+		h.auditChallenged(r, user, pending)
 		return attempt{
 			result: resultChallenge,
 			handle: decision.Handle,
@@ -757,7 +757,7 @@ func (h *Handler) authenticate(
 			break
 		}
 
-		handle, enrolment, err := h.beginForcedEnrolment(ctx, user, pending)
+		handle, enrolment, err := h.beginForcedEnrolment(r, user, pending)
 		if err != nil {
 			return attempt{result: resultError, err: err}, session.Session{}, nil
 		}

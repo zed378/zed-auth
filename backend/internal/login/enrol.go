@@ -156,14 +156,15 @@ func enrolFromRequest(r *http.Request) (string, bool) {
 
 // beginForcedEnrolment creates the pending factor and the state behind the page.
 func (h *Handler) beginForcedEnrolment(
-	ctx context.Context, user authn.User, pending authorize.Pending,
+	r *http.Request, user authn.User, pending authorize.Pending,
 ) (handle string, enrolment mfa.Enrolment, err error) {
-	return h.beginForcedEnrolmentWithMethod(ctx, user, pending, "")
+	return h.beginForcedEnrolmentWithMethod(r, user, pending, "")
 }
 
 func (h *Handler) beginForcedEnrolmentWithMethod(
-	ctx context.Context, user authn.User, pending authorize.Pending, method string,
+	r *http.Request, user authn.User, pending authorize.Pending, method string,
 ) (handle string, enrolment mfa.Enrolment, err error) {
+	ctx := r.Context()
 	if h.Enrol == nil || h.Enrolments == nil {
 		return "", mfa.Enrolment{}, errors.New("login: forced enrolment is not configured")
 	}
@@ -188,7 +189,7 @@ func (h *Handler) beginForcedEnrolmentWithMethod(
 		return "", mfa.Enrolment{}, err
 	}
 
-	h.auditEnrolmentForced(ctx, user, pending)
+	h.auditEnrolmentForced(r, user, pending)
 	return handle, enrolment, nil
 }
 
@@ -384,7 +385,7 @@ func (h *Handler) submitEnrolment(w http.ResponseWriter, r *http.Request) {
 	// Recovery codes arrive with the factor (P3-04 step 1), shown once, before
 	// the sign-in completes. Until P3-12 this flow issued none, so a user forced
 	// through enrolment had a factor and no way back if they lost it.
-	codes, err := h.enrolmentCodes(r.Context(), state)
+	codes, err := h.enrolmentCodes(r, state)
 	if err != nil {
 		h.serverError(w, r, "issuing recovery codes at enrolment", err)
 		return
@@ -406,7 +407,8 @@ func (h *Handler) submitEnrolment(w http.ResponseWriter, r *http.Request) {
 //
 // None when the deployment wires no store, or when the user already has codes —
 // issuing a new batch would silently invalidate ones somebody wrote down.
-func (h *Handler) enrolmentCodes(ctx context.Context, state EnrolState) ([]string, error) {
+func (h *Handler) enrolmentCodes(r *http.Request, state EnrolState) ([]string, error) {
+	ctx := r.Context()
 	if h.EnrolRecovery == nil {
 		return nil, nil
 	}
@@ -424,6 +426,7 @@ func (h *Handler) enrolmentCodes(ctx context.Context, state EnrolState) ([]strin
 		}
 		return h.Audit.Write(ctx, tx, audit.Event{
 			OrgID: state.OrgID, ActorUserID: state.UserID, Type: audit.EventMFACodesIssued,
+			IP:      h.clientIP(r),
 			Payload: map[string]any{"count": len(codes), "initiator": "forced-enrolment"},
 		})
 	})
@@ -472,7 +475,7 @@ func (h *Handler) completeEnrolment(
 	http.SetCookie(w, clearEnrolCookie())
 	http.SetCookie(w, session.Cookie(out.token))
 
-	h.auditEnrolled(ctx, state)
+	h.auditEnrolled(r, state)
 	h.count(OutcomeSuccess)
 
 	h.Authorization.Resume(w, r, id, current)
@@ -517,7 +520,8 @@ func (h *Handler) enrolmentGone(w http.ResponseWriter, r *http.Request, page Pag
 
 // --- audit ---------------------------------------------------------------------------------
 
-func (h *Handler) auditEnrolmentForced(ctx context.Context, user authn.User, pending authorize.Pending) {
+func (h *Handler) auditEnrolmentForced(r *http.Request, user authn.User, pending authorize.Pending) {
+	ctx := r.Context()
 	if h.Audit == nil {
 		return
 	}
@@ -526,6 +530,7 @@ func (h *Handler) auditEnrolmentForced(ctx context.Context, user authn.User, pen
 			OrgID:       user.OrgID,
 			ActorUserID: user.ID,
 			Type:        audit.EventMFAEnrolmentForced,
+			IP:          h.clientIP(r),
 			Payload:     map[string]any{"client_id": pending.App.ID},
 		})
 	})
@@ -534,7 +539,8 @@ func (h *Handler) auditEnrolmentForced(ctx context.Context, user authn.User, pen
 	}
 }
 
-func (h *Handler) auditEnrolled(ctx context.Context, state EnrolState) {
+func (h *Handler) auditEnrolled(r *http.Request, state EnrolState) {
+	ctx := r.Context()
 	if h.Audit == nil {
 		return
 	}
@@ -543,6 +549,7 @@ func (h *Handler) auditEnrolled(ctx context.Context, state EnrolState) {
 			OrgID:       state.OrgID,
 			ActorUserID: state.UserID,
 			Type:        audit.EventMFAEnrolled,
+			IP:          h.clientIP(r),
 			// The factor TYPE, never its secret and never the code that proved
 			// it.
 			Payload: map[string]any{"factor_type": string(mfa.TypeTOTP), "forced": true},
