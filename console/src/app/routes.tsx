@@ -18,6 +18,7 @@ const ProjectsPage = lazy(() => import("../pages/ProjectsPage").then(({ Projects
 const RolesPage = lazy(() => import("../pages/RolesPage").then(({ RolesPage }) => ({ default: RolesPage })));
 const UserDetailPage = lazy(() => import("../pages/UserDetailPage").then(({ UserDetailPage }) => ({ default: UserDetailPage })));
 const UsersPage = lazy(() => import("../pages/UsersPage").then(({ UsersPage }) => ({ default: UsersPage })));
+const InstanceOrganizationsPage = lazy(() => import("../pages/InstanceOrganizationsPage").then(({ InstanceOrganizationsPage }) => ({ default: InstanceOrganizationsPage })));
 
 function RouteLoading() {
   return (
@@ -146,6 +147,7 @@ export function AppRoutes() {
           </RequireAuth>
         }
       />
+      <Route path="/instance/organizations" element={<RequireAuth roles={["INSTANCE_OWNER"]}><InstanceOrganizationsPage /></RequireAuth>} />
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
