@@ -158,6 +158,7 @@ Full authorization semantics (RBAC roles, Project Grants, ABAC policies) are doc
 ### Rate Limiting, Idempotency, Webhooks
 
 - Rate limits applied per `client_id`/API key (not just IP), with standard `X-RateLimit-*` headers.
+- Protocol endpoints that authenticate a client (added 2026-12-03, `BL-06`), per client per minute: `/oauth/token` 600, `/oauth/revoke` 600, `/oauth/introspect` 6000. Counted only after a confidential client has authenticated: a `client_id` is public, so public clients and failed authentications spend nothing. Over the bound: `429` with `Retry-After` and an OAuth error body (`temporarily_unavailable`), before any code or token is redeemed or revoked. Like `/v1`, the bound fails open if its store is unreachable (ADR-017).
 - `POST` endpoints support an `Idempotency-Key` header to make automated provisioning retries safe.
 - Webhooks (later phase) for `user.created`, `user.deleted`, `role.assigned`, `role.revoked`, `login.success`, `login.failed`.
 

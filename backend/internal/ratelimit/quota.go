@@ -61,6 +61,17 @@ var PerClient = Quota{Limit: 600, Window: time.Minute}
 // failures.
 var PerClientAuthz = Quota{Limit: 6000, Window: time.Minute}
 
+// The bounds on the OAuth protocol endpoints that authenticate a client
+// (BL-06). Counted only for a confidential client that has proved its secret: a
+// client id is public, so a bound anybody could spend would let a stranger lock
+// an application out.
+var (
+	PerClientToken  = Quota{Limit: 600, Window: time.Minute}
+	PerClientRevoke = Quota{Limit: 600, Window: time.Minute}
+	// Introspection is on a resource server's hot path, like /v1/authz/check.
+	PerClientIntrospect = Quota{Limit: 6000, Window: time.Minute}
+)
+
 // Verdict is what a quota check answers, and it is shaped to be the headers.
 //
 // Every field is reported on EVERY response, not only on a refusal. A client

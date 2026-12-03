@@ -1010,6 +1010,8 @@ The failure mode when code does it anyway is the worst available. A `SELECT` ret
 
 ### BL-06 — The OAuth endpoints are not behind the per-client rate limiter
 
+**Closed 2026-12-03** for confidential clients ([record](../MEMORY/records/2026-12-03-P1-15-oauth-client-rate-limit.md), ADR-033).
+
 **Affects**: `/oauth/token`, `/oauth/introspect`, `/oauth/revoke`.
 
 `P1-15` built the mechanism `PG-19` asked for and wired it to `/v1` only. The three protocol endpoints that take client credentials are still unbounded per client.

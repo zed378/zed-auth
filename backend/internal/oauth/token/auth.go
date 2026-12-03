@@ -37,6 +37,8 @@ const (
 	ErrUnsupportedGrantType = "unsupported_grant_type"
 	ErrInvalidScope         = "invalid_scope"
 	ErrServerError          = "server_error"
+	// ErrTemporarilyUnavailable accompanies a 429; RFC 6749 names no rate limit code.
+	ErrTemporarilyUnavailable = "temporarily_unavailable"
 )
 
 // Error is an OAuth error with the status it travels on.

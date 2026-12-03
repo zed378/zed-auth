@@ -103,6 +103,11 @@ type LifecycleHandler struct {
 	Observer LifecycleObserver
 	Log      *slog.Logger
 
+	// Per-client bounds, separate so introspection traffic cannot spend the
+	// allowance a revocation needs. Nil leaves the endpoint unbounded.
+	IntrospectQuota ClientQuota
+	RevokeQuota     ClientQuota
+
 	Now func() time.Time
 }
 
@@ -154,6 +159,11 @@ func (h *LifecycleHandler) now() time.Time {
 func (h *LifecycleHandler) Introspect(w http.ResponseWriter, r *http.Request) {
 	app, form, err := h.authenticate(r, introspectionRequiresConfidential)
 	if err != nil {
+		h.count("introspect", OutcomeRefused)
+		h.writeError(w, err)
+		return
+	}
+	if err := spendClientQuota(r.Context(), w, h.IntrospectQuota, app, h.now()); err != nil {
 		h.count("introspect", OutcomeRefused)
 		h.writeError(w, err)
 		return
@@ -238,6 +248,11 @@ func (h *LifecycleHandler) describe(found resolved) map[string]any {
 func (h *LifecycleHandler) Revoke(w http.ResponseWriter, r *http.Request) {
 	app, form, err := h.authenticate(r, revocationAdmitsPublic)
 	if err != nil {
+		h.count("revoke", OutcomeRefused)
+		h.writeError(w, err)
+		return
+	}
+	if err := spendClientQuota(r.Context(), w, h.RevokeQuota, app, h.now()); err != nil {
 		h.count("revoke", OutcomeRefused)
 		h.writeError(w, err)
 		return

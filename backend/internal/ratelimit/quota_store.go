@@ -120,7 +120,7 @@ func (q *Quotas) unavailable(err error) {
 		q.observer.Unavailable()
 	}
 	if q.log != nil {
-		q.log.Warn("the request quota could not reach its store; management calls are proceeding unlimited",
+		q.log.Warn("the request quota could not reach its store; requests are proceeding unlimited",
 			"error", err.Error())
 	}
 }
