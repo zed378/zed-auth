@@ -367,7 +367,7 @@ func TestAccessLog_DoesNotLogQueryString(t *testing.T) {
 	var buf strings.Builder
 	log := observability.NewLogger(&buf, observability.Options{Level: "info", Format: "json"})
 
-	h := AccessLog(log)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := AccessLog(log, nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
@@ -677,5 +677,37 @@ func TestDiscoveryDocumentLeadsToTheKeySet(t *testing.T) {
 	if len(keySet.Keys) != 1 || keySet.Keys[0].KID != pair.KID {
 		t.Errorf("JWKS reached through discovery = %+v, want the one current key %q",
 			keySet.Keys, pair.KID)
+	}
+}
+
+func TestAccessLogUsesInjectedAddress(t *testing.T) {
+	for _, configured := range []bool{true, false} {
+		var buf strings.Builder
+		log := observability.NewLogger(&buf, observability.Options{Level: "info", Format: "json"})
+		var resolve func(*http.Request) string
+		want := ""
+		if configured {
+			want = "192.0.2.41"
+			resolve = func(*http.Request) string { return want }
+		}
+		h := AccessLog(log, resolve)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusUnauthorized) }))
+		r := httptest.NewRequest(http.MethodPost, "/oauth/token?token=QUERY_SECRET", strings.NewReader("BODY_SECRET"))
+		r.Header.Set("X-Forwarded-For", "198.51.100.99")
+		r.Header.Set("Authorization", "Bearer HEADER_SECRET")
+		r.RemoteAddr = "203.0.113.99:1234"
+		h.ServeHTTP(httptest.NewRecorder(), r)
+		out := buf.String()
+		var entry map[string]any
+		if err := json.Unmarshal([]byte(out), &entry); err != nil {
+			t.Fatal(err)
+		}
+		if entry["client_ip"] != want {
+			t.Errorf("wrong resolved address: %s", out)
+		}
+		for _, forbidden := range []string{"198.51.100.99", "203.0.113.99", "QUERY_SECRET", "BODY_SECRET", "HEADER_SECRET"} {
+			if strings.Contains(out, forbidden) {
+				t.Errorf("log leaked %q: %s", forbidden, out)
+			}
+		}
 	}
 }

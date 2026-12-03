@@ -215,7 +215,11 @@ func (h *Handler) issue(
 		// claims, so an assertion that was issued and an event that says so
 		// cannot come apart (F-8).
 		if h.Audit != nil {
-			return h.Audit.SAMLAuthenticated(r.Context(), tx, reg.OrgID, current.UserID, reg.EntityID)
+			ip := ""
+			if h.ClientIP != nil {
+				ip = h.ClientIP(r)
+			}
+			return h.Audit.SAMLAuthenticated(r.Context(), tx, reg.OrgID, current.UserID, reg.EntityID, ip)
 		}
 		return nil
 	}); err != nil {

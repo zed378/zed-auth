@@ -448,6 +448,7 @@ func run() error {
 	// would be duplicating the rule that says a client may only see or destroy
 	// its own tokens.
 	lifecycleHandler := &token.LifecycleHandler{
+		ClientIP:        clientIP.Of,
 		IntrospectQuota: clientQuotas.WithQuota(ratelimit.PerClientIntrospect, "oauth_introspect"),
 		RevokeQuota:     clientQuotas.WithQuota(ratelimit.PerClientRevoke, "oauth_revoke"),
 		Issuer:          cfg.Issuer,
@@ -765,6 +766,7 @@ func run() error {
 		Subjects:  samlapi.NewSubjectStore(),
 		Requests:  saml.NewRequests(),
 		Audit:     samlapi.NewAuditWriter(auditor),
+		ClientIP:  clientIP.Of,
 		Log:       log,
 	}
 
@@ -1064,6 +1066,7 @@ func run() error {
 		// comment on config.HTTPConfig.TrustProxyHeaders. Defaults to false,
 		// so a deployment behind a proxy that forwards client headers
 		// untouched is safe by default rather than by accident.
+		ClientIP:          clientIP.Of,
 		TrustProxyHeaders: cfg.HTTP.TrustProxyHeaders,
 	})
 

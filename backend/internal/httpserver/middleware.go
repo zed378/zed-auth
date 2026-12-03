@@ -116,7 +116,7 @@ func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter 
 // It deliberately logs the URL *path* and never the raw query string: the query
 // string on /oauth/authorize carries code_challenge and state, and on the
 // callback it can carry an authorization code (docs/PLAN/13-OBSERVABILITY.md).
-func AccessLog(log *slog.Logger) func(http.Handler) http.Handler {
+func AccessLog(log *slog.Logger, clientIP func(*http.Request) string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if isProbe(r.URL.Path) {
@@ -133,6 +133,10 @@ func AccessLog(log *slog.Logger) func(http.Handler) http.Handler {
 				return
 			}
 
+			ip := ""
+			if clientIP != nil {
+				ip = clientIP(r)
+			}
 			start := time.Now()
 			rec := &statusRecorder{ResponseWriter: w}
 
@@ -156,6 +160,7 @@ func AccessLog(log *slog.Logger) func(http.Handler) http.Handler {
 			}
 
 			log.LogAttrs(r.Context(), level, "http request",
+				slog.String("client_ip", ip),
 				slog.String("method", r.Method),
 				slog.String("path", r.URL.Path),
 				slog.Int("status", status),

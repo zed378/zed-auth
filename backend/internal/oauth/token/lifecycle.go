@@ -107,6 +107,7 @@ type LifecycleHandler struct {
 	// allowance a revocation needs. Nil leaves the endpoint unbounded.
 	IntrospectQuota ClientQuota
 	RevokeQuota     ClientQuota
+	ClientIP        func(*http.Request) string
 
 	Now func() time.Time
 }
@@ -276,7 +277,11 @@ func (h *LifecycleHandler) Revoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	revoked, err := h.destroy(r.Context(), app, found)
+	ip := ""
+	if h.ClientIP != nil {
+		ip = h.ClientIP(r)
+	}
+	revoked, err := h.destroy(withAuditIP(r.Context(), ip), app, found)
 	if err != nil {
 		if h.Log != nil {
 			h.Log.Error("revoking a token failed", "client_id", app.ID, "error", err.Error())
@@ -366,6 +371,7 @@ func (h *LifecycleHandler) destroy(
 			OrgID:       app.OrgID,
 			ActorUserID: userID,
 			Type:        audit.EventTokenRevoked,
+			IP:          auditIP(ctx),
 			Payload: map[string]any{
 				// The client, the user, the count and the kind. NEVER the
 				// token or its hash: the audit log has a 24-month retention,

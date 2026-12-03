@@ -205,6 +205,7 @@ type Deps struct {
 	// TrustProxyHeaders must be true only when a proxy in front of this service
 	// strips client-supplied correlation headers. See RequestID.
 	TrustProxyHeaders bool
+	ClientIP          func(*http.Request) string
 }
 
 // New builds a Server with the standard middleware chain and the routes that
@@ -290,7 +291,7 @@ func New(cfg config.HTTPConfig, deps Deps) *Server {
 	//                     endpoints authenticate differently.
 	mux.Use(RequestID(deps.TrustProxyHeaders))
 	mux.Use(Recover(deps.Logger))
-	mux.Use(AccessLog(deps.Logger))
+	mux.Use(AccessLog(deps.Logger, deps.ClientIP))
 	if deps.Metrics != nil {
 		// Labelled by the chi route PATTERN, not the concrete path: the
 		// pattern gives one time series per endpoint, while the path would
