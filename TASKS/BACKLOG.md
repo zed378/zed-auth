@@ -1051,6 +1051,8 @@ This is now a wiring task rather than a design one: `ratelimit.NewQuotas` is reu
 
 ### BL-05 — `AUTH_CLIENT_IP_HEADER` is not set on staging, so per-IP rate limiting sees one client
 
+**Closed 2026-12-03**: enabled and verified on staging ([record](../MEMORY/records/2026-12-03-P0-14-staging-sync-c28fe74.md)). The text below is the history.
+
 **Found**: 2026-09-10, building `P1-13`. **Affects**: staging only.
 
 `cloudflared` runs as a host service and reaches the published port, so the service sees the Docker gateway as `RemoteAddr` for **every request in the world**. `P1-13`'s per-IP bound computed from that is not a per-IP bound; it is a global one, and a single attacker could reach it and lock every user out of the service.
