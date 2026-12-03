@@ -33,6 +33,8 @@ cat >"$T/state-dir/.env" <<EOF
 AUTH_ENV='staging'
 AUTH_MFA_SEAL_KEY_REF='file:/etc/zed-auth/secrets/mfa-seal-key'
 AUTH_POSTGRES_OWNER_PASSWORD='\$(touch $T/evaluated)'
+AUTH_CLIENT_IP_HEADER=
+AUTH_TRUSTED_PROXY_CIDRS=
 EOF
 ln -s "$T/state-dir/secrets" "$T/proc/4242/root/etc/zed-auth/secrets"
 printf 'TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=42\n' "$TOKEN" >"$T/etc/telegram.env"
@@ -42,7 +44,12 @@ cat >"$T/bin/docker" <<EOF
 case "\$1" in
   exec) [[ -f "$T/db-down" ]] && exit 1
         printf '%s\n' file:/etc/zed-auth/secrets/jwt-signing-abc.pem file:/etc/zed-auth/secrets/saml-signing-def.pem ;;
-  inspect) [[ -f "$T/service-down" ]] && exit 1; echo 4242 ;;
+  inspect)
+    [[ -f "$T/service-down" ]] && exit 1
+    case "\$*" in
+      *NetworkSettings.Networks*) cat "$T/gateway" ;;
+      *) echo 4242 ;;
+    esac ;;
 esac
 EOF
 cat >"$T/bin/curl" <<EOF
@@ -52,6 +59,7 @@ cat >>"$T/curl.stdin"
 [[ -f "$T/telegram-down" ]] && exit 7
 printf '{"ok":true}'
 EOF
+printf '172.27.0.1\n' >"$T/gateway"
 chmod +x "$T/bin/docker" "$T/bin/curl"
 
 export PATH="$T/bin:$PATH"
@@ -145,6 +153,18 @@ mkdir -p "$T/deleted-dir"
 expect "service mounted on a removed directory" "not mounted on the current secrets directory" \
   'ln -sfn "$T/deleted-dir" "$T/proc/4242/root/etc/zed-auth/secrets"' 'ln -sfn "$T/state-dir/secrets" "$T/proc/4242/root/etc/zed-auth/secrets"'
 expect "service not running" "service container is not running" 'touch "$T/service-down"' 'rm "$T/service-down"'
+expect "empty trusted proxy CIDRs with client-IP header" "AUTH_TRUSTED_PROXY_CIDRS is empty" \
+  'printf "AUTH_CLIENT_IP_HEADER=X-Forwarded-For\nAUTH_TRUSTED_PROXY_CIDRS=\n" >>"$T/state-dir/.env"' \
+  'printf "AUTH_CLIENT_IP_HEADER=\nAUTH_TRUSTED_PROXY_CIDRS=\n" >>"$T/state-dir/.env"'
+# This must alert: removing the gateway trust check would leave this tree healthy.
+expect "wrong trusted proxy CIDR does not include the service gateway" "does not include service network gateway" \
+  'printf "AUTH_CLIENT_IP_HEADER=CF-Connecting-IP\nAUTH_TRUSTED_PROXY_CIDRS=10.0.0.0/8\n" >>"$T/state-dir/.env"' \
+  'printf "AUTH_CLIENT_IP_HEADER=\nAUTH_TRUSTED_PROXY_CIDRS=\n" >>"$T/state-dir/.env"'
+healthy; printf 'AUTH_CLIENT_IP_HEADER=CF-Connecting-IP\nAUTH_TRUSTED_PROXY_CIDRS=172.27.0.1/32\n' >>"$T/state-dir/.env"; watchdog
+[[ $rc -eq 0 && $(sent) -eq 0 ]] && ok "trusted CIDR contains the service gateway" || bad "trusted gateway" "rc=$rc $out"
+healthy; printf 'AUTH_CLIENT_IP_HEADER=X-Forwarded-For\nAUTH_TRUSTED_PROXY_CIDRS=172.27.0.9/32\n' >>"$T/state-dir/.env"; watchdog
+[[ $rc -eq 0 && $(sent) -eq 0 ]] && ok "a proxy container address is not compared with the gateway" || bad "proxy container" "rc=$rc $out"
+printf 'AUTH_CLIENT_IP_HEADER=\nAUTH_TRUSTED_PROXY_CIDRS=\n' >>"$T/state-dir/.env"
 expect "database unreadable" "cannot read the current signing keys" 'touch "$T/db-down"' 'rm "$T/db-down"'
 expect "database backup older than 36 hours" "database backup: no success for more than 36 hours" \
   'touch -d "37 hours ago" "$T/watch/db-backup.ok"' ':'

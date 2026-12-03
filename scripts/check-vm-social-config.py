@@ -8,6 +8,10 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent.parent
+PROXY_CONFIG = {
+    "AUTH_CLIENT_IP_HEADER": "CF-Connecting-IP",
+    "AUTH_TRUSTED_PROXY_CIDRS": "172.27.0.1/32",
+}
 PROVIDERS = {
     "AUTH_SOCIAL_GOOGLE_CLIENT_ID": "google-fixture",
     "AUTH_SOCIAL_GOOGLE_CLIENT_SECRET_REF": "file:/etc/zed-auth/secrets/google-fixture",
@@ -41,6 +45,8 @@ def main():
         for filename in ("docker-compose.yml", "docker-compose.tunnel.yml"):
             for enabled in (False, True):
                 fixture_env = env | (PROVIDERS if enabled else {})
+                if enabled:
+                    fixture_env.update(PROXY_CONFIG)
                 result = subprocess.run(
                     ["docker", "compose", "--env-file", str(empty_env), "-f",
                      str(ROOT / "deploy" / "vm" / filename), "config", "--format", "json"],
@@ -53,6 +59,9 @@ def main():
                 for key, value in PROVIDERS.items():
                     if actual.get(key) != (value if enabled else ""):
                         raise SystemExit(f"{filename}: {key} does not preserve optional configuration")
+                for key, value in PROXY_CONFIG.items():
+                    if actual.get(key) != (value if enabled else ""):
+                        raise SystemExit(f"{filename}: {key} does not preserve optional proxy configuration")
                 if any(key in actual for key in ("AUTH_POSTGRES_OWNER_PASSWORD", "AUTH_MIGRATE_DSN")):
                     raise SystemExit(f"{filename}: owner credentials reach the service")
                 if "owner-must-not-reach-service" in json.dumps(service):
