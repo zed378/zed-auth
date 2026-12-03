@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P4-11, P4-12: main CI repaired
+
+- The webhook rollback test now restores the later event-rename migration, which shuffled test order exposed; `internal/account` has fail-closed identity tests and is back above its coverage floor (82.3%).
+
 ### 2026-12-02 - P4-11: account linking backend
 
 - Signed-in users can link and unlink social providers through the API; the console screen is not built ([record](./records/2026-12-02-P4-11-account-linking.md)).

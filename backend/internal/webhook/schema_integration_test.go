@@ -286,13 +286,19 @@ func TestWebhookDeliveryUniquenessAndAttemptBound(t *testing.T) {
 
 func TestWebhookMigrationCanBeRolledBackAndReapplied(t *testing.T) {
 	f := schemaSetup(t)
-	for _, direction := range []string{"down", "up"} {
-		migration, err := migrations.FS.ReadFile("20261202000048_webhooks." + direction + ".sql")
+	// The database is shared by the package: every later webhook migration has to
+	// be put back, or the tests that run after this one see an older schema.
+	for _, name := range []string{
+		"20261202000048_webhooks.down.sql",
+		"20261202000048_webhooks.up.sql",
+		"20261202000049_webhook_user_deactivated.up.sql",
+	} {
+		migration, err := migrations.FS.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := f.owner.Exec(string(migration)); err != nil {
-			t.Fatalf("migration %s: %v", direction, err)
+			t.Fatalf("migration %s: %v", name, err)
 		}
 	}
 	f.endpoint(t, f.orgA)
