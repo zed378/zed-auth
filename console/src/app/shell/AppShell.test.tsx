@@ -220,6 +220,9 @@ describe("navigation", () => {
 
     renderShell();
     expect(await screen.findByRole("link", { name: "Granted Projects" })).toBeInTheDocument();
+    // Owner-only destinations come from the same module as the route guards.
+    expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Policies" })).not.toBeInTheDocument();
     clearToken();
     vi.unstubAllGlobals();
   });
