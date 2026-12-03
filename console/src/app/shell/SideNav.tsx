@@ -17,6 +17,8 @@ interface NavItem {
 }
 
 interface NavSection {
+  /** Not advertised to a visitor without a session. */
+  signedInOnly?: boolean;
   label?: string;
   items: NavItem[];
 }
@@ -41,6 +43,7 @@ const SECTIONS: NavSection[] = [
   },
   {
     label: "Instance",
+    signedInOnly: true,
     items: [{ label: "Organizations", to: "/instance/organizations", icon: "M4 6h16v12H4z M8 10h8 M8 14h5" }],
   },
 ];
@@ -60,9 +63,10 @@ export function SideNav() {
       const requiredRoles = routePermission(item.to as ProtectedRoute).requiredRoles;
       // Without a session there are no roles to filter by; the route guard
       // answers every link with the sign-in screen.
-      return claims === null || requiredRoles.length === 0 || hasRole(...requiredRoles);
+      if (claims === null) return !section.signedInOnly;
+      return requiredRoles.length === 0 || hasRole(...requiredRoles);
     }),
-  }));
+  })).filter((section) => section.items.length > 0);
 
   return (
     <nav

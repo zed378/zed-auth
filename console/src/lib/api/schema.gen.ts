@@ -132,8 +132,7 @@ export interface paths {
          *
          *     Every key that can still verify a token is published, including one
          *     that has stopped signing. That overlap is what lets a key rotate
-         *     without invalidating tokens issued moments before it
-         *     (`docs/PLAN/09` § Tokens & Keys).
+         *     without invalidating tokens issued moments before it.
          *
          *     Verification is local: fetch this once, cache it, and validating a
          *     token does not depend on this service being reachable.
@@ -167,7 +166,7 @@ export interface paths {
          *     `?error=invalid_request&error_description=...&state=...`.
          *
          *     **PKCE is mandatory for every client type**, public and confidential
-         *     alike. `docs/PLAN/05` states this explicitly and it is stricter than OAuth
+         *     alike. The PKCE requirement is stricter than OAuth
          *     2.1's baseline: a confidential client's secret protects the token
          *     request, not the code in transit, and a code intercepted from a browser
          *     redirect is useless without the verifier regardless of what the client
@@ -207,9 +206,14 @@ export interface paths {
          *     before anything is redeemed or revoked. Public clients are
          *     not counted against a per-client bound.
          *
+         *     Requests from public clients, and requests whose client
+         *     authentication fails, are instead bounded to 600 a minute for each
+         *     client address (an IPv6 /64). A confidential client that
+         *     authenticates is not affected by other traffic from its address.
+         *
          *     Exchanges an authorization code, a refresh token, or client
-         *     credentials for tokens. `docs/PLAN/12` calls this the highest-volume,
-         *     most latency-sensitive endpoint in the system.
+         *     credentials for tokens. It is the highest-volume, most latency-sensitive
+         *     endpoint in the system.
          *
          *     **This endpoint does not use the standard error envelope.** OAuth 2.1
          *     defines its own JSON error shape — `{"error": "...",
@@ -687,7 +691,7 @@ export interface paths {
          *     The distinction from `/readyz` is load-bearing. A liveness probe that
          *     checks the database restarts the service during a database outage,
          *     which converts a recoverable dependency failure into a crash loop that
-         *     prevents recovery (`docs/PLAN/14`).
+         *     prevents recovery.
          */
         get: operations["getLiveness"];
         put?: never;
@@ -1241,8 +1245,7 @@ export interface paths {
          *     Requires `INSTANCE_OWNER`, and `confirm_name` must match the
          *     organization's current name exactly. The confirmation is enforced by
          *     the server rather than by the console: a script that deletes the wrong
-         *     organization never goes near the console at all
-         *     (`docs/PLAN/08` § Least Privilege).
+         *     organization never goes near the console at all.
          */
         delete: operations["deleteOrganization"];
         options?: never;
@@ -1277,7 +1280,7 @@ export interface paths {
          *     rather than from the caller's token claims.
          *
          *     An access token carries a user's roles as a snapshot taken when it was
-         *     issued (`docs/PLAN/08` Part A). That is right for most decisions and
+         *     issued. That is right for most decisions and
          *     costs no round trip. It is wrong for anything destructive, anything
          *     involving money, and anything an auditor will ask about — because a
          *     role revoked a minute ago is still in a token minted before that.
@@ -1337,9 +1340,9 @@ export interface paths {
          * List a user's roles, per project
          * @description Requires `ORG_ADMIN` over this organization.
          *
-         *     A user with no grants has **no access at all** — `docs/PLAN/08`
-         *     § Least Privilege: there is no implicit or default role. An empty list
-         *     here is the normal state for a new account, not an error.
+         *     A user with no grants has **no access at all** — there is no implicit
+         *     or default role. An empty list here is the normal state for a new
+         *     account, not an error.
          */
         get: operations["listUserGrants"];
         put?: never;
@@ -1406,7 +1409,7 @@ export interface paths {
          *     was added and removed, which needs a complete before and after.
          *
          *     An empty `role_keys` is refused: a grant with no roles grants nothing
-         *     and should not exist (`docs/PLAN/08` § Least Privilege). To remove
+         *     and should not exist. To remove
          *     access, delete the grant.
          *
          *     Addressed by **project** rather than by a grant id: there is exactly one
@@ -1530,7 +1533,7 @@ export interface paths {
          *
          *     A role's `key` is unique within its project and may repeat freely
          *     across projects: `admin` in one project is unrelated to `admin` in
-         *     another (`docs/PLAN/08` Part A). The five administrative role names are
+         *     another. The five administrative role names are
          *     reserved, because a project role called `org_admin` would arrive in a
          *     token beside a manager role of the same name meaning something else.
          */
@@ -1552,7 +1555,7 @@ export interface paths {
                 project_id: components["parameters"]["ProjectId"];
                 /**
                  * @description The role. Note that a **grant** references a role by its `key` within a
-                 *     project, not by this id (`docs/PLAN/04` § user_grants) — the id
+                 *     project, not by this id — the id
                  *     addresses the row, the key is what a token carries.
                  */
                 role_id: components["parameters"]["RoleId"];
@@ -1619,7 +1622,7 @@ export interface paths {
          *     one.
          *
          *     Active and revoked grants alike, newest first: a revoked grant is the
-         *     record that a delegation existed and ended (`docs/PLAN/08` Part C).
+         *     record that a delegation existed and ended.
          */
         get: operations["listProjectGrants"];
         put?: never;
@@ -1762,10 +1765,9 @@ export interface paths {
          *     grant. The user must be a member of it.
          *
          *     **Every role key must be one the grant delegates**, checked against the
-         *     grant as it stands at this moment, on every request (`docs/PLAN/08`
-         *     Part C). A key it does not delegate is refused by name, and the refusal
-         *     lists what it does delegate. A revoked grant refuses every assignment
-         *     with `409`.
+         *     grant as it stands at this moment, on every request. A key it does not
+         *     delegate is refused by name, and the refusal lists what it does delegate. A
+         *     revoked grant refuses every assignment with `409`.
          *
          *     A user whose earlier delegated roles for this project came through a
          *     grant that has since been revoked is re-assigned through this one; the
@@ -2266,7 +2268,7 @@ export interface paths {
         };
         /**
          * Read a member's second factors
-         * @description Requires `ORG_ADMIN`. **Read-only by design** (`docs/UI-UX/08`): an
+         * @description Requires `ORG_ADMIN`. **Read-only by design**: an
          *     administrator can see which factors a member has and when they were
          *     added and last used, and can clear them all through
          *     `POST .../mfa-reset` when a device is lost — but can never enrol or
@@ -2416,8 +2418,8 @@ export interface paths {
          *     **This resource has exactly one operation.** There is no create, no
          *     update and no delete, and that is a property rather than an omission:
          *     `events` is append-only at the database level — the application role
-         *     holds no `UPDATE` or `DELETE` privilege on it (`docs/SECURITY/02` §19) —
-         *     and an API that offered a way around that would make the guarantee a
+         *     holds no `UPDATE` or `DELETE` privilege on it; an API that offered a
+         *     way around that would make the guarantee a
          *     matter of trust instead of a matter of privilege.
          *
          *     Ordered **newest first**, unlike every other list in this API. An audit
@@ -2588,7 +2590,7 @@ export interface components {
         };
         /**
          * @description A permission a role carries, in `resource:action` form — `user:read`,
-         *     `billing:write` (`docs/PLAN/08` Part A).
+         *     `billing:write`.
          *
          *     The resource may be dotted (`billing.invoice:read`) so a consumer
          *     application can namespace its own vocabulary instead of inventing a
@@ -2610,11 +2612,10 @@ export interface components {
         PermissionKey: string;
         /**
          * @description A role's stable identifier, unique within its project. `admin` in one
-         *     project is unrelated to `admin` in another (`docs/PLAN/08` Part A).
+         *     project is unrelated to `admin` in another.
          *
          *     The character set is bounded because a role key appears inside a JWT
-         *     claim key (`docs/PLAN/08` Part A § How Role Claims Get Into the Token),
-         *     so it must not be able to change the shape of a token claim. The same
+         *     claim key, so it cannot change the shape of a token claim. The same
          *     pattern is the `roles_key_shape` constraint in the database.
          * @example read-only
          */
@@ -2623,7 +2624,7 @@ export interface components {
          * @description A named bundle of permission keys, belonging to exactly one project.
          *
          *     Roles are scoped per project so that `admin` in one project cannot
-         *     imply `admin` in another (`docs/PLAN/08` Part A) — the failure that
+         *     imply `admin` in another — the failure that
          *     prevents is the one nobody notices until it is an incident.
          */
         Role: {
@@ -2723,7 +2724,7 @@ export interface components {
          *     project. When set, the grant was made by another organization's
          *     administrators through that Project Grant, its role keys are a subset
          *     of what the grant delegates, and it confers nothing once the grant is
-         *     revoked (`docs/PLAN/08` Part C).
+         *     revoked.
          */
         Grant: {
             user_id: components["schemas"]["ResourceId"];
@@ -2920,7 +2921,7 @@ export interface components {
             updated_at: string;
         };
         /**
-         * @description The organization's policy (`docs/PLAN/08` Part B).
+         * @description The organization's policy.
          *
          *     **Unknown properties are rejected rather than stored.** A misspelled
          *     key kept silently becomes a policy that is not in force and looks like
@@ -3019,8 +3020,7 @@ export interface components {
         /**
          * @description Note what cannot be set: `id`, `status`, `created_at`, and the instance.
          *     Every one of those is server-set, and a request body with nowhere to put
-         *     them is why a mass-assignment attempt has nothing to land on
-         *     (`docs/SECURITY/02` §11).
+         *     them is why a mass-assignment attempt has nothing to land on.
          */
         OrganizationCreate: {
             name: string;
@@ -3069,8 +3069,7 @@ export interface components {
         };
         /**
          * @description There is no `org_id` here. The organization comes from the path, and a
-         *     tenant taken from a request body is a tenant the caller can choose
-         *     (`docs/SECURITY/02` §11).
+         *     tenant taken from a request body is a tenant the caller can choose.
          */
         ProjectCreate: {
             name: string;
@@ -3082,8 +3081,7 @@ export interface components {
          * @description A registered OIDC client.
          *
          *     `id` **is** the `client_id`. There is no separate field, because two
-         *     identifiers for one thing is how a console shows the wrong one
-         *     (`docs/PLAN/04` § applications).
+         *     identifiers for one thing is how a console shows the wrong one.
          */
         Application: {
             id: components["schemas"]["ResourceId"];
@@ -3095,7 +3093,7 @@ export interface components {
             /**
              * @description Matched by **exact string comparison** at authorization time, never
              *     by prefix or pattern. Prefix matching is the open-redirect
-             *     vulnerability (`docs/PLAN/09` § Protection Against Common Attacks).
+             *     vulnerability.
              *
              *     Empty for a `saml` application, which participates in no redirect
              *     flow: an assertion goes to the registered `saml.acs_url` and
@@ -3642,7 +3640,7 @@ export interface components {
             response_types_supported?: string[];
             /**
              * @description Never contains `implicit` or `password`: both are ruled out
-             *     permanently by `docs/PLAN/05` § Supported Grant Types, and advertising
+             *     permanently, and advertising
              *     a grant this service refuses invites a client to build against it.
              */
             grant_types_supported?: string[];
@@ -3718,8 +3716,8 @@ export interface components {
          *     The prefix has a real benefit: an id pasted into a support ticket is
          *     self-describing, and passing a project id where a user id belongs is
          *     visible on sight rather than at the database. What it cannot survive is
-         *     being applied to only part of the surface. `docs/PLAN/04` makes every
-         *     primary key a UUID, the access token's `org_id` claim is a UUID, and
+         *     being applied to only part of the surface. Every primary key is a UUID,
+         *     the access token's `org_id` claim is a UUID, and
          *     OpenID Connect's `sub` — already shipped by `P1-08` — is a UUID that
          *     callers store as a user's permanent key.
          *
@@ -3740,8 +3738,7 @@ export interface components {
          *
          *     Deliberately coarse. A code per failure mode leaks internal structure
          *     and becomes an enumeration oracle — `USER_NOT_FOUND` versus
-         *     `PERMISSION_DENIED` tells an attacker which addresses are registered
-         *     (`docs/SECURITY/02` §12).
+         *     `PERMISSION_DENIED` tells an attacker which addresses are registered.
          * @enum {string}
          */
         ErrorCode: "VALIDATION_ERROR" | "UNAUTHENTICATED" | "PERMISSION_DENIED" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "INTERNAL" | "UNAVAILABLE" | "REAUTHENTICATION_REQUIRED";
@@ -3868,9 +3865,8 @@ export interface components {
             error_description?: string;
         };
         /**
-         * @description The error envelope for every non-2xx response, without exception
-         *     (`docs/PLAN/05` Part B § Standard Error Format). One shape means a client
-         *     writes one error path rather than one per endpoint.
+         * @description The error envelope for every non-2xx response, without exception. One
+         *     shape means a client writes one error path rather than one per endpoint.
          */
         Error: {
             error: {
@@ -3878,7 +3874,7 @@ export interface components {
                 /**
                  * @description Human-readable, safe to surface in a UI, and never containing a
                  *     token, a password, a raw `/v1/authz/check` resource attribute,
-                 *     a stack trace, or a SQL fragment (`docs/PLAN/13`, `CLAUDE.md`).
+                 *     a stack trace, or a SQL fragment.
                  */
                 message: string;
                 /** @description Field-level problems. Omitted when there are none. */
@@ -4130,7 +4126,7 @@ export interface components {
          *     A resource in an organization the caller holds nothing over answers
          *     `404`, not `403`: distinguishing "forbidden" from "not found" across a
          *     tenant boundary confirms the resource's existence to someone with no
-         *     right to know it (`docs/PLAN/08`, `docs/SECURITY/02` §3). A caller who
+         *     right to know it. A caller who
          *     does hold a role over the organization already knows it exists, so
          *     hiding it from them would buy nothing and turn "you need a higher role"
          *     into a puzzle.
@@ -4162,8 +4158,9 @@ export interface components {
             };
         };
         /**
-         * @description The authenticated client has used its allowance for this endpoint. Wait
-         *     for `Retry-After` and repeat the same request.
+         * @description The authenticated client, or on the token endpoint the calling address,
+         *     has used its allowance. Wait for `Retry-After` and repeat the same
+         *     request.
          */
         OAuthRateLimited: {
             headers: {
@@ -4184,7 +4181,7 @@ export interface components {
         /**
          * @description Too many requests. Limits are applied per `client_id` or API key rather
          *     than per IP, so one noisy tenant behind a shared NAT cannot exhaust
-         *     another's budget (`docs/PLAN/05` Part B).
+         *     another's budget.
          */
         RateLimited: {
             headers: {
@@ -4246,7 +4243,7 @@ export interface components {
         ProjectGrantId: components["schemas"]["ResourceId"];
         /**
          * @description The role. Note that a **grant** references a role by its `key` within a
-         *     project, not by this id (`docs/PLAN/04` § user_grants) — the id
+         *     project, not by this id — the id
          *     addresses the row, the key is what a token carries.
          */
         RoleId: components["schemas"]["ResourceId"];
@@ -4255,7 +4252,7 @@ export interface components {
          *     request with the same key returns the original result rather than
          *     creating a second resource — which matters most for automated
          *     provisioning, where a network timeout is indistinguishable from a
-         *     failure (`docs/PLAN/05` Part B).
+         *     failure.
          */
         IdempotencyKey: string;
     };
@@ -4431,7 +4428,7 @@ export interface operations {
             };
             /**
              * @description The key set could not be read. The body names no dependency: this
-             *     endpoint is public and unauthenticated (`docs/SECURITY/02` §12).
+             *     endpoint is public and unauthenticated.
              */
             503: {
                 headers: {
@@ -4513,7 +4510,7 @@ export interface operations {
              *     redirect to, and inventing one is the vulnerability.
              *
              *     The two causes are reported identically, so this cannot be used to
-             *     discover which client ids exist (`docs/SECURITY/02` §12).
+             *     discover which client ids exist.
              */
             400: {
                 headers: {
@@ -5279,7 +5276,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5337,7 +5334,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5434,7 +5431,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5538,7 +5535,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5634,7 +5631,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5705,7 +5702,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5775,7 +5772,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -5913,7 +5910,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6067,7 +6064,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6140,7 +6137,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6258,7 +6255,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6305,7 +6302,7 @@ export interface operations {
                 project_id: components["parameters"]["ProjectId"];
                 /**
                  * @description The role. Note that a **grant** references a role by its `key` within a
-                 *     project, not by this id (`docs/PLAN/04` § user_grants) — the id
+                 *     project, not by this id — the id
                  *     addresses the row, the key is what a token carries.
                  */
                 role_id: components["parameters"]["RoleId"];
@@ -6341,7 +6338,7 @@ export interface operations {
                 project_id: components["parameters"]["ProjectId"];
                 /**
                  * @description The role. Note that a **grant** references a role by its `key` within a
-                 *     project, not by this id (`docs/PLAN/04` § user_grants) — the id
+                 *     project, not by this id — the id
                  *     addresses the row, the key is what a token carries.
                  */
                 role_id: components["parameters"]["RoleId"];
@@ -6376,7 +6373,7 @@ export interface operations {
                 project_id: components["parameters"]["ProjectId"];
                 /**
                  * @description The role. Note that a **grant** references a role by its `key` within a
-                 *     project, not by this id (`docs/PLAN/04` § user_grants) — the id
+                 *     project, not by this id — the id
                  *     addresses the row, the key is what a token carries.
                  */
                 role_id: components["parameters"]["RoleId"];
@@ -6459,7 +6456,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6536,7 +6533,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6659,7 +6656,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6704,7 +6701,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6811,7 +6808,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6856,7 +6853,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -6939,7 +6936,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7016,7 +7013,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7107,7 +7104,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7194,7 +7191,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7303,7 +7300,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7340,7 +7337,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7378,7 +7375,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -7417,7 +7414,7 @@ export interface operations {
                  *     request with the same key returns the original result rather than
                  *     creating a second resource — which matters most for automated
                  *     provisioning, where a network timeout is indistinguishable from a
-                 *     failure (`docs/PLAN/05` Part B).
+                 *     failure.
                  */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -38,7 +38,7 @@ it("requires the exact organization name before sending a suspension", async () 
 
   await screen.findByText("Acme Corp");
   await userEvent.click(screen.getByRole("button", { name: "Suspend" }));
-  expect(screen.getByText(/blocks every user's login/i)).toBeInTheDocument();
+  expect(within(screen.getByRole("dialog")).getByText(/blocks every user's login/i)).toBeInTheDocument();
   const suspendButton = screen.getByRole("button", { name: "Suspend organization" });
   expect(suspendButton).toBeDisabled();
   expect(statusBodies).toEqual([]);
@@ -52,4 +52,22 @@ it("requires the exact organization name before sending a suspension", async () 
   await userEvent.click(suspendButton);
 
   await waitFor(() => expect(statusBodies).toEqual([{ status: "suspended" }]));
+});
+
+it("reactivates without a destructive confirmation", async () => {
+  const statusBodies: unknown[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(input);
+    if (request.method === "PATCH") {
+      statusBodies.push(JSON.parse(await request.text()));
+      return Response.json(organization);
+    }
+    return Response.json({ organizations: [{ ...organization, status: "suspended" }], page_info: {} });
+  });
+  renderScreen(<InstanceOrganizationsPage />);
+
+  await userEvent.click(await screen.findByRole("button", { name: "Reactivate" }));
+
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(statusBodies).toEqual([{ status: "active" }]));
 });

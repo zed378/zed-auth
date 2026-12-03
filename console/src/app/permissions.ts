@@ -24,7 +24,8 @@ export type ProtectedRoute =
   | "/granted-projects"
   | "/policies"
   | "/audit-log"
-  | "/settings";
+  | "/settings"
+  | "/instance/organizations";
 
 export interface RoutePermission {
   path: ProtectedRoute;
@@ -47,6 +48,7 @@ export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   { path: "/policies", requiredRoles: ORG_OWNER_ROLES },
   { path: "/audit-log", requiredRoles: MANAGER_ORG_ROLES },
   { path: "/settings", requiredRoles: ORG_OWNER_ROLES },
+  { path: "/instance/organizations", requiredRoles: ["INSTANCE_OWNER"] },
 ];
 
 export function routePermission(path: ProtectedRoute): RoutePermission {

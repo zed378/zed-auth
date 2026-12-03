@@ -29,6 +29,7 @@ describe("route permission declarations", () => {
       "/policies",
       "/audit-log",
       "/settings",
+      "/instance/organizations",
     ]);
   });
 

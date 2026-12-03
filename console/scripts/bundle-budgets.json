@@ -1,5 +1,8 @@
 {
-  "entry": { "source": "index.html", "gzipBytes": 130527 },
+  "entry": {
+    "source": "index.html",
+    "gzipBytes": 130527
+  },
   "routes": {
     "src/pages/CallbackPage.tsx": 801,
     "src/pages/SilentCallbackPage.tsx": 374,
@@ -14,6 +17,8 @@
     "src/pages/ProjectsPage.tsx": 3790,
     "src/pages/RolesPage.tsx": 5909,
     "src/pages/UserDetailPage.tsx": 6360,
-    "src/pages/UsersPage.tsx": 6039
+    "src/pages/UsersPage.tsx": 6039,
+    "src/pages/InstanceOrganizationsPage.tsx": 3374,
+    "src/pages/RedirectUrisEditor.tsx": 4582
   }
 }

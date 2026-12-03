@@ -46,7 +46,7 @@ it("edits individual URI rows and patches only redirects when explicitly saved",
   });
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  const redirect = screen.getByLabelText("Redirect URI 1");
+  const redirect = await screen.findByLabelText("Redirect URI 1");
   await userEvent.clear(redirect);
   await userEvent.type(redirect, "https://new.example/callback");
   await userEvent.type(screen.getByLabelText("New redirect URI"), "https://other.example/callback");
@@ -72,7 +72,7 @@ it("retains a draft rejected by backend validation and allows correction", async
   });
   mount();
   await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  const redirect = screen.getByLabelText("Redirect URI 1");
+  const redirect = await screen.findByLabelText("Redirect URI 1");
   await userEvent.clear(redirect);
   await userEvent.type(redirect, "https://changed.example/callback");
   await userEvent.click(screen.getByRole("button", { name: "Save redirect URIs" }));

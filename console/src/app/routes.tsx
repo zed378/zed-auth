@@ -148,7 +148,7 @@ export function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route path="/instance/organizations" element={<RequireAuth roles={["INSTANCE_OWNER"]}><InstanceOrganizationsPage /></RequireAuth>} />
+      <Route path="/instance/organizations" element={<RequireAuth requiredRoles={routePermission("/instance/organizations").requiredRoles}><InstanceOrganizationsPage /></RequireAuth>} />
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

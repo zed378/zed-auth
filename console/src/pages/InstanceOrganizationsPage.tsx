@@ -86,20 +86,19 @@ export function InstanceOrganizationsPage() {
         <div className="flex gap-2"><Button type="submit" variant="primary" loading={create.isPending}>Create organization</Button><Button type="button" onClick={() => setCreateOpen(false)}>Cancel</Button></div>
       </form>
     </section> : null}
+    {status.isError && suspend === null ? <p role="alert" className="mt-4 text-small text-text-secondary">The organization could not be reactivated. Check your access and try again.</p> : null}
     <div className="mt-6"><CollectionStateBoundary count={rows.length} loading={organizations.isPending} failed={organizations.isError} permitted={failureKind !== "permission"} errorKind={failureKind === "network" ? "network" : "server"} onRetry={() => void organizations.refetch()} what="organizations" loadingLabel="Loading organizations" skeleton={<div className="h-40 animate-pulse rounded border border-border bg-bg-surface" />}>
-      <div className="overflow-x-auto rounded border border-border bg-bg-surface"><table className="w-full text-left text-body"><caption className="sr-only">Organizations</caption><thead className="border-b border-border text-small text-text-secondary"><tr><th scope="col" className="p-3">Name</th><th scope="col" className="p-3">Domain</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Action</th></tr></thead><tbody>{rows.map((organization) => <tr key={organization.id} className="border-b border-border last:border-0"><td className="p-3 font-medium text-text-primary">{organization.name}</td><td className="p-3 text-text-secondary">{organization.domain ?? "—"}</td><td className="p-3"><Badge tone={organization.status === "active" ? "positive" : "attention"}>{organization.status}</Badge></td><td className="p-3"><Button variant={organization.status === "active" ? "destructive" : "secondary"} onClick={() => setSuspend(organization)} disabled={status.isPending}>{organization.status === "active" ? "Suspend" : "Reactivate"}</Button></td></tr>)}</tbody></table></div>
+      <div className="overflow-x-auto rounded border border-border bg-bg-surface"><table className="w-full text-left text-body"><caption className="sr-only">Organizations</caption><thead className="border-b border-border text-small text-text-secondary"><tr><th scope="col" className="p-3">Name</th><th scope="col" className="p-3">Domain</th><th scope="col" className="p-3">Status</th><th scope="col" className="p-3">Action</th></tr></thead><tbody>{rows.map((organization) => <tr key={organization.id} className="border-b border-border last:border-0"><td className="p-3 font-medium text-text-primary">{organization.name}</td><td className="p-3 text-text-secondary">{organization.domain ?? "—"}</td><td className="p-3"><Badge tone={organization.status === "active" ? "positive" : "attention"}>{organization.status}</Badge></td><td className="p-3"><Button variant={organization.status === "active" ? "destructive" : "secondary"} onClick={() => { status.reset(); if (organization.status === "active") setSuspend(organization); else status.mutate(organization); }} disabled={status.isPending}>{organization.status === "active" ? "Suspend" : "Reactivate"}</Button></td></tr>)}</tbody></table></div>
     </CollectionStateBoundary></div>
     <ConfirmDialog
       open={suspend !== null}
-      title={suspend?.status === "active" ? "Suspend this organization?" : "Reactivate this organization?"}
+      title="Suspend this organization?"
       consequence={<div>
-        <p>{suspend?.status === "active"
-          ? <>Suspension blocks every user's login in <strong>{suspend?.name}</strong> until it is reactivated.</>
-          : <>Reactivation allows users in <strong>{suspend?.name}</strong> to log in again.</>}</p>
+        <p>Suspension blocks every user's login in <strong>{suspend?.name}</strong> until it is reactivated.</p>
         {status.isError ? <p role="alert" className="mt-2 text-small text-text-secondary">The organization status could not be changed. Check your access and try again.</p> : null}
       </div>}
-      verb={suspend?.status === "active" ? "Suspend organization" : "Reactivate organization"}
-      typeToConfirm={suspend?.status === "active" ? suspend.name : undefined}
+      verb="Suspend organization"
+      typeToConfirm={suspend?.name}
       busy={status.isPending}
       onCancel={() => setSuspend(null)}
       onConfirm={() => { if (suspend) status.mutate(suspend); }}

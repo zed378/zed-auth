@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, lazy, Suspense } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
@@ -21,7 +21,6 @@ import {
   samlFormValues,
 } from "../components/SamlRegistrationFields";
 import type { SamlDraft, SamlRegistration } from "../components/SamlRegistrationFields";
-import { RedirectUrisEditor } from "./RedirectUrisEditor";
 import { ProjectNav } from "../components/ProjectNav";
 import { Table } from "../components/Table";
 import type { Column } from "../components/Table";
@@ -265,13 +264,18 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
   );
 }
 
+// Loaded on demand: most visits to this screen never edit a redirect.
+const RedirectUrisEditor = lazy(() => import("./RedirectUrisEditor").then(({ RedirectUrisEditor }) => ({ default: RedirectUrisEditor })));
+
 function EditRedirectsModal({ application, orgId, projectId, onClose }: {
   application: Application;
   orgId: string;
   projectId: string;
   onClose: () => void;
 }) {
-  return <RedirectUrisEditor application={application} orgId={orgId} projectId={projectId} onClose={onClose} />;
+  return <Suspense fallback={<p role="status" className="sr-only">Loading the redirect URI editor.</p>}>
+    <RedirectUrisEditor application={application} orgId={orgId} projectId={projectId} onClose={onClose} />
+  </Suspense>;
 }
 
 function RotateSecretDialog({ application, orgId, projectId, onClose, onIssued }: {

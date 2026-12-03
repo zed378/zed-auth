@@ -35,7 +35,7 @@ it("edits URI rows, offers per-row undo, and saves only on request", async () =>
     return Response.json({ applications: [app] });
   });
   mount(); await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  await userEvent.click(screen.getByRole("button", { name: "Remove Redirect URI 1" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Remove Redirect URI 1" }));
   expect(screen.queryByLabelText("Redirect URI 1")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Undo removal" }));
   const callback = screen.getByLabelText("Redirect URI 1");
@@ -55,7 +55,7 @@ it("shows malformed and wildcard URI feedback inline and blocks saving", async (
     return Response.json({ applications: [app] });
   });
   mount(); await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  const callback = screen.getByLabelText("Redirect URI 1"), logout = screen.getByLabelText("Post-logout redirect URI 1");
+  const callback = await screen.findByLabelText("Redirect URI 1"), logout = screen.getByLabelText("Post-logout redirect URI 1");
   await userEvent.clear(callback); await userEvent.type(callback, "https://*.example/callback");
   await userEvent.clear(logout); await userEvent.type(logout, "not a URI");
   expect(callback).toHaveAttribute("aria-invalid", "true");
@@ -89,7 +89,7 @@ it("refuses to drop a cleared row silently, and accepts a hostname that looks he
     return Response.json({ applications: [app] });
   });
   mount(); await userEvent.click(await screen.findByRole("button", { name: "Edit redirect URIs" }));
-  const callback = screen.getByLabelText("Redirect URI 1");
+  const callback = await screen.findByLabelText("Redirect URI 1");
   await userEvent.clear(callback);
   await userEvent.click(screen.getByRole("button", { name: "Save redirect URIs" }));
   expect(callback).toHaveAttribute("aria-invalid", "true");
