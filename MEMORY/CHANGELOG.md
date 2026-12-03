@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-03 - P1-13: trusted client address can be configured
+
+- The VM Compose files pass the client-address settings through, misconfiguration is reported and watched; staging is not yet configured ([record](./records/2026-12-03-P1-13-trusted-client-address.md)).
+
 ### 2026-12-03 - P0-14: staging synced with `ee54461`
 
 - The OAuth per-client bound is live and checked on staging ([record](./records/2026-12-03-P0-14-staging-sync-ee54461.md)).

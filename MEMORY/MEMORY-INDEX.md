@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-03 | P1-13 | [Trusted client address](./records/2026-12-03-P1-13-trusted-client-address.md) | BL-05 code and deploy ready, staging not configured; BL-10 to BL-12 opened |
 | 2026-12-03 | P0-14 | [Staging sync with `ee54461`](./records/2026-12-03-P0-14-staging-sync-ee54461.md) | BL-06 checked live; acceptance 71/71; a cut-short probe left a fixture, removed |
 | 2026-12-03 | P1-15 | [OAuth per-client rate limit](./records/2026-12-03-P1-15-oauth-client-rate-limit.md) | BL-06 closed; ADR-033, public clients not counted; live on staging |
 | 2026-12-03 | P0-14 | [Staging sync with `0b96697`](./records/2026-12-03-P0-14-staging-sync-0b96697.md) | Migration 49 applied; acceptance 71/71; account settings URL set; public site held |
