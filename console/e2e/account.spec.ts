@@ -44,7 +44,7 @@ test.describe("personal account settings on a phone", () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(390);
     }
 
-    await expect(page.getByText("Not available", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Linked sign-ins" })).toBeVisible();
   });
 
   test("changes the password on a phone, and the new one signs in", async ({ page, user }) => {

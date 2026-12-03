@@ -12,6 +12,7 @@ vi.mock("../lib/api/queries", async () => ({
   ...await vi.importActual<typeof import("../lib/api/queries")>("../lib/api/queries"),
   useOrgId: () => identity.orgId,
 }));
+vi.mock("./LinkedIdentitiesSection", () => ({ LinkedIdentitiesSection: () => null }));
 vi.mock("./MfaTab", () => ({ MyFactors: () => null }));
 vi.mock("./SessionsTab", () => ({ SessionsTab: () => null }));
 

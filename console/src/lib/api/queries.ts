@@ -332,6 +332,25 @@ export function useMyMfa(orgId: string | null, enabled: boolean) {
   });
 }
 
+/**
+ * The caller's linked social identities and allowed providers (P4-11).
+ *
+ * Scoped to the organization so switching tenants cannot leak the previous
+ * organization's allowed linking providers.
+ */
+export function useMyIdentities(orgId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.identities, orgId, "me"],
+    staleTime: queryStaleTime.access,
+    enabled: orgId !== null && enabled,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/v1/me/identities");
+      if (error !== undefined) throw asFailure(error, response.status);
+      return data;
+    },
+  });
+}
+
 /** A member's factors, read-only, for an administrator (P3-10). */
 export function useUserMfa(orgId: string | null, userId: string | null, enabled: boolean) {
   return useQuery({

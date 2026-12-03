@@ -155,6 +155,7 @@ export const queryKeys = {
   grants: ["grants"] as const,
   users: ["users"] as const,
   mfa: ["mfa"] as const,
+  identities: ["identities"] as const,
   sessions: ["sessions"] as const,
   events: ["events"] as const,
 } as const;

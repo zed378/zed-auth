@@ -36,6 +36,7 @@ function stubProfile(read: () => Response | Promise<Response>) {
     if (path === "/v1/me") return read();
     if (path === "/v1/me/mfa") return json({ factors: [], recovery_codes_remaining: 0, mfa_required: false, available_types: ["totp"] });
     if (path === "/v1/me/sessions") return json({ sessions: [] });
+    if (path === "/v1/me/identities") return json({ identities: [], available_providers: [], has_password: true });
     return json({ error: { code: "NOT_FOUND" } }, 404);
   });
   return requests;
