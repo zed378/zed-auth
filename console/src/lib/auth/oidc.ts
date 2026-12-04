@@ -57,7 +57,7 @@ export async function beginLogin(
   const verifier = randomString();
   const state = randomString();
 
-  savePending({ verifier, state, returnTo });
+  savePending({ verifier, state, returnTo: safeReturnTo(returnTo) });
 
   return authorizeUrl(config, {
     state,
@@ -130,7 +130,7 @@ export async function completeLogin(
 
   await exchange(config, code, pending.verifier, config.redirectUri);
   recordInteractiveSignIn();
-  return { returnTo: pending.returnTo };
+  return { returnTo: safeReturnTo(pending.returnTo) };
 }
 
 /**
@@ -292,6 +292,20 @@ function runInHiddenFrame(
     window.addEventListener("message", onMessage);
     document.body.appendChild(frame);
   });
+}
+
+function safeReturnTo(value: string): string {
+  try {
+    if (!value.startsWith("/") || value.startsWith("//") || [...value].some((character) => character === String.fromCharCode(92) || character.charCodeAt(0) <= 32)) return "/";
+    const url = new URL(value, window.location.origin);
+    // Only the path is decoded: an encoded space in a filter is ordinary, an
+    // encoded slash or letter in the path is how a check gets walked around.
+    const path = decodeURIComponent(url.pathname);
+    if (url.origin !== window.location.origin || path.startsWith("//") || path.includes(String.fromCharCode(92)) || /^\/auth(?:\/|$)/i.test(path)) return "/";
+    return value;
+  } catch {
+    return "/";
+  }
 }
 
 function savePending(pending: Pending): void {

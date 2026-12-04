@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { authConfig } from "../lib/auth/config";
-import { AuthError, completeLogin } from "../lib/auth/oidc";
+import { useAuth } from "../lib/auth/AuthProvider";
+import { AuthError } from "../lib/auth/oidc";
 
 /**
  * Where the identity provider sends the browser back (P1-21).
@@ -14,6 +14,7 @@ import { AuthError, completeLogin } from "../lib/auth/oidc";
  */
 export function CallbackPage() {
   const navigate = useNavigate();
+  const { finishLogin } = useAuth();
   const [error, setError] = useState<AuthError | null>(null);
 
   // React 18's StrictMode runs effects twice in development. An authorization
@@ -28,7 +29,7 @@ export function CallbackPage() {
 
     void (async () => {
       try {
-        const { returnTo } = await completeLogin(authConfig(), window.location.search);
+        const { returnTo } = await finishLogin(window.location.search);
 
         // `replace`, so the back button does not return to a callback URL
         // whose code has been spent. And the code is gone from the address
@@ -40,7 +41,7 @@ export function CallbackPage() {
         );
       }
     })();
-  }, [navigate]);
+  }, [navigate, finishLogin]);
 
   if (error !== null) {
     return (
