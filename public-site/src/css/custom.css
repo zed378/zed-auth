@@ -64,9 +64,9 @@
   --ifm-code-font-size: 90%;
   --docusaurus-highlighted-code-line-bg: rgb(0 0 0 / 0.08);
 
-  /* Generous, per `docs/UI-UX/20`'s "one idea per screen section". */
-  --site-section-spacing: 5rem;
-  --site-content-max-width: 60rem;
+  /* Scaled for viewport so mobile does not carry desktop-tall empty gaps. */
+  --site-section-spacing: clamp(2.75rem, 6vw, 5rem);
+  --site-content-max-width: 68rem;
 }
 
 [data-theme="dark"] {
@@ -130,6 +130,45 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+:where(a[href], button:not(:disabled), summary, select:not(:disabled), [role="button"]:not([aria-disabled="true"])) {
+  cursor: pointer;
+}
+
+:where(button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+.button,
+.navbar__cta {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar__cta {
+  font-size: 0.875rem;
+}
+
+.navbar__cta,
+.navbar__cta:hover,
+.navbar__cta:active,
+.navbar__cta:focus-visible,
+.navbar__cta.navbar__link--active,
+.navbar__cta.navbar__link--active:hover,
+.navbar__cta.menu__link--active,
+.navbar__cta.menu__link--active:hover {
+  color: var(--ifm-button-color);
+  background-color: var(--ifm-button-background-color);
+  border-color: var(--ifm-button-border-color);
+}
+
+@media (max-width: 996px) {
+  .navbar__item.navbar__cta {
+    display: none;
+  }
 }
 
 /* `docs/UI-UX/13` § Motion: a hard requirement, not a nice-to-have. */
