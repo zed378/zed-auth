@@ -87,7 +87,7 @@ docker compose -f deploy/docker-compose.yml run --rm --no-deps \
   -org default -display-name 'Local administrator'
 ~~~
 
-Perintah ini secara atomik membuat instance (atau menggunakan satu instance kosong yang ada), organisasi, pengguna berstatus undangan tanpa password, manager role INSTANCE_OWNER dan ORG_OWNER, serta project console dengan aplikasi SPA, beserta event audit. Nama organisasi secara default adalah default jika `-org` tidak diberikan; `-display-name` opsional. MFA wajib kecuali `-require-mfa=false` diberikan.
+Perintah ini secara atomik membuat instance (atau menggunakan satu instance kosong yang ada), organisasi, pengguna berstatus undangan tanpa password, manager role INSTANCE_OWNER dan ORG_OWNER, serta project console dengan aplikasi SPA, beserta event audit. Nama organisasi secara default adalah default jika `-org` tidak diberikan; `-display-name` opsional. Secara default, organisasi yang dibuat oleh bootstrap-admin mewajibkan pendaftaran MFA saat pertama kali masuk, tanpa masa tenggang. Opsi `-require-mfa=false` membuat organisasi tanpa kewajiban MFA. Kewajiban MFA yang diaktifkan organisasi di kemudian hari tetap memiliki masa tenggang 14 hari seperti biasa (`authn.MFAGracePeriod`).
 
 URL console harus berupa origin HTTPS absolut, atau HTTP pada host loopback untuk penggunaan lokal. URL tidak boleh berisi informasi pengguna, path selain /, query, fragmen, atau wildcard; garis miring terakhir dihapus. AUTH_ISSUER wajib diisi dan mengikuti aturan skema yang sama. SPA mendaftarkan redirect /auth/callback dan /auth/silent, URL pascalogout dengan dan tanpa garis miring terakhir, origin console, serta grant authorization_code dan refresh_token. Gunakan localhost secara konsisten tanpa mencampurnya dengan 127.0.0.1.
 
@@ -100,7 +100,7 @@ docker compose -f deploy/docker-compose.yml run --rm --no-deps \
   -reissue-link -email admin@example.test
 ~~~
 
-Penerbitan ulang menonaktifkan token undangan yang belum digunakan dan hanya berlaku bagi INSTANCE_OWNER yang belum pernah menetapkan password. Perintah ini tidak dapat mereset password administrator yang sudah ditetapkan atau memulihkan faktor MFA yang hilang.
+Penerbitan ulang menonaktifkan token undangan yang belum digunakan dan hanya berlaku bagi INSTANCE_OWNER yang belum pernah menetapkan password. Perintah ini tidak dapat mereset password administrator yang sudah ditetapkan atau memulihkan faktor MFA yang hilang. Jika Anda kehilangan autentikator dan seluruh recovery code, bootstrap-admin tidak dapat memulihkan akses ke akun Anda.
 
 Bootstrap hanya bekerja pada database kosong: perintah menolak jika sudah ada pengguna, organisasi, atau manager role, jika ada lebih dari satu instance, atau jika koneksi menggunakan runtime role alih-alih pemilik tabel. Tidak ada opsi force; perintah tidak dapat menambahkan administrator kedua ke deployment yang sudah digunakan. Terapkan migrasi terlebih dahulu. Masih **belum ada API untuk mengelola manager role**; bootstrap tidak menambahkannya.
 
