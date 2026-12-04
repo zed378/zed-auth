@@ -1,5 +1,7 @@
 # P5-17 (closes PG-26): `bootstrap-admin`, the first administrator of a new deployment
 
+> Status: Partially implemented. Bootstrap code and tests exist; container integration and deployment acceptance remain to be verified.
+
 Follows `docs/PLAN/19-FEATURE-SPECIFICATION-TEMPLATE.md`.
 
 ## Business objective
@@ -151,6 +153,33 @@ Consumer review:
   bootstrap's existing stamp and deadline intact.
 - The mandate audit event carries the effective deadline, while its own event
   time records when bootstrap actually ran. No audit history is backdated.
+
+## Instance scope exceptions
+
+`backend/tests/security/instance_scope_test.go` allows only the six bootstrap
+paths below. `backend/internal/bootstrap/bootstrap.go` verifies exact ownership
+of all eight affected tables before any tenant query. The operator command reads
+`AUTH_MIGRATE_DSN`; `TestBootstrapA4RuntimeRole` checks runtime-role refusal and
+unchanged data. `TestHTTPServiceCannotReachBootstrap` checks the HTTP service's
+complete dependency closure, including indirect imports.
+
+| Flag from Run | Decision and reason |
+|---|---|
+| Run:organizations | Keep the global emptiness check: an existing organization anywhere must refuse bootstrap. Preallocate a UUID, then insert the organization and update its mandate inside `tx.WithTenant`. The scanner also conservatively counts those nested writes under the outer scope. |
+| Run:projects | Conservative hit only: the console project INSERT already uses the nested tenant transaction. |
+| Run:users | Keep the global emptiness check: a user in any tenant must refuse bootstrap. User creation already uses the nested tenant transaction. |
+| reissue:organizations | Move the organization join and eligibility validation into the resolved tenant view. The remaining flag is conservative: the scanner descends into that nested callback. |
+| reissue:users | Keep the global email count and identity lookup: email uniqueness is per tenant, so reissue must reject ambiguity before choosing a tenant. Move password-history, invited-state and owner-role eligibility validation into that tenant view, with explicit user and organization predicates. The scanner also counts the nested read. |
+| Store.IssueToken:user_tokens | Conservative hit only: both call paths pass a tenant view to `issue` and `Store.IssueToken`; retirement, insertion and audit already run under tenant scope. |
+
+The existing advisory lock and table locks still cover the global refusal
+checks, tenant resolution and all writes. `Tx.WithTenant` reuses the same SQL
+transaction and restores the setting; it does not commit. No checks or locks
+move outside the atomic transaction. Existing A1/A2/A3/A9/A10 tests cover
+refusal, concurrency, rollback and reissue eligibility. `TestBootstrapTenantWrites`
+adds triggers that require the matching tenant setting for organization, user,
+project and token writes during creation and reissue, even though the owner
+bypasses RLS. These integration tests require the orchestrator's container run.
 
 ## Security controls
 

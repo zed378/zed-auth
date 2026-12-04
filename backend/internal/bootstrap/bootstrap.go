@@ -167,10 +167,15 @@ func Run(ctx context.Context, db *postgres.DB, options Options) (Result, error) 
 		} else if err := tx.QueryRow(ctx, `SELECT id FROM instances`).Scan(&result.InstanceID); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO organizations(instance_id,name) VALUES ($1,$2) RETURNING id`, result.InstanceID, o.Organization).Scan(&result.OrganizationID); err != nil {
+		// Allocate the tenant ID before inserting its row so every tenant write
+		// uses the same tenant view, without releasing the outer locks or commit.
+		if err := tx.QueryRow(ctx, `SELECT gen_random_uuid()`).Scan(&result.OrganizationID); err != nil {
 			return err
 		}
 		return tx.WithTenant(ctx, result.OrganizationID, func(tenant *postgres.Tx) error {
+			if _, err := tenant.Exec(ctx, `INSERT INTO organizations(id,instance_id,name) VALUES ($1,$2,$3)`, result.OrganizationID, result.InstanceID, o.Organization); err != nil {
+				return err
+			}
 			now := time.Now().UTC()
 			if o.RequireMFA {
 				// Bootstrap has no existing members to migrate: its first owner
@@ -269,21 +274,26 @@ func reissue(ctx context.Context, tx *postgres.Tx, w *audit.Writer, o Options, r
 	if matches != 1 {
 		return errors.New("reissue refused; use an invited INSTANCE_OWNER who has never set a password")
 	}
-	// password_changed_at remains set even when a password is cleared. NULL hash
-	// alone would let this command take over somebody who used to have one.
-	err := tx.QueryRow(ctx, `SELECT u.id,u.org_id,o.instance_id FROM users u
-  JOIN organizations o ON o.id=u.org_id JOIN instances i ON i.id=o.instance_id
-  WHERE lower(u.email)=$1 AND u.password_hash IS NULL AND u.password_changed_at IS NULL
-  AND u.status='invited' AND o.deleted_at IS NULL AND o.status='active'
-  AND EXISTS(SELECT 1 FROM manager_roles m WHERE m.user_id=u.id AND m.role='INSTANCE_OWNER' AND m.scope_id=i.id)
-  FOR UPDATE OF u`, o.Email).Scan(&r.UserID, &r.OrganizationID, &r.InstanceID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return errors.New("reissue refused; use an invited INSTANCE_OWNER who has never set a password")
-	}
-	if err != nil {
+	// Only resolve identity across tenants. The table locks keep this lookup
+	// and the tenant-scoped eligibility check stable until the outer commit.
+	if err := tx.QueryRow(ctx, `SELECT id,org_id FROM users WHERE lower(email)=$1`, o.Email).Scan(&r.UserID, &r.OrganizationID); err != nil {
 		return err
 	}
 	return tx.WithTenant(ctx, r.OrganizationID, func(tenant *postgres.Tx) error {
+		// password_changed_at remains set even when a password is cleared. NULL
+		// hash alone would permit takeover of somebody who used to have one.
+		err := tenant.QueryRow(ctx, `SELECT o.instance_id FROM users u
+  JOIN organizations o ON o.id=u.org_id JOIN instances i ON i.id=o.instance_id
+  WHERE u.id=$1 AND u.org_id=$2 AND u.password_hash IS NULL AND u.password_changed_at IS NULL
+  AND u.status='invited' AND o.deleted_at IS NULL AND o.status='active'
+  AND EXISTS(SELECT 1 FROM manager_roles m WHERE m.user_id=u.id AND m.role='INSTANCE_OWNER' AND m.scope_id=i.id)
+  FOR UPDATE OF u`, r.UserID, r.OrganizationID).Scan(&r.InstanceID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return errors.New("reissue refused; use an invited INSTANCE_OWNER who has never set a password")
+		}
+		if err != nil {
+			return err
+		}
 		if err := issue(ctx, tenant, w, o.Issuer, r, time.Now().UTC()); err != nil {
 			return err
 		}
