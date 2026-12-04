@@ -296,7 +296,7 @@ a{color:var(--color-accent)}
 .qr-wrap{display:inline-block;padding:12px;background:#ffffff;border:1px solid var(--color-border);border-radius:8px;margin:0 0 8px}
 .qr{border-collapse:collapse;table-layout:fixed}
 .qr td{width:5px;height:5px;padding:0;background:#ffffff}
-.qr td.b{background:#000000}
+.qr td.b{background:black}
 #recovery-codes{list-style:none;padding:12px 16px;margin:0 0 24px;background:var(--color-bg-base);
 border:1px solid var(--color-border);border-radius:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
 #recovery-codes code{font:600 0.9375rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
