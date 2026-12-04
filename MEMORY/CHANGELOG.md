@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-04 - P0-14: staging synced with `4f47124`
+
+- Backend, console and public site updated; webhooks confirmed disabled with an empty queue ([record](./records/2026-12-04-P0-14-staging-sync-4f47124.md)).
+
 ### 2026-12-03 - P1-13: per-address bounds, audit addresses and a parallel batch
 
 - `/login/forgot`, password change and `/oauth/token` are bounded per address; audit events and the access log carry it; webhook delivery now finds organizations; console and public-site cards advanced ([record](./records/2026-12-03-P1-13-parallel-batch.md)).
