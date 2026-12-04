@@ -1,3 +1,11 @@
 .content {
   min-width: 0;
 }
+
+.content { padding-top: 0; }
+.note { max-width: 48rem; margin-inline: auto; border-top: 1px solid var(--color-border); padding-top: var(--site-section-spacing); }
+.note h2 { font-size: clamp(1.65rem, 3vw, 2.2rem); }
+.note p { color: var(--color-text-secondary); }
+.note .purpose { color: var(--color-text-primary); font-size: clamp(1.1rem, 2vw, 1.25rem); }
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
