@@ -105,7 +105,8 @@ var logoutTemplate = template.Must(template.New("logout").Parse(`<!DOCTYPE html>
 {{if .State}}<input type="hidden" name="state" value="{{.State}}">{{end}}
 {{if .ClientID}}<input type="hidden" name="client_id" value="{{.ClientID}}">{{end}}
 <div class="field">
-<label class="check"><input type="checkbox" name="everywhere" value="1"> Sign out of every application</label>
+<label class="check"><input type="checkbox" name="everywhere" value="1" aria-describedby="everywhere-consequence"> Sign out of all sessions</label>
+<p id="everywhere-consequence">This ends all your Auth Service sessions and revokes your refresh tokens. You will need to sign in again on your other devices. Applications may stay signed in until their existing access expires.</p>
 </div>
 <button type="submit" {{if not .Error}}autofocus{{end}}>Sign out</button>
 </form>
@@ -212,13 +213,19 @@ func (h *LogoutHandler) renderPage(
 }
 
 // done sends the user wherever the request said, or tells them it is finished.
-func (h *LogoutHandler) done(w http.ResponseWriter, r *http.Request, req request) {
+func (h *LogoutHandler) done(w http.ResponseWriter, r *http.Request, req request, scope Scope) {
+	body := "No active browser session was found. Other sessions have not been ended. You can close this page."
+	if scope == ScopeSession {
+		body = "This browser session has ended. Other sessions have not been ended. You can close this page."
+	} else if scope == ScopeAll {
+		body = "All your sessions have ended. Your refresh tokens have been revoked. Applications may stay signed in until their existing access expires. You can close this page."
+	}
 	if req.RedirectURI == "" {
 		// Nowhere to send them, and inventing somewhere is the vulnerability
 		// this endpoint spends most of its code avoiding.
 		h.notice(w, r, http.StatusOK, Notice{
 			Title: "Signed out",
-			Body:  "You have been signed out. You can close this page.",
+			Body:  body,
 		})
 		return
 	}
@@ -229,7 +236,7 @@ func (h *LogoutHandler) done(w http.ResponseWriter, r *http.Request, req request
 		// validated at registration. Handled rather than ignored.
 		h.notice(w, r, http.StatusOK, Notice{
 			Title: "Signed out",
-			Body:  "You have been signed out. You can close this page.",
+			Body:  body,
 		})
 		return
 	}

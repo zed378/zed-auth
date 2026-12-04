@@ -2,6 +2,8 @@ package authorize
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"html/template"
@@ -373,22 +375,26 @@ func (h *Handler) redirectError(w http.ResponseWriter, r *http.Request, redirect
 // Plain and deliberately unhelpful about specifics: the person reading it is
 // an end user who cannot fix it, and the person who can — the integrator —
 // reads `detail`, which names the parameter without naming the expected value.
-var errorPage = template.Must(template.New("error").Parse(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Sign-in error</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
+const errorPageStyle = `
 body{font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
      color:#15181d;background:#f6f7f9;margin:0;display:grid;place-items:center;min-height:100vh;padding:24px}
 main{background:#fff;border:1px solid #828d9c;border-radius:12px;padding:32px;max-width:34rem}
 h1{font-size:1.25rem;margin:0 0 12px}
 p{margin:0 0 12px}
 code{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#5b6472}
-</style></head>
+`
+
+var errorPage = template.Must(template.New("error").Parse(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sign-in error</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>` + errorPageStyle + `</style></head>
 <body><main>
 <h1>We can't complete this sign-in</h1>
 <p>{{.Message}}</p>
 <p>Nothing is wrong with your account. Please contact the application that sent you here.</p>
 <p><code>{{.Detail}}</code></p>
+<h2>For application developers</h2>
+<p>Check that client_id identifies your application and redirect_uri exactly matches a registered redirect URI, including its scheme, path, and trailing slash. Start a new sign-in request from the application after correcting its configuration.</p>
 </main></body></html>
 `))
 
@@ -403,6 +409,11 @@ func (h *Handler) renderError(w http.ResponseWriter, message, detail string) {
 		h.Observer.Denied("invalid_client_or_redirect")
 	}
 
+	hash := sha256.Sum256([]byte(errorPageStyle))
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'sha256-"+base64.StdEncoding.EncodeToString(hash[:])+"'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusBadRequest)
