@@ -15,6 +15,7 @@ const sidebars: SidebarsConfig = {
   docs: [
     "docs-home",
     "quickstart",
+    "self-hosting",
     {
       type: "category",
       label: "Concepts",
