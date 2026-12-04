@@ -1,7 +1,7 @@
 ---
 id: require-mfa
 title: Mewajibkan verifikasi dua langkah untuk organisasi Anda
-description: Untuk administrator: dampak mengaktifkan kewajiban MFA, masa tenggang 14 hari, cara mengukur siapa yang terdampak lebih dahulu, dan cara mereset anggota yang terkunci dari akunnya.
+description: "Untuk administrator: dampak mengaktifkan kewajiban MFA, masa tenggang 14 hari, cara mengukur siapa yang terdampak lebih dahulu, dan cara mereset anggota yang terkunci dari akunnya."
 sidebar_position: 8
 ---
 
