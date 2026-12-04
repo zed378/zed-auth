@@ -1,3 +1,23 @@
 .content {
   min-width: 0;
 }
+
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin-bottom: 2rem; align-items: start; }
+.intro h2 { font-size: clamp(1.8rem, 3.5vw, 2.75rem); line-height: 1.15; }
+.intro p { color: var(--color-text-secondary); }
+.table { display: table; width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 1.5rem; }
+.table caption { text-align: left; color: var(--color-text-secondary); padding-bottom: 1rem; }
+.table tr, .table tr:nth-child(2n) { background: transparent; border: 0; }
+.table th, .table td { border: 0; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; padding: 1.25rem 1rem; overflow-wrap: anywhere; }
+.table th:first-child { width: 70%; padding-left: 0; }
+.table th:last-child, .table td:last-child { padding-right: 0; }
+.table thead th { color: var(--color-text-secondary); font-weight: 500; border-bottom-width: 2px; }
+.table tbody th { font-weight: 600; }
+.table th p { font-weight: 400; color: var(--color-text-secondary); margin: 0.5rem 0 0; }
+.table td { font-weight: 600; }
+.note { max-width: 48rem; margin: 0; color: var(--color-text-secondary); font-size: 0.9375rem; }
+@media (max-width: 600px) {
+  .intro { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .table th, .table td { padding: 1rem 0.5rem; }
+  .table th:first-child { width: 65%; }
+}
