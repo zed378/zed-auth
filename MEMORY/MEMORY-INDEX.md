@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-04 | P0-14 | [Staging sync 4f47124](./records/2026-12-04-P0-14-staging-sync-4f47124.md) | backend and front ends; webhooks disabled, queue empty |
 | 2026-12-03 | P1-13 | [Parallel batch](./records/2026-12-03-P1-13-parallel-batch.md) | per-address bounds (ADR-035), webhook worker fix, PF cards still WIP |
 | 2026-12-03 | P0-14 | [Staging sync bb9a21b](./records/2026-12-03-P0-14-staging-sync-bb9a21b.md) | /64 grouping verified on staging; no migration |
 | 2026-12-03 | P1-13 | [IPv6 counted by /64](./records/2026-12-03-P1-13-ipv6-prefix.md) | BL-10 closed, ADR-034 |
