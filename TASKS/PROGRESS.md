@@ -2,9 +2,11 @@
 
 Single source of truth for where the project stands. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` global DoD item 8).
 
-**Last updated**: 2026-11-30
+**Last updated**: 2026-12-04
 **Current phase**: Phase 4 — Enterprise Interop (9 / 16). The [Phase 4 threat review](../MEMORY/records/2026-09-15-P3-15-phase-4-threat-review.md)'s T4-1 is decided (ADR-025: the stricter of both organizations' policies applies); T4-2, subset validation at the readers, is built (`P4-04`). Phase 3 complete (15 / 15), tagged `v0.3.0-phase3`, **accepted on staging** — [summary](../MEMORY/records/2026-09-15-P3-phase-3-summary.md). Phase 2 complete (17 / 17), tagged `v0.2.0-phase2`. Phase 0 is 21 / 22; `P0-20` stays WIP pending the pull-based deployment re-read
-**Overall**: 92 / 179 tasks done
+**Overall**: 92 / 181 tasks done
+
+2026-12-04 branch records: **PF-54 WIP** — both locales build and site checks passed before screenshots; browser, breakpoint and keyboard review not done; `make` and a production profile are not covered. **P5-17 WIP** — unit, integration and abuse tests pass against real PostgreSQL; a clean Compose run created the owner, reissue invalidated the old link, a second bootstrap was refused, the console signed in and `POST /v1/organizations` returned 201. The first administrator is NOT forced to enrol MFA at first sign-in: the organization mandate has a 14-day grace period (`authn.MFAGracePeriod`); enrolment is forced after it, verified by backdating. The self-host guide currently says otherwise and [ADR-036](../MEMORY/DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing) is open. P5-17 `make` targets were not exercised (`make` not installed). These are supplied verification results, not reruns in this records task. Neither workstream is merged to `main` or deployed. See [PF-54](../MEMORY/records/2026-12-04-PF-54-bilingual-public-site.md) and [P5-17](../MEMORY/records/2026-12-04-P5-17-bootstrap-admin.md); `PG-31` stays open.
 
 2026-11-30 review continuation: ten agent assignments, at most twenty working turns each, review the prior uncommitted frontend/docs checkpoint in waves of three workers. Added OIDC callback/post-logout redirect editing, current-data guards for destructive dialogs and role selection, admin MFA transport recovery, empty-directory organization feedback, and corrected public user/console guides. Parent tasks remain WIP for shared validation, per-item URI undo, live E2E and manual acceptance. Verification and worker outcomes: [review record](../MEMORY/records/2026-11-30-PF-review-existing-backend-continuation.md).
 
@@ -49,8 +51,8 @@ Sizes: `S` under half a day · `M` one to two days · `L` several days · `XL` m
 | [Phase 3 — Advanced Security](./PHASE-3-ADVANCED-SECURITY.md) | 15 | 15 | **Complete** — accepted on staging 2026-09-15, tagged `v0.3.0-phase3` | Phase 2 exit + threat model review |
 | [Phase 4 — Enterprise Interop](./PHASE-4-ENTERPRISE-INTEROP.md) | 16 | 9 | **ACTIVE** — Phase 3 exit met; threat review done; T4-1 decided (ADR-025); optional SCIM deferred (ADR-029) | Phase 3 exit + threat model review |
 | [Phase 4b — ABAC](./PHASE-4B-ABAC.md) | 11 | 0 | **CONDITIONAL** | A concrete requirement RBAC cannot express (`P4B-00`) |
-| [Phase 5 — Hardening](./PHASE-5-HARDENING.md) | 16 | 0 | Not started | Phase 4 exit; 4b done or declined |
-| [Phase F — Frontend Implementation](./PHASE-F-FRONTEND-IMPLEMENTATION.md) | 53 | 1 | **TRACK** — runs alongside | Foundation: `P0-17`. Pages: each carries its own gate |
+| [Phase 5 — Hardening](./PHASE-5-HARDENING.md) | 17 | 0 | Phase gate unchanged; P5-17 bootstrap prerequisite WIP | Phase 4 exit; 4b done or declined |
+| [Phase F — Frontend Implementation](./PHASE-F-FRONTEND-IMPLEMENTATION.md) | 54 | 1 | **TRACK** — runs alongside | Foundation: `P0-17`. Pages: each carries its own gate |
 
 > Phase 3 and Phase 4 may be swapped **as whole phases** if business need demands it (`docs/PLAN/16`'s note). They are never interleaved task by task.
 >
@@ -240,6 +242,7 @@ Sizes: `S` under half a day · `M` one to two days · `L` several days · `XL` m
 | P5-14 | Integrator documentation completion | L | TODO | Phase 4 exit |
 | P5-15 | Risk register reconciliation | M | TODO | P5-03 |
 | P5-16 | Production launch readiness review | M | TODO | all above |
+| P5-17 | Bootstrap the first administrator | M | **WIP** — real-PostgreSQL tests and clean Compose flow verified; 14-day MFA grace conflicts with guide, decision open; `make` not exercised; not merged or deployed | P0-06, P1-19, P1-21, P2-05, P3-07 |
 
 ---
 
@@ -328,6 +331,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-51 | Visual regression testing | M | TODO | Track A |
 | PF-52 | Frontend performance budget | M | **WIP** — console entry and per-route gzip budgets enforced in CI; datasets, layout shift, public site and device measurement open | Tracks D, F |
 | PF-53 | Frontend acceptance validation | M | TODO | all above |
+| PF-54 | Bilingual public site and self-hoster landing page | L | **WIP** — both locales build and site checks passed before screenshots; browser/breakpoint/keyboard review not done; `make` and production profile not covered; not merged or deployed | P0-18; P5-17 for bootstrap guide acceptance |
 
 **Critical path within Phase F**: `PF-02` → `PF-04`/`PF-05` → `PF-16`/`PF-17` → every page task. The table and form primitives block more downstream work than anything else here, and `PF-07`'s role-source badge should be built with both values from the start even though "delegated" does not render until `PF-37`.
 

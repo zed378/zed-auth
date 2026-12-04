@@ -765,6 +765,14 @@ A `distroless/static` image has no shell, no package manager and no libc, so the
 
 ### PG-26 — A new deployment cannot be bootstrapped without database access
 
+**Status (2026-12-04)**: operator-path gap resolved on this branch by **P5-17**, which remains **WIP**, not DONE. The command still deliberately requires the database owner credential; the resolved gap is the lack of a supported procedure instead of hand-written SQL. [Specification](../docs/superpowers/specs/2026-12-04-bootstrap-admin-design.md), [task card](./PHASE-5-HARDENING.md#p5-17--bootstrap-the-first-administrator), [record](../MEMORY/records/2026-12-04-P5-17-bootstrap-admin.md). Nothing is merged to `main` or deployed.
+
+**Verified so far (supplied results)**: P5-17 unit, integration and abuse tests pass against real PostgreSQL; a clean Compose run created the owner, reissue invalidated the old link, a second bootstrap was refused, the console signed in and `POST /v1/organizations` returned 201. `make` targets were not exercised (`make` not installed).
+
+**Open decision — first-administrator MFA**: the first administrator is NOT forced to enrol MFA at first sign-in because the organization mandate has a 14-day grace period (`authn.MFAGracePeriod`); enrolment is forced after it, verified by backdating. The self-host guide currently says otherwise. [ADR-036](../MEMORY/DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing) is proposed, not accepted: decide whether bootstrap must require immediate enrolment or both guides must describe the grace period. This blocks P5-17 and PF-54 acceptance. **PG-31 stays open**: the command does not provide an API to manage manager roles.
+
+**Original finding and recommendation (historical)**
+
 **Affects**: `P1-25`'s quickstart, anyone standing up a fresh instance, and `docs/PLAN/17`'s claim that organizations and users are creatable through the REST API.
 
 Found while executing the quickstart end to end. Every step works — once you already have an organization, a project, an administrator and an application. Getting the **first** of each does not work through any published surface:

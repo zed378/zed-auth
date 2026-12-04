@@ -10,6 +10,8 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-04 | P5-17 | [Bootstrap-admin branch record](./records/2026-12-04-P5-17-bootstrap-admin.md) | WIP; PostgreSQL tests and clean Compose flow verified; MFA grace conflicts with guide, ADR-036 open; not merged or deployed |
+| 2026-12-04 | PF-54 | [Bilingual public-site branch record](./records/2026-12-04-PF-54-bilingual-public-site.md) | WIP; both locales build, checks passed before screenshots; browser/breakpoint/keyboard review open; not merged or deployed |
 | 2026-12-04 | PF-44 | [Revamp review](./records/2026-12-04-PF-44-revamp-review.md) | unshipped webhook claim removed; claim audit extended |
 | 2026-12-04 | P0-14 | [Staging sync 4f47124](./records/2026-12-04-P0-14-staging-sync-4f47124.md) | backend and front ends; webhooks disabled, queue empty |
 | 2026-12-03 | P1-13 | [Parallel batch](./records/2026-12-03-P1-13-parallel-batch.md) | per-address bounds (ADR-035), webhook worker fix, PF cards still WIP |

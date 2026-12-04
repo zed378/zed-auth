@@ -43,6 +43,7 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 
 | Task | Decision needed | Why it matters |
 |---|---|---|
+| P5-17 / PF-54 | First-administrator MFA enrolment timing — [ADR-036](#adr-036--first-administrator-mfa-enrolment-timing), proposed | Organization mandate allows 14 days; the self-host guide says enrolment is forced at first sign-in |
 | ~~P0-01~~ | ~~Backend stack~~ — **decided 2026-09-08**, ADR-006. The **OIDC provider library** is deliberately still open: confirming JWKS rotation with overlap and refresh-token reuse detection requires building against it, so it moves to `P1-03` | `docs/PLAN/07` labels these "initial recommendations, not final decisions" |
 | P0-12 | Audit write semantics: inside the business transaction, or after it | Determines whether a failed audit write blocks the action it records |
 | ~~P1-02~~ | ~~Breached-password check: fail open or fail closed~~ — **decided 2026-09-09**, ADR-015: fail open, with an audit event, a counter and an alert on every skip | Failing closed blocks legitimate password changes during a third-party outage |
@@ -69,6 +70,27 @@ Decisions `TASKS/` has identified as needing an ADR, listed here so they are not
 ---
 
 ## Log
+
+### ADR-036 — First-administrator MFA enrolment timing
+
+| | |
+|---|---|
+| **Date** | 2026-12-04 |
+| **Status** | Proposed — decision open; no behavior or documentation change approved here |
+| **Task** | P5-17, PF-54; PG-26 acceptance follow-up |
+| **Deciders** | Project owner; decision pending |
+
+**Context** — Bootstrap enables the organization MFA mandate by default, but the first administrator is NOT forced to enrol MFA at first sign-in because the mandate has a 14-day grace period (`authn.MFAGracePeriod`). Enrolment is forced after it, verified by backdating. The self-host guide currently says otherwise. These are supplied verification findings, not a new test run in this records task.
+
+**Decision** — Open. Do not treat a mandate as proof of immediate enrolment. P5-17 and PF-54 remain WIP pending an explicit decision and reconciliation of both language versions of the guide.
+
+**Alternatives considered** — (1) Require immediate enrolment for the bootstrap owner, with a scoped implementation and corresponding acceptance/abuse tests; this strengthens the initial-owner path but must avoid changing ordinary organization grace behavior unintentionally. (2) Retain the existing 14-day grace and correct both guides to disclose it; this matches current behavior but leaves the owner without forced MFA during the grace period. Neither option is accepted by this record.
+
+**Consequences** — First-sign-in MFA cannot be claimed as verified. The clean Compose sign-in and organization-creation result remains valid evidence of that flow, without demonstrating immediate MFA enforcement. Acceptance stays open; no existing test or security check is weakened.
+
+**Plan impact** — Review the bootstrap specification and both self-host guides against the chosen policy. Any reference-plan amendment is a separate deliberate change; none is made by this records task.
+
+**Update 2026-12-04 — Accepted.** The project owner chose alternative (1): the organization created by `bootstrap-admin` requires MFA enrolment at the first sign-in. Implemented on `fix/P5-17-bootstrap-admin` (abuse case A12); mandates enabled later keep the 14-day grace. Both self-host guides on `feat/PF-54-bilingual-site` state this. A clean Compose run proving the new behaviour is still outstanding.
 
 ### ADR-035 — Per-address bounds on password reset requests and the token endpoint
 

@@ -20,7 +20,7 @@ case "$subject" in
     ;;
 esac
 
-# Valid task IDs: P0-01 … P5-16, P4B-00 … P4B-10, PF-01 … PF-53, plus sub-tasks like P1-19.4.
+# Valid task IDs: P0-01 … P5-17, P4B-00 … P4B-10, PF-01 … PF-54, plus sub-tasks like P1-19.4.
 # Accepted subject shapes:
 #   P1-07: implement POST /oauth/token
 #   feat(P1-07): implement POST /oauth/token
@@ -44,7 +44,7 @@ cat >&2 <<'EOF'
       feat(P1-07): implement POST /oauth/token
       chore(P0-13): pin CI actions by SHA
 
-  Valid IDs are P0-01 … P5-16, P4B-00 … P4B-10, and PF-01 … PF-53.
+  Valid IDs are P0-01 … P5-17, P4B-00 … P4B-10, and PF-01 … PF-54.
   Sub-tasks such as P1-19.4 are accepted.
 
   Why: TASKS/00-TASK-CONVENTIONS.md uses the task ID as the join key across

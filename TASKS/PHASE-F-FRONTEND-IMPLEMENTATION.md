@@ -171,6 +171,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 | PF-51 | Visual regression testing | M | Track A |
 | PF-52 | Frontend performance budget | M | Tracks D, F |
 | PF-53 | Frontend acceptance validation | M | all above |
+| PF-54 | Bilingual public site and self-hoster landing page | L | P0-18, P5-17 (bootstrap guide acceptance) |
 
 ---
 
@@ -1577,6 +1578,40 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 - [ ] The console-wide rules audit passes.
 - [ ] No console-only capability exists.
 - [ ] A phase summary exists in `MEMORY/`.
+
+---
+
+## PF-54 — Bilingual Public Site and Self-Hoster Landing Page
+
+| | |
+|---|---|
+| **Status** | **WIP** — both locales build; browser, breakpoint and keyboard review open |
+| **Depends on** | P0-18; P5-17 for bootstrap guide acceptance |
+| **Gate** | Only shipped capabilities may be claimed; P5-17 remains WIP and its MFA documentation decision is open |
+| **Plan refs** | `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md`, `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md`, `docs/UI-UX/21-CONTENT-AND-COPY-STRATEGY.md`, `docs/UI-UX/17-UX-ACCEPTANCE-CRITERIA.md` |
+| **Spec required** | Yes — [approved bilingual public-site design](../docs/superpowers/specs/2026-12-04-bilingual-public-site-design.md) |
+| **Surface** | public-site, docs |
+
+**Goal** — Give English and Indonesian readers a self-hoster landing page and matching hand-written documentation, with claims limited to shipped capabilities.
+
+**Steps**
+1. Use Docusaurus i18n for English and `/id/`, including site chrome and hand-written documentation; keep the generated API reference in English.
+2. Implement the landing sections, self-host guide and repository license described in the design.
+3. Enforce locale parity for files, anchors and code blocks and audit claims in both languages.
+4. Review the rendered page at 320, 375, 768 and 1280 px, in both themes and with keyboard only; review the design's screenshot requirement.
+5. Resolve P5-17's MFA guide mismatch, run the self-host guide from a clean checkout, exercise `make` and a production profile, and complete remaining global DoD checks.
+
+**Definition of Done**
+- [x] Both locales build and the site checks passed before screenshots (supplied verification).
+- [ ] Browser, breakpoint and keyboard review is complete; none has been done for PF-54.
+- [ ] Both themes, the design's screenshot requirement and rendered accessibility are accepted with evidence.
+- [ ] The self-host guide is verified from a clean checkout, including `make` and a production profile; these are not covered by the supplied evidence.
+- [ ] Both guides match the approved MFA timing decision ([ADR-036](../MEMORY/DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing)); they currently claim first-sign-in enforcement despite the 14-day grace period.
+- [ ] Remaining design and global DoD checks are verified; merge and deployment are tracked separately.
+
+**Abuse cases to test** — No new authentication endpoint. Check both languages for unshipped claims, leaked private deployment details and altered commands/anchors; retain generated API documentation as the source of endpoint reference material. Cross-check `docs/SECURITY/02-ATTACK-SURFACE-AND-SCENARIOS.md` and `docs/PLAN/10-THREAT-MODEL.md`; no new security-control acceptance is claimed by this record.
+
+**Evidence and limits** — [Change record](../MEMORY/records/2026-12-04-PF-54-bilingual-public-site.md). Neither merged to `main` nor deployed. Earlier PF-44 browser results are not PF-54 acceptance.
 
 ---
 
