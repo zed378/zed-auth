@@ -92,43 +92,45 @@ export function OverviewPage() {
         </div>
       </section>
 
-      <section aria-labelledby="activity" className="mt-6">
-        <h2 id="activity" className="text-heading-2 font-medium text-text-primary">
-          Recent activity
-        </h2>
-        <ActivityTrend query={events} />
-      </section>
+      <div className="mt-6 grid gap-5 desktop:grid-cols-2">
+        <section aria-labelledby="activity" className="rounded border border-border bg-bg-surface p-4">
+          <h2 id="activity" className="text-heading-2 font-medium text-text-primary">
+            Recent activity
+          </h2>
+          <ActivityTrend query={events} />
+        </section>
 
-      <section aria-labelledby="settings-summary" className="mt-6">
-        <h2 id="settings-summary" className="text-heading-2 font-medium text-text-primary">
-          Organization settings
-        </h2>
-        <CollectionStateBoundary loading={organization.isPending} failed={organization.isError}
-          count={organization.data ? 1 : 0} what="organization settings" loadingLabel="Loading organization settings"
-          skeleton={<Skeleton className="mt-2 h-24 w-full" />}
-          errorKind={errorKind(organization.error)}
-          onRetry={() => void organization.refetch()}>
-          <dl className="mt-2 grid gap-4 tablet:grid-cols-2 desktop:grid-cols-3">
-            <div>
-              <dt className="text-small text-text-secondary">Multi-factor authentication</dt>
-              <dd className="text-body text-text-primary">
-                {(organization.data?.settings?.mfa_required ?? SETTINGS_DEFAULTS.mfa_required) ? "Required" : "Not required"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-small text-text-secondary">Password policy</dt>
-              <dd className="text-body text-text-primary">
-                At least {passwordMinLength} characters{passwordRequiresUppercase ? ", including uppercase" : ""}; {passwordMaxAge === 0 ? "passwords do not expire." : `expire every ${passwordMaxAge} days.`}
-              </dd>
-            </div>
-          </dl>
-        </CollectionStateBoundary>
-      </section>
+        <section aria-labelledby="settings-summary" className="rounded border border-border bg-bg-surface p-4">
+          <h2 id="settings-summary" className="text-heading-2 font-medium text-text-primary">
+            Organization settings
+          </h2>
+          <CollectionStateBoundary loading={organization.isPending} failed={organization.isError}
+            count={organization.data ? 1 : 0} what="organization settings" loadingLabel="Loading organization settings"
+            skeleton={<Skeleton className="mt-2 h-24 w-full" />}
+            errorKind={errorKind(organization.error)}
+            onRetry={() => void organization.refetch()}>
+            <dl className="mt-3 grid gap-4 tablet:grid-cols-2">
+              <div>
+                <dt className="text-small text-text-secondary">Multi-factor authentication</dt>
+                <dd className="text-body font-medium text-text-primary">
+                  {(organization.data?.settings?.mfa_required ?? SETTINGS_DEFAULTS.mfa_required) ? "Required" : "Not required"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-small text-text-secondary">Password policy</dt>
+                <dd className="text-body text-text-primary">
+                  At least {passwordMinLength} characters{passwordRequiresUppercase ? ", including uppercase" : ""}; {passwordMaxAge === 0 ? "passwords do not expire." : `expire every ${passwordMaxAge} days.`}
+                </dd>
+              </div>
+            </dl>
+          </CollectionStateBoundary>
+        </section>
+      </div>
 
-      <nav aria-label="Organization details" className="mt-6 flex flex-wrap gap-4 text-body">
-        <Link to="/projects" className="text-accent underline">View projects</Link>
-        <Link to="/users" className="text-accent underline">Manage users</Link>
-        <Link to="/audit-log" className="text-accent underline">View audit log</Link>
+      <nav aria-label="Organization details" className="mt-6 flex flex-wrap gap-3 text-body">
+        <Link to="/projects" className="inline-flex min-h-11 items-center rounded border border-border bg-bg-surface px-4 py-2 text-accent hover:border-accent">View projects</Link>
+        <Link to="/users" className="inline-flex min-h-11 items-center rounded border border-border bg-bg-surface px-4 py-2 text-accent hover:border-accent">Manage users</Link>
+        <Link to="/audit-log" className="inline-flex min-h-11 items-center rounded border border-border bg-bg-surface px-4 py-2 text-accent hover:border-accent">View audit log</Link>
       </nav>
     </>
   );

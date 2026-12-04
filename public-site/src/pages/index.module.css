@@ -1,28 +1,203 @@
+.heroGrid {
+  display: grid;
+  gap: 2.5rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+
+.heroMain {
+  min-width: 0;
+}
+
 .status {
   color: var(--color-text-secondary);
   max-width: 65ch;
-  margin-top: var(--ifm-spacing-vertical);
+  margin-top: 1.25rem;
   margin-bottom: 0;
+  font-size: 0.95rem;
+}
+
+.protocolPanel {
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  border-top: 3px solid var(--color-accent);
+  border-radius: 10px;
+  background-color: var(--color-bg-surface);
+  padding: 1.25rem;
+}
+
+.protocolHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 35%, transparent);
+  margin-bottom: 0.75rem;
+}
+
+.protocolHeading {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--color-text-primary);
+}
+
+.protocolLink {
+  font-size: 0.875rem;
+  font-weight: 500;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.protocolList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.protocolRow {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 22%, transparent);
+}
+
+.protocolRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.protocolMethod {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.protocolPath {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--color-text-primary);
+}
+
+.protocolScope {
+  grid-column: 2;
+  font-size: 0.825rem;
+  color: var(--color-text-secondary);
+}
+
+.whyGrid {
+  display: grid;
+  gap: 2.5rem;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.guarantees {
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.guaranteeItem {
+  border-left: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  padding-left: 1rem;
+}
+
+.guaranteeItem dt {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.guaranteeItem dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
 }
 
 .capabilityIntro {
-  margin-bottom: calc(var(--ifm-spacing-vertical) * 2);
+  margin-bottom: 2rem;
 }
 
 .capabilities:global(.site-grid) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.phase {
-  margin-top: var(--ifm-spacing-vertical);
+.shippedCard {
+  border-top: 3px solid var(--color-accent);
+  display: flex;
+  flex-direction: column;
+}
+
+.plannedCard {
+  margin-top: 1.5rem;
+  border-style: dashed;
+  background-color: var(--color-bg-base);
+}
+
+.plannedBody {
+  max-width: 68ch;
+}
+
+.phaseTag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  margin-bottom: 0.5rem;
+}
+
+.phaseTagPlanned {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-warning);
+  margin-bottom: 0.5rem;
+}
+
+.closingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+}
+
+.closingLede {
+  margin-bottom: 0;
 }
 
 .finalActions {
-  margin-top: calc(var(--ifm-spacing-vertical) * 2);
+  margin-top: 0;
+  flex-shrink: 0;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 996px) {
+  .heroGrid,
+  .whyGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .capabilities:global(.site-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
   .capabilities:global(.site-grid) {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .protocolPanel {
+    padding: 1rem;
   }
 }

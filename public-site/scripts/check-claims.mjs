@@ -64,9 +64,9 @@ const PROGRESS = resolve(here, "../../TASKS/PROGRESS.md");
  * reads the BUILT html, so the check should depend on what a visitor sees and
  * not on whether a TSX module compiles.
  */
-const SHIPPED = "Shipped — Phase 1";
-const SHIPPED_PHASE_4 = "Shipped — Phase 4";
-const isShipped = (phase) => phase.startsWith("Shipped — ");
+const SHIPPED = "Shipped: Phase 1";
+const SHIPPED_PHASE_4 = "Shipped: Phase 4";
+const isShipped = (phase) => phase.startsWith("Shipped: ");
 
 const CAPABILITY_CLAIMS = [
   {
@@ -286,7 +286,7 @@ for (const claim of CAPABILITY_CLAIMS) {
 // acceptance against them — changed on the page, here and in CLAIMS.md in one
 // commit. Pinning the current wording means the next change has to be
 // deliberate too.
-const STATUS = "Status: Phases 1 to 3 are built and running";
+const STATUS = "Status: Phases 1 to 3 and core Phase 4 (delegation, SAML, webhooks) are built";
 if (!landingText.includes(STATUS)) {
   problems.push(
     `the landing page no longer carries its "${STATUS}" statement — ` +
