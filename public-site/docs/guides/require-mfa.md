@@ -82,10 +82,13 @@ If `without_factor` is a large share of `members`, tell people first, and send t
 ## Switching it on
 
 **In the console:** **Policies** → **Multi-factor** → **Require a second factor**, then
-**Save policies**. The screen shows how many members have no second factor. Saving asks
-you to confirm, and names that number and the grace length.
+**Save policies** (see [Using the console](/docs/console)). The screen shows how many
+members have no second factor. Saving asks you to confirm, and names that number and the
+grace length.
 
-**Through the API:** requires `ORG_OWNER`.
+**Through the API:** requires `ORG_OWNER`. See
+[Get MFA impact](/docs/api-reference/get-mfa-impact) and
+[Update an organization](/docs/api-reference/update-organization).
 
 ```bash
 curl -sS -X PATCH "$API/v1/organizations/$ORG_ID" \
@@ -155,7 +158,9 @@ telling you something. Nothing in the service can make this check for you. **If 
 cannot verify them, do not reset.**
 
 Then, in the console, open the user, go to the **Multi-factor** tab, and choose **Reset
-multi-factor**. Or use the API, which requires `ORG_ADMIN`:
+multi-factor**. Or use the API (see
+[Clear a user's two-step verification](/docs/api-reference/reset-user-mfa)), which
+requires `ORG_ADMIN`:
 
 ```bash
 curl -sS -X POST "$API/v1/organizations/$ORG_ID/users/$USER_ID/mfa-reset" \

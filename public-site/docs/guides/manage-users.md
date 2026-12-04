@@ -19,7 +19,10 @@ TOKEN=your-administrator-access-token
 
 Use your own issuer and organization ID. Keep the token out of source control and
 shared terminal output. The [generated API reference](/docs/api-reference) defines
-the full schemas and limits for these operations.
+the full schemas and limits for these operations, and
+[Using the console](/docs/console#invite-and-manage-a-user) covers the same actions in
+the browser. For administrator-assisted second-factor resets, see
+[Require two-step verification](/docs/guides/require-mfa).
 
 ## 1. Invite a person
 

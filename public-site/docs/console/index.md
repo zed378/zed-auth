@@ -18,8 +18,8 @@ registration and settings.
 **Your account** is available to every signed-in user.
 
 Social sign-in and webhooks remain in development. Attribute-based policies are not
-available. Organization branding settings and instance-wide administration do not
-have working console screens.
+available. Organization branding, domain ownership verification, instance-wide policies,
+and the instance audit log do not have working console screens.
 
 :::
 
@@ -63,9 +63,11 @@ also available on a phone.
 | Roles and Authorizations | Inside a project: the roles it defines and the permission keys each carries, and which users hold which roles. |
 | Users | The list, the detail, and the two-step invitation. A user's detail has a **Sessions** tab, where an administrator can see and revoke where that member is signed in, and a **Multi-factor** tab, read-only except for the reset used when somebody has lost their device and their recovery codes. |
 | Policies | Password rules, session lifetime, permitted sign-in methods, and whether a second factor is required — with how many members have none before you switch it on. A change that takes access away asks for confirmation and says who it affects. |
+| Organization settings | For organization owners: edit the organization's display name and tenant-resolution domain. Custom branding and domain verification are not available yet. |
 | Project Grants (Phase 4) | Inside a project: share selected roles with another organization and revoke that delegation. |
 | Granted Projects (Phase 4) | The receiving organization's view of projects shared with it; assign the delegated roles to its own members and clear ended assignments. |
 | Audit log | Newest first, filterable by event type, actor and time range, with each event's payload as it was stored. |
+| Instance organizations | For `INSTANCE_OWNER` only: list, create, suspend, and reactivate organizations across the instance. Instance-wide policies and instance audit log are not available yet. |
 | Your account | For every signed-in user, not only administrators, and the one screen built for a phone: profile, password change, second factors and recovery codes, and every place you are signed in. |
 
 ## Register an application and rotate its secret
@@ -125,29 +127,32 @@ An administrator can inspect and revoke a member's sessions on **Sessions**. The
 reset for a lost-device recovery. Use your own **Your account** screen to enroll or
 remove your factors, replace recovery codes, change your password and manage sessions.
 See [Two-step verification](/docs/guides/two-step-verification) for the enrollment and
-recovery workflow.
+recovery workflow and [Sessions and tokens](/docs/concepts/sessions) for how session
+revocation behaves.
 
 ## Assign direct roles and Phase 4 delegated roles
 
 For a project your organization owns, use **Roles** to define its roles and permission
 keys. In **Authorizations**, search for a person and select them to inspect or change
-their direct role assignments. This is a per-person workflow, not a complete roster
-of everybody with access to the project.
+their direct role assignments (see [Define roles and assign them](/docs/guides/define-roles)).
+This is a per-person workflow, not a complete roster of everybody with access to the project.
 
 Use the project's **Project Grants** tab to share selected roles with a partner. The
 partner uses **Granted Projects** to assign only those delegated roles to its own
 members. Source badges distinguish delegated access and name the granting organization.
 An ended delegation removes assignment controls while leaving cleanup available.
 
-Follow [Create a Project Grant](/docs/guides/create-project-grant) and
-[Assign delegated roles](/docs/guides/assign-delegated-roles) for the console steps,
-permissions and equivalent API calls.
+Follow [delegation concepts](/docs/concepts/delegation),
+[Create a Project Grant](/docs/guides/create-project-grant), and
+[Assign delegated roles](/docs/guides/assign-delegated-roles) for the boundary, console
+steps, permissions and equivalent API calls.
 
 :::caution[Delegation does not enable cross-organization sign-in]
 
 Cross-organization sign-in is not available yet. Delegated roles are evaluated by
-`/v1/authz/check`, but do not appear in issued access tokens. Creating a delegation
-or assigning its roles does not enable a partner's users to sign in to your application.
+[`/v1/authz/check`](/docs/guides/authorization-checks), but do not appear in issued access tokens.
+Creating a delegation or assigning its roles does not enable a partner's
+users to sign in to your application.
 
 :::
 

@@ -119,21 +119,28 @@ See [define roles and assign them](/docs/guides/define-roles) for the calls.
 
 ### Who administers what
 
-Separately from application roles, five administrative roles govern Zed Auth itself. They
-nest: each satisfies every requirement below it.
+Separately from application roles, five administrative roles govern Zed Auth itself,
+alongside `MEMBER` for ordinary organization membership:
 
 | Role | Administers |
 |---|---|
 | `INSTANCE_OWNER` | The whole deployment, across every organization |
 | `ORG_OWNER` | One organization, including its policies and its own deletion |
 | `ORG_ADMIN` | One organization's projects, users and grants |
-| `PROJECT_OWNER` | One project's roles and applications |
+| `PROJECT_OWNER` | One project's role definitions and Project Grants (Phase 4) |
+| `PROJECT_GRANT_OWNER` | Delegated role assignments for one active Project Grant received by their organization |
 | `MEMBER` | Nothing administrative — belonging to the organization |
 
-An `ORG_ADMIN` therefore satisfies a requirement for `PROJECT_OWNER` over any project in
-their organization, without needing a row per project. An `INSTANCE_OWNER` is the only
-one whose scope is not an organization, which is why it can administer one it is not a
-member of.
+`INSTANCE_OWNER`, `ORG_OWNER`, `ORG_ADMIN`, `PROJECT_OWNER`, and `MEMBER` nest: each
+satisfies every requirement below it in that chain. An `ORG_ADMIN` therefore satisfies a
+requirement for `PROJECT_OWNER` over any project in their organization, without needing
+a row per project. `PROJECT_GRANT_OWNER` is scoped strictly to one received grant in Phase 4
+(and is also satisfied by `ORG_ADMIN` or above in the receiving organization). An
+`INSTANCE_OWNER` is the only role whose scope is not an organization, which is why it can
+administer one it is not a member of.
+
+Direct user-role assignments and application registration require `ORG_ADMIN` or above;
+deleting an application requires `ORG_OWNER` or above.
 
 These arrive in a separate token claim and are described in
 [validate role claims](/docs/guides/validate-role-claims). Your application almost
@@ -164,8 +171,11 @@ existing grants would keep working and nobody would notice until an audit.
 cannot delegate it onward. Otherwise the set of people who can reach your project would
 grow without any action by you, which is the opposite of what delegation is for.
 
-Built in Phase 4. For the trust boundary and recipient workflow, see
-[delegation between organizations](/docs/concepts/delegation).
+Built in Phase 4. For the trust boundary, workflows, and live checks, see
+[delegation between organizations](/docs/concepts/delegation),
+[Create a Project Grant](/docs/guides/create-project-grant),
+[Assign delegated roles](/docs/guides/assign-delegated-roles), and
+[authorization checks](/docs/guides/authorization-checks).
 
 ## Layer 3 — Attribute-based policies
 

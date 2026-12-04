@@ -30,8 +30,11 @@ a deliberate ceiling: without it, a client that refreshes on a timer would keep 
 credential alive indefinitely.
 
 A refresh token also stops working when **the browser session it came from ends**: the
-user signs out, revokes that session from **Your account**, changes their password (which
-signs out every other session), or an administrator revokes it.
+user signs out, revokes that session from **Your account** in the
+[console](/docs/console), changes their password (which signs out every other session),
+or an administrator revokes it. See [Sessions and tokens](/docs/concepts/sessions) and
+the [Token endpoint](/docs/api-reference/token) /
+[Token revocation](/docs/api-reference/revoke) API reference.
 
 You only get a refresh token if you ask for `offline_access` in the authorization
 request, and your application is registered with the `refresh_token` grant type.
