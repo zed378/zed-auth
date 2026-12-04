@@ -177,7 +177,6 @@
 
 .finalActions {
   margin-top: 0;
-  flex-shrink: 0;
 }
 
 @media (max-width: 996px) {

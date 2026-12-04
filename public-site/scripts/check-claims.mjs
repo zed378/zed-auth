@@ -19,8 +19,8 @@
  *      marks DONE, and nothing described as available is a task that is not.
  *      A stale label is the same lie as a missing one.
  *
- * What it cannot check is prose. "Zed Auth provides SSO" in a paragraph will
- * pass this and be wrong. That is what CLAIMS.md and human review are for, and
+ * Prose checks cover webhook availability and SAML status and phase attribution.
+ * Other prose still needs CLAIMS.md and human review, and
  * saying so plainly here is better than implying the script is the whole
  * control.
  *
@@ -247,6 +247,28 @@ function statusOf(taskId) {
   return /^\s*(\*\*)?DONE(\*\*)?\b/.test(status) ? "DONE" : "NOT DONE";
 }
 
+// The only permitted webhook mention before acceptance is this explicit limit.
+if (statusOf("P4-12") !== "DONE") {
+  const withoutWebhookLimit = landingText.replace(
+    "Social login, account linking and webhooks are not available yet.",
+    "",
+  );
+  if (/webhooks?/i.test(withoutWebhookLimit) || /\/webhooks\b/i.test(landing)) {
+    problems.push("webhooks are mentioned outside the not available yet sentence, or as a path, but P4-12 is not DONE");
+  }
+}
+
+const samlTasks = ["P4-07", "P4-08", "P4-09"];
+const samlOutstanding = samlTasks.filter((task) => statusOf(task) !== "DONE");
+if (/saml/i.test(landingText) && samlOutstanding.length > 0) {
+  problems.push(`SAML is mentioned, but ${samlOutstanding.join(", ")} is not DONE`);
+}
+for (const [title, card] of cards) {
+  if (/Shipped: Phase 1\b/.test(card) && /saml/i.test(card)) {
+    problems.push(`the "${title}" card mentions SAML but is labelled Shipped: Phase 1`);
+  }
+}
+
 for (const claim of CAPABILITY_CLAIMS) {
   const missing = claim.tasks.filter((task) => statusOf(task) === null);
   if (missing.length > 0) {
@@ -286,7 +308,7 @@ for (const claim of CAPABILITY_CLAIMS) {
 // acceptance against them — changed on the page, here and in CLAIMS.md in one
 // commit. Pinning the current wording means the next change has to be
 // deliberate too.
-const STATUS = "Status: Phases 1 to 3 and core Phase 4 (delegation, SAML, webhooks) are built";
+const STATUS = "Status: Phases 1 to 3 are built and running.";
 if (!landingText.includes(STATUS)) {
   problems.push(
     `the landing page no longer carries its "${STATUS}" statement — ` +

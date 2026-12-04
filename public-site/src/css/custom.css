@@ -148,6 +148,29 @@
   justify-content: center;
 }
 
+.navbar__cta {
+  font-size: 0.875rem;
+}
+
+.navbar__cta,
+.navbar__cta:hover,
+.navbar__cta:active,
+.navbar__cta:focus-visible,
+.navbar__cta.navbar__link--active,
+.navbar__cta.navbar__link--active:hover,
+.navbar__cta.menu__link--active,
+.navbar__cta.menu__link--active:hover {
+  color: var(--ifm-button-color);
+  background-color: var(--ifm-button-background-color);
+  border-color: var(--ifm-button-border-color);
+}
+
+@media (max-width: 996px) {
+  .navbar__item.navbar__cta {
+    display: none;
+  }
+}
+
 /* `docs/UI-UX/13` § Motion: a hard requirement, not a nice-to-have. */
 @media (prefers-reduced-motion: reduce) {
   *,

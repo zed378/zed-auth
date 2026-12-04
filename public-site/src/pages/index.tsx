@@ -31,14 +31,14 @@ const CAPABILITIES: Capability[] = [
     title: "Single sign-on",
     body:
       "Log in once to registered OIDC applications using OAuth 2.1, " +
-      "Authorization Code with PKCE, a hosted login page, SAML 2.0 IdP, and tokens you " +
+      "Authorization Code with PKCE, a hosted login page and tokens you " +
       "verify locally against the published key set.",
     phase: SHIPPED,
   },
   {
     title: "A complete REST API",
     body:
-      "Manage organizations, projects, applications, users, webhooks, and the audit log " +
+      "Manage organizations, projects, applications, users and the audit log " +
       "from your scripts and CI using the same REST API as the console.",
     phase: SHIPPED,
   },
@@ -67,7 +67,6 @@ const PROTOCOL_ENDPOINTS = [
   { method: "POST", path: "/oauth/token", scope: "Token & refresh rotation" },
   { method: "GET", path: "/saml/metadata", scope: "SAML 2.0 IdP metadata" },
   { method: "POST", path: "/v1/authz/check", scope: "RBAC + delegated check" },
-  { method: "POST", path: "/v1/organizations/{org_id}/webhooks", scope: "Signed event webhooks" },
 ];
 
 export default function Home(): ReactNode {
@@ -101,7 +100,7 @@ export default function Home(): ReactNode {
               </div>
               {/* Honest status above the fold. Pinned by `check-claims.mjs`. */}
               <p className={styles.status}>
-                <strong>Status: Phases 1 to 3 and core Phase 4 (delegation, SAML, webhooks) are built.</strong>{" "}
+                <strong>Status: Phases 1 to 3 are built and running.</strong>{" "}
                 There is no hosted signup: run it yourself, from source.
               </p>
             </div>
@@ -150,8 +149,8 @@ export default function Home(): ReactNode {
               <div className={styles.guaranteeItem}>
                 <dt>One OpenAPI source of truth</dt>
                 <dd>
-                  The same OpenAPI spec generates the Go server interface, the console
-                  client, and the published API reference.
+                  One OpenAPI spec defines the API contract and generates the console
+                  client and published API reference.
                 </dd>
               </div>
               <div className={styles.guaranteeItem}>
@@ -170,9 +169,9 @@ export default function Home(): ReactNode {
         <div className="site-container">
           <h2>What it does, and what is planned</h2>
           <p className={`site-lede ${styles.capabilityIntro}`}>
-            Single sign-on, the management API, delegation, SAML 2.0, and webhooks are
-            shipped. Social login and account linking are in progress. Attribute-based
-            policies are planned and conditional.
+            Single sign-on and the management API are shipped. Phase 4 adds delegation
+            and SAML 2.0 sign-in. Attribute-based policies are planned and conditional.
+            Social login, account linking and webhooks are not available yet.
           </p>
 
           <div className={`site-grid ${styles.capabilities}`}>

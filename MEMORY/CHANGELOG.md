@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-04 - PF-44: landing page revamp reviewed and corrected
+
+- Unshipped webhook claim removed, SAML attributed to Phase 4, phone overflow and navbar button fixed ([record](./records/2026-12-04-PF-44-revamp-review.md)).
+
 ### 2026-12-04 - P0-14: staging synced with `4f47124`
 
 - Backend, console and public site updated; webhooks confirmed disabled with an empty queue ([record](./records/2026-12-04-P0-14-staging-sync-4f47124.md)).
