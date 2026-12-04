@@ -12,6 +12,7 @@ import (
 
 	"github.com/zed378/zed-auth/backend/internal/authn"
 	"github.com/zed378/zed-auth/backend/internal/mfa"
+	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
 )
 
 // Forced enrolment's branch table (P3-07).
@@ -610,5 +611,159 @@ func TestAConfirmFailureIsNotAWrongCode(t *testing.T) {
 	}
 	if strings.Contains(w.Body.String(), MsgWrongCode) {
 		t.Error("a store failure was reported to the user as a wrong code")
+	}
+}
+
+type fakeEnrolRecovery struct {
+	remaining int
+	codes     []string
+	err       error
+}
+
+func (r *fakeEnrolRecovery) Remaining(context.Context, *postgres.Tx, string) (int, error) {
+	return r.remaining, r.err
+}
+
+func (r *fakeEnrolRecovery) Issue(
+	context.Context, *postgres.Tx, string, string, int, time.Time,
+) ([]string, string, error) {
+	return r.codes, "batch-1", r.err
+}
+
+// PF-40 step 6: forced enrolment shows both a scannable QR grid (with no script
+// and no external image) and a copyable manual entry key for same-device mobile
+// setup, plus mobile numeric autofill attributes on the confirmation code.
+func TestEnrolmentPageRendersQRCodeAndManualEntryKey(t *testing.T) {
+	f, enroller, _ := mandated(t, time.Now().Add(-authn.MFAGracePeriod-time.Hour))
+
+	w := f.post(t, credentials(), "")
+	body := w.Body.String()
+
+	for _, want := range []string{
+		MsgEnrolLead,
+		`role="img"`,
+		`aria-labelledby="enrol-qr-label"`,
+		`<table class="qr" aria-hidden="true">`,
+		`<td class="b">`,
+		`id="enrol-secret"`,
+		`value="` + enroller.secret + `"`,
+		`readonly`,
+		`aria-describedby="enrol-secret-hint"`,
+		`id="enrol-code"`,
+		`inputmode="numeric"`,
+		`autocomplete="one-time-code"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the enrolment page is missing %s:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "—") {
+		t.Error("the enrolment page contains an em dash")
+	}
+}
+
+// Refreshing the forced-enrolment page must hide both the manual secret and the
+// QR code, while still letting the user confirm or restart.
+func TestEnrolmentRefreshHidesQRAndSecret(t *testing.T) {
+	f, enroller, _ := mandated(t, time.Now().Add(-authn.MFAGracePeriod-time.Hour))
+
+	first := f.post(t, credentials(), "")
+	handle := enrolHandle(t, first)
+
+	r := httptest.NewRequest(http.MethodGet, EnrolPath+"?request="+testPendingID, nil)
+	r.AddCookie(&http.Cookie{Name: EnrolCookieName, Value: handle})
+	w := httptest.NewRecorder()
+	f.handler.EnrolStep(w, r)
+
+	body := w.Body.String()
+	if strings.Contains(body, enroller.secret) {
+		t.Error("a refresh re-displayed the secret")
+	}
+	if strings.Contains(body, `<table class="qr"`) {
+		t.Error("a refresh re-displayed the QR code")
+	}
+	if !strings.Contains(body, MsgEnrolRefreshNote) {
+		t.Errorf("the refreshed page does not explain how to proceed or restart:\n%s", body)
+	}
+}
+
+// Forced enrolment displays recovery codes once before completing login,
+// blocks early continuation without confirmation, and contains no em dashes.
+func TestEnrolmentRecoveryCodesPageShowsCodesOnceAndHasNoEmDash(t *testing.T) {
+	f, enroller, _ := mandated(t, time.Now().Add(-authn.MFAGracePeriod-time.Hour))
+	f.handler.EnrolRecovery = &fakeEnrolRecovery{
+		codes: []string{"ABCD-EFGH", "IJKL-MNOP"},
+	}
+
+	first := f.post(t, credentials(), "")
+	handle := enrolHandle(t, first)
+	_, csrf := f.get(t)
+
+	// Abuse case: posting continue=1 before proving a TOTP code must not sign in.
+	earlyForm := url.Values{"continue": {"1"}, "request": {testPendingID}, csrfField: {csrf}}
+	earlyReq := httptest.NewRequest(http.MethodPost, EnrolPath, strings.NewReader(earlyForm.Encode()))
+	earlyReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	withCSRF(earlyReq, csrf)
+	earlyReq.AddCookie(&http.Cookie{Name: EnrolCookieName, Value: handle})
+	earlyW := httptest.NewRecorder()
+	f.handler.EnrolStep(earlyW, earlyReq)
+	if signedIn(f) {
+		t.Fatal("posting continue=1 before confirming a code signed the user in")
+	}
+
+	// Re-start after the refused early continue destroyed the state.
+	first = f.post(t, credentials(), "")
+	handle = enrolHandle(t, first)
+	_, csrf = f.get(t)
+
+	confirmed := f.postEnrolment(t, enroller.code, handle, csrf)
+	body := confirmed.Body.String()
+	if signedIn(f) {
+		t.Fatal("a session was issued before the user acknowledged their recovery codes")
+	}
+	for _, want := range []string{
+		`name="referrer" content="no-referrer"`,
+		"<li><code>ABCD-EFGH</code></li>",
+		"<li><code>IJKL-MNOP</code></li>",
+		`name="continue" value="1"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the recovery codes page is missing %s:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "—") {
+		t.Error("the recovery codes page contains an em dash")
+	}
+
+	contForm := url.Values{"continue": {"1"}, "request": {testPendingID}, csrfField: {csrf}}
+	contReq := httptest.NewRequest(http.MethodPost, EnrolPath, strings.NewReader(contForm.Encode()))
+	contReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	withCSRF(contReq, csrf)
+	contReq.AddCookie(&http.Cookie{Name: EnrolCookieName, Value: handle})
+	contW := httptest.NewRecorder()
+	f.handler.EnrolStep(contW, contReq)
+	if !signedIn(f) {
+		t.Fatalf("acknowledging recovery codes did not sign the user in:\n%s", contW.Body.String())
+	}
+}
+
+func TestEnrolmentStylesSupportTextInputsAndMobile(t *testing.T) {
+	f, _, _ := mandated(t, time.Now().Add(-authn.MFAGracePeriod-time.Hour))
+
+	w := f.post(t, credentials(), "")
+	body := w.Body.String()
+
+	for _, want := range []string{
+		"input[type=text]",
+		"@media (max-width:480px)",
+		".qr td",
+		"#recovery-codes",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the stylesheet is missing %s", want)
+		}
+	}
+	if csp := w.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "style-src 'sha256-") {
+		t.Errorf("missing hashed style-src in CSP: %q", csp)
 	}
 }

@@ -283,3 +283,34 @@ func sharedCSRF(t *testing.T, f *fixture) string {
 	_, token := f.get(t)
 	return token
 }
+
+// PF-40 step 2: when WebAuthn and TOTP are both offered, the passkey block
+// provides a noscript fallback, hides its interactive prompt until script confirms
+// support, places TOTP below it so "below" copy matches layout, and disables
+// the button on click to avoid concurrent prompts.
+func TestWebAuthnChallengeDegradesCleanlyWithNoJSAndOrdersFallbackBelow(t *testing.T) {
+	f, c := challenged(t)
+	c.decision.Offered = []mfa.Type{mfa.TypeWebAuthn, mfa.TypeTOTP}
+	c.decision.Recovery = true
+	c.decision.WebAuthnOptions = []byte(testOptions)
+
+	body := f.post(t, credentials(), "").Body.String()
+
+	if !strings.Contains(body, "<noscript>") {
+		t.Error("the passkey challenge has no <noscript> fallback")
+	}
+	if !strings.Contains(body, `id="passkey-hint" hidden`) {
+		t.Error("the passkey hint is shown before script confirms WebAuthn support")
+	}
+	passkeyIdx := strings.Index(body, `id="passkey-form"`)
+	totpIdx := strings.Index(body, `name="code"`)
+	if passkeyIdx < 0 || totpIdx < 0 || passkeyIdx >= totpIdx {
+		t.Errorf("expected passkey form (%d) before TOTP form (%d)", passkeyIdx, totpIdx)
+	}
+	if !strings.Contains(body, `class="mfa-alt"`) {
+		t.Error("fallback methods lack visual separation")
+	}
+	if !strings.Contains(passkeyScript, "button.disabled = true;") {
+		t.Error("passkeyScript does not disable the button on click")
+	}
+}
