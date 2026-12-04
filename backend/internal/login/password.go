@@ -383,7 +383,7 @@ func (h *Handler) SetPassword(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err != nil:
 		if h.Log != nil {
-			h.Log.Error("setting a password failed", "error", err.Error())
+			h.Log.Error("setting a password failed", "error", strings.ReplaceAll(err.Error(), token, "[redacted]"))
 		}
 		h.invalidLink(w, r)
 		return
@@ -429,7 +429,7 @@ func (h *Handler) showSetPasswordForm(w http.ResponseWriter, r *http.Request, to
 		return err
 	})
 	if err != nil {
-		h.serverError(w, r, "reading password requirements", err)
+		h.serverError(w, r, "reading password requirements", errors.New(strings.ReplaceAll(err.Error(), token, "[redacted]")))
 		return
 	}
 
