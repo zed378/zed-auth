@@ -568,3 +568,186 @@ func challengeCookieIn(w *httptest.ResponseRecorder) string {
 	}
 	return ""
 }
+
+func (f *fixture) postRecoveryWith(t *testing.T, code, handle, csrf string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	form := url.Values{
+		"code":    {code},
+		"factor":  {RecoveryFactor},
+		"request": {testPendingID},
+		csrfField: {csrf},
+	}
+
+	r := httptest.NewRequest(http.MethodPost, MFAPath, strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	withCSRF(r, csrf)
+	if handle != "" {
+		r.AddCookie(&http.Cookie{Name: ChallengeCookieName, Value: handle})
+	}
+
+	w := httptest.NewRecorder()
+	f.handler.MFAStep(w, r)
+	return w
+}
+
+// PF-40 steps 1, 3, 7: code inputs carry mobile inputmode and OS autofill
+// attributes, visible labels, hint associations, and discoverable recovery entry.
+func TestChallengePageMobileAndAccessibilityAttributes(t *testing.T) {
+	f, c := challenged(t)
+	c.decision.Recovery = true
+
+	body := f.post(t, credentials(), "").Body.String()
+
+	for _, want := range []string{
+		`<label for="code-0">`,
+		`id="code-hint-0"`,
+		`aria-describedby="code-hint-0"`,
+		`inputmode="numeric"`,
+		`autocomplete="one-time-code"`,
+		`<label for="recovery-code">`,
+		`id="recovery-hint"`,
+		`aria-describedby="recovery-hint"`,
+		`name="factor" value="recovery"`,
+		`class="secondary"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the challenge page is missing %s:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "—") {
+		t.Error("the challenge page contains an em dash")
+	}
+}
+
+func TestChallengeStepGetRerenderAndMethodCheck(t *testing.T) {
+	f, c := challenged(t)
+
+	// Valid GET re-renders without calling AnswerType.
+	r := httptest.NewRequest(http.MethodGet, MFAPath+"?request="+testPendingID, nil)
+	r.AddCookie(&http.Cookie{Name: ChallengeCookieName, Value: testHandle})
+	w := httptest.NewRecorder()
+	f.handler.MFAStep(w, r)
+
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `name="code"`) {
+		t.Fatalf("GET with live challenge answered %d:\n%s", w.Code, w.Body.String())
+	}
+	if c.calls != 0 {
+		t.Errorf("GET consumed %d verification calls, want 0", c.calls)
+	}
+
+	// Malformed request id on GET fails closed.
+	bad := httptest.NewRequest(http.MethodGet, MFAPath+"?request=bad", nil)
+	bad.AddCookie(&http.Cookie{Name: ChallengeCookieName, Value: testHandle})
+	badW := httptest.NewRecorder()
+	f.handler.MFAStep(badW, bad)
+	if badW.Code != http.StatusBadRequest || strings.Contains(badW.Body.String(), `name="code"`) {
+		t.Errorf("GET with malformed request answered %d", badW.Code)
+	}
+
+	// Unsupported HTTP method returns 405 with Allow header.
+	del := httptest.NewRequest(http.MethodDelete, MFAPath+"?request="+testPendingID, nil)
+	delW := httptest.NewRecorder()
+	f.handler.MFAStep(delW, del)
+	if delW.Code != http.StatusMethodNotAllowed || delW.Header().Get("Allow") != "GET, POST" {
+		t.Errorf("DELETE answered %d with Allow %q", delW.Code, delW.Header().Get("Allow"))
+	}
+}
+
+func TestChallengeStepRejectsMissingOrMismatchedCSRF(t *testing.T) {
+	f, c := challenged(t)
+	f.post(t, credentials(), "")
+
+	form := url.Values{
+		"code":    {"123456"},
+		"factor":  {string(mfa.TypeTOTP)},
+		"request": {testPendingID},
+		csrfField: {strings.Repeat("b", csrfLength)},
+	}
+	r := httptest.NewRequest(http.MethodPost, MFAPath, strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	withCSRF(r, strings.Repeat("a", csrfLength))
+	r.AddCookie(&http.Cookie{Name: ChallengeCookieName, Value: testHandle})
+
+	w := httptest.NewRecorder()
+	f.handler.MFAStep(w, r)
+
+	if c.calls != 0 {
+		t.Error("a submission with a mismatched CSRF token reached AnswerType")
+	}
+	if hasSessionCookie(w) || len(f.auth.resumed) != 0 {
+		t.Fatal("a mismatched CSRF token completed login")
+	}
+	if !strings.Contains(w.Body.String(), MsgSessionProblem) {
+		t.Errorf("mismatched CSRF did not explain the problem:\n%s", w.Body.String())
+	}
+}
+
+func TestRecoveryCodeRoutesToRecoveryAndAuditsWithoutLeakingCode(t *testing.T) {
+	f, c := challenged(t)
+	c.decision.Recovery = true
+	c.peekRecovery = true
+	f.post(t, credentials(), "")
+	_, csrf := f.get(t)
+
+	const recoveryCode = "ABCD-EFGH"
+	c.recovery = mfa.Outcome{
+		Complete:  true,
+		UserID:    testUserID,
+		OrgID:     testOrgID,
+		PendingID: testPendingID,
+		Recovery:  true,
+		Remaining: 3,
+	}
+
+	w := f.postRecoveryWith(t, recoveryCode, testHandle, csrf)
+
+	if c.recoveryCalls != 1 || c.calls != 0 {
+		t.Fatalf("recoveryCalls=%d calls=%d, want 1 and 0", c.recoveryCalls, c.calls)
+	}
+	if !hasSessionCookie(w) || len(f.auth.resumed) != 1 {
+		t.Fatalf("a valid recovery code did not complete login (status %d)", w.Code)
+	}
+	if !wroteEvent(f, audit.EventMFARecoveryUsed) {
+		t.Error("recovery login did not emit EventMFARecoveryUsed")
+	}
+	for _, e := range f.auditor.events {
+		for key, val := range e.Payload {
+			if s, ok := val.(string); ok && strings.Contains(s, recoveryCode) {
+				t.Errorf("recovery code leaked in audit payload %q", key)
+			}
+		}
+	}
+}
+
+// Abuse case: submitting factor=recovery when the account has no recovery codes
+// must be indistinguishable from a wrong TOTP code.
+func TestRecoveryCodeRefusalIsIndistinguishableFromWrongCode(t *testing.T) {
+	f, c := challenged(t)
+	c.decision.Recovery = true
+	c.peekRecovery = true
+	f.post(t, credentials(), "")
+	_, csrf := f.get(t)
+
+	c.answerErr = mfa.ErrWrongCode
+	c.outcome = mfa.Outcome{
+		UserID: testUserID, OrgID: testOrgID,
+		Offered: []mfa.Type{mfa.TypeTOTP}, RecoveryAvailable: true,
+	}
+	wrongTOTP := f.postCodeWith(t, "000000", testHandle, csrf)
+
+	c.recoveryErr = mfa.ErrNoRecoveryCode
+	c.recovery = mfa.Outcome{
+		UserID: testUserID, OrgID: testOrgID,
+		Offered: []mfa.Type{mfa.TypeTOTP}, RecoveryAvailable: true,
+	}
+	noRecovery := f.postRecoveryWith(t, "0000-0000", testHandle, csrf)
+
+	if hasSessionCookie(noRecovery) || len(f.auth.resumed) != 0 {
+		t.Fatal("a refused recovery attempt created a session")
+	}
+	if wrongTOTP.Body.String() != noRecovery.Body.String() {
+		t.Errorf("wrong TOTP and missing recovery code render differently:\n--- totp ---\n%s\n--- recovery ---\n%s",
+			wrongTOTP.Body.String(), noRecovery.Body.String())
+	}
+}
