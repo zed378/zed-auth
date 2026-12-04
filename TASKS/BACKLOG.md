@@ -932,7 +932,7 @@ validation finishes. [Remediation record](../MEMORY/records/2026-11-25-BL-11-dep
 
 ### BL-10 — Nothing catches a query that reads an RLS-protected table under instance scope
 
-**Closed 2026-12-03** with a /64 prefix ([record](../MEMORY/records/2026-12-03-P1-13-ipv6-prefix.md), ADR-034).
+**Closed 2026-12-03** by `tests/security/instance_scope_test.go`; its blind spots are in the [record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md). It found one live case, the webhook worker, now fixed.
 
 **Found**: 2026-09-21, after the second occurrence. **Affects**: every `WithInstanceScope` call site, and `BL-08`'s janitor before it is written.
 
@@ -955,13 +955,17 @@ Worth doing alongside `BL-08`, whose sweeper has exactly this trap waiting: a pl
 
 ### BL-12 — Several audit events and the access log carry no client address
 
+**Closed 2026-12-03** ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)). Events written without a request keep no address.
+
 **Found**: 2026-12-03, during `BL-05`. Password forgot and set, "this was not me", MFA
 challenge and enrolment, logout, and the OAuth token and SAML events record no IP, and the
 access log has none. Investigating an attack cannot tie these to a source.
 
 ---
 
-### BL-11 — Some credential paths have no per-IP bound
+### BL-14 — Some credential paths have no per-IP bound
+
+**Closed 2026-12-03** ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md), ADR-035). Branch names call this `BL11`, which was already taken.
 
 **Found**: 2026-12-03, during `BL-05`. The self-service password change passes an empty
 address to the limiter, and `/login/forgot` and `/oauth/token` are not limited by address.
@@ -969,7 +973,9 @@ address to the limiter, and `/login/forgot` and `/oauth/token` are not limited b
 
 ---
 
-### BL-10 — Address-keyed counters do not normalize the address
+### BL-13 — Address-keyed counters do not normalize the address
+
+**Closed 2026-12-03** with a /64 prefix ([record](../MEMORY/records/2026-12-03-P1-13-ipv6-prefix.md), ADR-034). Commits and records of that day call this `BL-10`, which was already taken.
 
 **Found**: 2026-12-03, during `BL-05`. The header value is used as sent, and IPv6 addresses
 are not grouped by `/64`, so one IPv6 client can take a fresh counter per address. Needs a
@@ -1076,6 +1082,8 @@ trust a broad range such as `172.16.0.0/12`.
 **The per-address bound is unaffected** and is the one that stops a targeted attack. What is currently missing is the credential-stuffing bound, and the exposure is that reaching it locks out everyone rather than one attacker.
 
 ### BL-04 — The public API reference cites internal plan documents by bare path
+
+**Closed 2026-12-03** for the OpenAPI descriptions ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)). Hand-written concept pages were not changed.
 
 **Found**: 2026-09-10, moving the reference documentation under `docs/`. **Affects**: `/docs/api-reference` on the public site, and `P1-25`.
 

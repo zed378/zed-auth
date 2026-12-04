@@ -1,6 +1,7 @@
 import Link from "@docusaurus/Link";
 import Layout from "@theme/Layout";
 import type { ReactNode } from "react";
+import styles from "./index.module.css";
 
 /**
  * The landing page.
@@ -56,36 +57,33 @@ const CAPABILITIES: Capability[] = [
   {
     title: "Single sign-on",
     body:
-      "Log in once, reach every registered application — over standard OIDC and " +
-      "OAuth 2.1, not a proprietary protocol. Authorization Code with PKCE, a " +
-      "hosted login page, and tokens you verify locally against the published " +
-      "key set.",
+      "Log in once to registered OIDC applications using OAuth 2.1, " +
+      "Authorization Code with PKCE, a hosted login page and tokens you " +
+      "verify locally against the published key set.",
     phase: SHIPPED,
   },
   {
     title: "A complete REST API",
     body:
-      "Everything the console can do, your scripts and CI can do too. " +
-      "Organizations, projects, applications, users and the audit log, with the " +
-      "reference generated from the same specification the service is built " +
-      "from. Nothing is reachable only through the interface.",
+      "Manage organizations, projects, applications, users and the audit log " +
+      "from your scripts and CI using the same REST API as the console.",
     phase: SHIPPED,
   },
   {
     title: "Roles that scale to delegation",
     body:
-      "Lend a project to a partner organization with a fixed list of roles. Their " +
-      "administrator assigns only those roles to their own people, the authorization " +
-      "check honours them, and revoking the grant ends them. Partner users cannot " +
-      "sign in to your applications yet, so delegated roles are not in tokens.",
+      "Start with per-project roles, then lend a project to a partner organization " +
+      "with a fixed list of roles their administrator can assign. Authorization " +
+      "checks honour those assignments; revoking the grant ends them. Partner " +
+      "users cannot sign in to your applications yet, so delegated roles are not in tokens.",
     phase: "Shipped — Phase 4",
   },
   {
     title: "Policies when roles are not enough",
     body:
-      "For rules that depend on context — department, an amount limit, time of " +
-      "day — layer attribute-based policies over the roles you already have.",
-    phase: "Phase 4b",
+      "Planned, subject to a justification gate: attribute-based policies for " +
+      "rules such as department, amount limits and time of day. Not available yet.",
+    phase: "Planned — Phase 4b (conditional)",
   },
 ];
 
@@ -93,56 +91,31 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title="Identity and access for every app you build"
-      description="Zed Auth is a centralized identity and access service: single sign-on over OIDC and OAuth 2.1, a complete REST management API, and role-based access control that scales to cross-organization delegation."
+      description="Zed Auth is a self-hosted identity and access service with OIDC single sign-on, a REST management API, per-project roles and cross-organization delegation."
     >
       <header className="site-hero">
         <div className="site-container">
-          {/*
-            `docs/UI-UX/21`'s hero headline, verbatim. It is concrete rather than
-            generic — "Secure your business" is the failure mode that document
-            names — and it survives the shipped-capability rule because it
-            describes what the product is for, not what you can do with it
-            today.
-          */}
           <h1 className="site-hero__title">
             One login. Every app. Full control over who can do what.
           </h1>
-
           <p className="site-hero__subtitle">
             A centralized identity and access service with single sign-on, a complete
             REST API, and role-based access control that scales from one team to
             multi-organization delegation.
           </p>
-
           <div className="site-cta-row">
             <Link className="button button--primary button--lg" to="/docs/quickstart">
-              Get started
+              Open the quickstart
             </Link>
-            <Link className="button button--secondary button--lg" to="/docs/concepts/model">
-              Understand the model
+            <Link className="button button--secondary button--lg" to="/docs">
+              Read the docs
             </Link>
           </div>
-
-          {/*
-            The honest status, above the fold rather than buried.
-
-            `docs/UI-UX/21`'s blueprint puts "Get Started" here, pointing at a
-            quickstart. For Phase 0 it pointed at the docs instead, because a
-            "Get Started" button leading to a page that says "not available
-            yet" costs more trust than it wins. `P1-25` made the quickstart
-            real — executed end to end against a running deployment — so the
-            button now points where the blueprint always said it should.
-          */}
-          <p className="site-lede" style={{ marginTop: "2rem" }}>
-            <strong>Status: Phases 1 to 3 are built and running.</strong> Single sign-on
-            and the management API work end to end — the quickstart below is executed
-            against a live deployment rather than written from the specification. Roles,
-            more than one organization, two-step verification, passkeys, session
-            management and refresh token rotation run on the same deployment, where
-            Phase 3's acceptance checks were executed against them. Cross-organization
-            delegation, from Phase 4, passed its own acceptance checks there too.
-            Attribute-based policies are specified and not started. There is no hosted
-            signup: you run it yourself, from source.
+          {/* The honest status, above the fold rather than buried. `check-claims.mjs`
+              pins both sentences. */}
+          <p className={styles.status}>
+            <strong>Status: Phases 1 to 3 are built and running.</strong>{" "}
+            There is no hosted signup: run it yourself, from source.
           </p>
         </div>
       </header>
@@ -151,32 +124,28 @@ export default function Home(): ReactNode {
         <div className="site-container">
           <h2>Stop rebuilding login for every service.</h2>
           <p className="site-lede">
-            Every new application means another login form, another user table, another
-            place permissions drift out of sync. Zed Auth centralizes authentication and
-            authorization once, so every app you build or buy plugs into the same
-            identity layer.
+            Every new application means another login form, another user table,
+            another place permissions drift out of sync. Zed Auth centralizes
+            authentication and authorization for applications you connect through
+            supported protocols.
           </p>
         </div>
       </section>
 
       <section className="site-section">
         <div className="site-container">
-          <h2>What it does, and what it will do</h2>
-          <p className="site-lede" style={{ marginBottom: "2.5rem" }}>
-            Three of these are built and running; the fourth is specified and not
-            started. The label on each card says which, and it is checked against the
-            roadmap board on every build rather than kept true by hand.
+          <h2>What it does, and what is planned</h2>
+          <p className={`site-lede ${styles.capabilityIntro}`}>
+            Single sign-on, the management API and delegation are shipped.
+            Attribute-based policies are planned and conditional. Social login,
+            account linking and webhooks are not available yet.
           </p>
-
-          <div className="site-grid">
+          <div className={`site-grid ${styles.capabilities}`}>
             {CAPABILITIES.map((capability) => (
               <article className="site-card" key={capability.title}>
                 <h3 className="site-card__title">{capability.title}</h3>
                 <p className="site-card__body">{capability.body}</p>
-                <p
-                  className="site-card__body"
-                  style={{ marginTop: "0.75rem", fontSize: "0.9rem" }}
-                >
+                <p className={`site-card__body ${styles.phase}`}>
                   <em>{capability.phase}</em>
                 </p>
               </article>
@@ -187,22 +156,16 @@ export default function Home(): ReactNode {
 
       <section className="site-section site-section--surface">
         <div className="site-container">
-          <h2>Built in the open, decided in writing</h2>
+          <h2>Connect your first application.</h2>
           <p className="site-lede">
-            The engineering plan, the threat model, and every architectural decision are
-            in the repository — including the ones that turned out to be wrong. If you
-            are evaluating this, the reasoning is available to read rather than
-            summarized in a brochure.
+            Follow the quickstart to register an application and run a login flow.
+            Read the source to inspect the implementation.
           </p>
-          {/*
-            The closing section restates the primary action rather than
-            introducing a new one (`docs/UI-UX/20` § Detailed Spec: Landing Page,
-            "Final CTA section, restating the primary action"). Same label,
-            same destination, same visual weight as the hero.
-          */}
-          <div className="site-cta-row" style={{ marginTop: "2rem" }}>
-            <Link className="button button--primary button--lg" to="/docs">
-              Read the docs
+          {/* Restates the primary action: same label, destination and weight as the
+              hero (`docs/UI-UX/20` § Detailed Spec: Landing Page). */}
+          <div className={`site-cta-row ${styles.finalActions}`}>
+            <Link className="button button--primary button--lg" to="/docs/quickstart">
+              Open the quickstart
             </Link>
             <Link
               className="button button--secondary button--lg"

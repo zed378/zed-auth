@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
 import { RequireAuth } from "./RequireAuth";
+import { routePermission } from "./permissions";
 import { NotFoundPage } from "../pages/NotFoundPage";
 
 const CallbackPage = lazy(() => import("../pages/CallbackPage").then(({ CallbackPage }) => ({ default: CallbackPage })));
@@ -18,6 +19,7 @@ const ProjectsPage = lazy(() => import("../pages/ProjectsPage").then(({ Projects
 const RolesPage = lazy(() => import("../pages/RolesPage").then(({ RolesPage }) => ({ default: RolesPage })));
 const UserDetailPage = lazy(() => import("../pages/UserDetailPage").then(({ UserDetailPage }) => ({ default: UserDetailPage })));
 const UsersPage = lazy(() => import("../pages/UsersPage").then(({ UsersPage }) => ({ default: UsersPage })));
+const InstanceOrganizationsPage = lazy(() => import("../pages/InstanceOrganizationsPage").then(({ InstanceOrganizationsPage }) => ({ default: InstanceOrganizationsPage })));
 
 function RouteLoading() {
   return (
@@ -53,7 +55,7 @@ export function AppRoutes() {
       <Route
         path="/"
         element={
-          <RequireAuth>
+          <RequireAuth requiredRoles={routePermission("/").requiredRoles}>
             <OverviewPage />
           </RequireAuth>
         }
@@ -61,7 +63,7 @@ export function AppRoutes() {
       <Route
         path="/projects"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/projects").requiredRoles}>
             <ProjectsPage />
           </RequireAuth>
         }
@@ -69,7 +71,7 @@ export function AppRoutes() {
       <Route
         path="/projects/:projectId"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/projects/:projectId").requiredRoles}>
             <ApplicationsPage />
           </RequireAuth>
         }
@@ -77,7 +79,7 @@ export function AppRoutes() {
       <Route
         path="/projects/:projectId/roles"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/projects/:projectId/roles").requiredRoles}>
             <RolesPage />
           </RequireAuth>
         }
@@ -85,7 +87,7 @@ export function AppRoutes() {
       <Route
         path="/projects/:projectId/authorizations"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/projects/:projectId/authorizations").requiredRoles}>
             <AuthorizationsPage />
           </RequireAuth>
         }
@@ -93,7 +95,7 @@ export function AppRoutes() {
       <Route
         path="/projects/:projectId/grants"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/projects/:projectId/grants").requiredRoles}>
             <ProjectGrantsPage />
           </RequireAuth>
         }
@@ -101,7 +103,7 @@ export function AppRoutes() {
       <Route
         path="/users"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/users").requiredRoles}>
             <UsersPage />
           </RequireAuth>
         }
@@ -109,7 +111,7 @@ export function AppRoutes() {
       <Route
         path="/users/:userId"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/users/:userId").requiredRoles}>
             <UserDetailPage />
           </RequireAuth>
         }
@@ -117,7 +119,7 @@ export function AppRoutes() {
       <Route
         path="/granted-projects"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/granted-projects").requiredRoles}>
             <GrantedProjectsPage />
           </RequireAuth>
         }
@@ -125,7 +127,7 @@ export function AppRoutes() {
       <Route
         path="/policies"
         element={
-          <RequireAuth roles={["ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/policies").requiredRoles}>
             <PoliciesPage />
           </RequireAuth>
         }
@@ -133,7 +135,7 @@ export function AppRoutes() {
       <Route
         path="/audit-log"
         element={
-          <RequireAuth roles={["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/audit-log").requiredRoles}>
             <AuditLogPage />
           </RequireAuth>
         }
@@ -141,11 +143,12 @@ export function AppRoutes() {
       <Route
         path="/settings"
         element={
-          <RequireAuth roles={["ORG_OWNER", "INSTANCE_OWNER"]}>
+          <RequireAuth requiredRoles={routePermission("/settings").requiredRoles}>
             <OrganizationSettingsPage />
           </RequireAuth>
         }
       />
+      <Route path="/instance/organizations" element={<RequireAuth requiredRoles={routePermission("/instance/organizations").requiredRoles}><InstanceOrganizationsPage /></RequireAuth>} />
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

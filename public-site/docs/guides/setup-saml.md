@@ -14,8 +14,10 @@ as the identity provider (IdP); your application is the service provider (SP).
 
 In the console, open the project's **Applications** tab and create a SAML application.
 You can upload the SP's metadata document or enter its entity ID, Assertion Consumer
-Service (ACS) URL, and signing certificate manually. The service validates uploaded XML
-before storing the registration. Keep the SP's metadata and registration details
+Service (ACS) URL and signing certificate manually. You also choose which attributes
+are released and whether the SP's requests must be signed. The only releasable
+attributes are `email`, `username`, `display_name` and `role_keys`. The service
+validates uploaded XML before storing the registration. Keep the SP's metadata and registration details
 available to the administrator configuring the other side.
 
 Do not guess an ACS URL from a login request. Zed Auth sends assertions only to the
@@ -36,13 +38,15 @@ Give the SP administrator your instance's IdP metadata URL:
 https://auth.example.com/saml/metadata
 ```
 
-The document provides the IdP entity ID, SSO endpoint, and signing certificate. The
-certificate published there is the one used to sign assertions. Configure the SP to
+The document provides the IdP entity ID, SSO endpoint, and signing certificates. It
+publishes the certificate currently used to sign assertions and, during rotation, the
+next certificate as well; a retired previous certificate is not published. Configure the SP to
 trust that metadata and use its normal SP-initiated sign-in flow, which sends an
 `AuthnRequest` to Zed Auth.
 
-Identity-provider-initiated sign-in is disabled by default. Enable it only for this SP
-if you have reviewed the trade-off: an unsolicited assertion has no request to correlate
+Identity-provider-initiated sign-in is disabled by default. If the SP accepts unsolicited
+assertions, enable it for this registration and start it at
+`/saml/init?entity_id=...`, only after reviewing the trade-off: an unsolicited assertion has no request to correlate
 against, so a service provider that accepts it may be more exposed to login CSRF.
 
 ## Test the Phase 4 integration before rollout
@@ -52,7 +56,9 @@ against, so a service provider that accepts it may be more exposed to login CSRF
    validity window.
 3. Confirm the subject uses the persistent NameID rather than email. Email can change
    and can later be assigned to another person.
-4. Test both HTTP-Redirect and HTTP-POST bindings if the SP supports both.
+4. Test the HTTP-POST binding when the registration requires signed AuthnRequests.
+   Signed AuthnRequests on HTTP-Redirect are refused; otherwise test Redirect and
+   POST as the SP supports them.
 5. Confirm your logout design does not depend on SAML Single Logout. Zed Auth does not
    advertise or implement SAML SLO; end the Zed Auth browser session through its hosted
    logout flow.
@@ -66,7 +72,7 @@ There are two different certificates to plan for:
   the replacement certificate before then, update the SAML application's registration,
   and run a sign-in test before removing the old certificate from the SP's side.
 - **The IdP signing certificate** is published in `/saml/metadata`. During a signing-key
-  rotation, metadata advertises the current and next signing keys. Refresh the metadata
+  rotation, metadata advertises the current and next signing certificates. Refresh the metadata
   in the SP and verify that it trusts both certificates during the overlap before the
   new key signs assertions. Follow the operator's key-rotation runbook for the actual
   key-management procedure; do not replace a certificate by editing an application

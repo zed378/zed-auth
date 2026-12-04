@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../../lib/auth/AuthProvider";
+import { routePermission, type ProtectedRoute } from "../permissions";
 import { discloseAdvancedItems } from "./navigationDisclosure";
 import { useNavigationDisclosure } from "./useNavigationDisclosure";
 
@@ -15,6 +17,8 @@ interface NavItem {
 }
 
 interface NavSection {
+  /** Not advertised to a visitor without a session. */
+  signedInOnly?: boolean;
   label?: string;
   items: NavItem[];
 }
@@ -37,6 +41,11 @@ const SECTIONS: NavSection[] = [
       { label: "Settings", to: "/settings", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.03a1.7 1.7 0 0 0-1.82.4l-.05.06h-3.4l-.02-.08a1.7 1.7 0 0 0-1.38-1.25l-.08-.01-2.4-1.7.03-.08a1.7 1.7 0 0 0-.4-1.82l-.06-.05v-3.4l.08-.02a1.7 1.7 0 0 0 1.25-1.38l.01-.08 1.7-2.4.08.03a1.7 1.7 0 0 0 1.82-.4l.05-.06h3.4l.02.08a1.7 1.7 0 0 0 1.38 1.25l.08.01 2.4 1.7-.03.08a1.7 1.7 0 0 0 .4 1.82l.06.05v3.4z" },
     ],
   },
+  {
+    label: "Instance",
+    signedInOnly: true,
+    items: [{ label: "Organizations", to: "/instance/organizations", icon: "M4 6h16v12H4z M8 10h8 M8 14h5" }],
+  },
 ];
 
 /**
@@ -46,11 +55,18 @@ const SECTIONS: NavSection[] = [
  */
 export function SideNav() {
   const [expandedAtTablet, setExpandedAtTablet] = useState(false);
+  const { claims, hasRole } = useAuth();
   const disclosure = useNavigationDisclosure();
   const sections = SECTIONS.map((section) => ({
     ...section,
-    items: discloseAdvancedItems(section.items, disclosure),
-  }));
+    items: discloseAdvancedItems(section.items, disclosure).filter((item) => {
+      const requiredRoles = routePermission(item.to as ProtectedRoute).requiredRoles;
+      // Without a session there are no roles to filter by; the route guard
+      // answers every link with the sign-in screen.
+      if (claims === null) return !section.signedInOnly;
+      return requiredRoles.length === 0 || hasRole(...requiredRoles);
+    }),
+  })).filter((section) => section.items.length > 0);
 
   return (
     <nav

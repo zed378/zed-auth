@@ -161,7 +161,7 @@ func (h *Handler) submitNotMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	outcome, err := h.reportNotMe(ctx, token, claim)
+	outcome, err := h.reportNotMe(r, token, claim)
 	switch {
 	case errors.Is(err, errReportLinkSpent):
 		h.invalidReportLink(w, r)
@@ -209,7 +209,8 @@ func (h *Handler) submitNotMe(w http.ResponseWriter, r *http.Request) {
 // **One transaction, so a report is all or nothing.** A report that ended the
 // sessions but left the password, or cleared the password but left a refresh
 // token minting access tokens, would be a user told they are safe who is not.
-func (h *Handler) reportNotMe(ctx context.Context, token string, claim user.Claim) (notMeOutcome, error) {
+func (h *Handler) reportNotMe(r *http.Request, token string, claim user.Claim) (notMeOutcome, error) {
+	ctx := r.Context()
 	var out notMeOutcome
 	now := h.now()
 
@@ -274,6 +275,7 @@ func (h *Handler) reportNotMe(ctx context.Context, token string, claim user.Clai
 			OrgID:       claim.OrgID,
 			ActorUserID: userID,
 			Type:        audit.EventLoginReportedNotMe,
+			IP:          h.clientIP(r),
 			Payload: map[string]any{
 				"user_id":                userID,
 				"sessions_revoked":       "all",

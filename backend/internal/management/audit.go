@@ -70,7 +70,7 @@ func Audit(ctx context.Context, recorder Recorder, tx *postgres.Tx, e audit.Even
 		e.RequestID = observability.RequestIDFromContext(ctx)
 	}
 	if e.IP == "" {
-		e.IP = ipFrom(ctx)
+		e.IP = ClientIPFrom(ctx)
 	}
 
 	if err := recorder.Write(ctx, tx, e); err != nil {
@@ -116,7 +116,8 @@ func WithClientIP(ctx context.Context, ip string) context.Context {
 	return context.WithValue(ctx, ipKey{}, ip)
 }
 
-func ipFrom(ctx context.Context) string {
+// ClientIPFrom lets handlers reuse the guard's trusted resolution without re-reading request metadata.
+func ClientIPFrom(ctx context.Context) string {
 	ip, _ := ctx.Value(ipKey{}).(string)
 	return ip
 }

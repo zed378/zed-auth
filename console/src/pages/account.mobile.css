@@ -1,0 +1,82 @@
+@media (width < 768px) {
+  .account-settings {
+    overflow-wrap: anywhere;
+  }
+
+  .account-settings :is(button, input, select, summary),
+  body:has(.account-settings) [role="dialog"] :is(button, input:not([type="checkbox"])) {
+    min-height: var(--spacing-7);
+    min-width: var(--spacing-7);
+  }
+
+  .account-settings :is(button, input, select, summary, [tabindex]) {
+    scroll-margin-block: var(--spacing-4);
+  }
+
+  .account-settings input {
+    font-size: max(1rem, var(--font-size-body));
+  }
+
+  /* Sticky footers retain their place in flow, including the device safe area. */
+  .account-settings .account-primary-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-3);
+    padding: var(--spacing-3) var(--spacing-1);
+    padding-bottom: calc(var(--spacing-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--color-bg-base);
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Leave the keyboard and focused content unobscured by any sticky footer. */
+  .account-settings:has(input:focus) .account-primary-actions,
+  .account-settings:has(:focus-visible):not(:has(.account-primary-actions :focus-visible)) .account-primary-actions {
+    position: static;
+  }
+
+  .account-settings table,
+  .account-settings tbody,
+  .account-settings tbody tr,
+  .account-settings td:not(.hidden) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .account-settings thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .account-settings td {
+    padding: var(--spacing-2) var(--spacing-4);
+  }
+
+  .account-settings td button {
+    width: 100%;
+  }
+
+  .account-settings td > span:has(> button) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .account-settings #sessions-heading ~ div td:nth-child(4)::before {
+    content: "Last active: ";
+  }
+
+  .account-settings #mfa-heading ~ div td:nth-child(3)::before {
+    content: "Added: ";
+  }
+
+  .account-settings #mfa-heading ~ div td:nth-child(4)::before {
+    content: "Last used: ";
+  }
+}

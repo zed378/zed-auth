@@ -593,3 +593,38 @@ func lifeHeaders(w *httptest.ResponseRecorder) string {
 	}
 	return out.String()
 }
+
+type revokingLifeRefresh struct{ lifeRefresh }
+
+func (revokingLifeRefresh) RevokeForSessionAndClient(context.Context, *postgres.Tx, string, string) (int64, error) {
+	return 1, nil
+}
+
+func TestRevocationAuditUsesInjectedAddress(t *testing.T) {
+	for _, configured := range []bool{true, false} {
+		f := newLifeFixture(t)
+		f.handler.Refresh = revokingLifeRefresh{}
+		want := ""
+		if configured {
+			want = "192.0.2.40"
+			f.handler.ClientIP = func(*http.Request) string { return want }
+		}
+		r := httptest.NewRequest(http.MethodPost, "/oauth/revoke", strings.NewReader(token("SECRET_TOKEN").Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-Forwarded-For", "198.51.100.99")
+		r.RemoteAddr = "203.0.113.99:1234"
+		r.SetBasicAuth(url.QueryEscape(lifeClientID), url.QueryEscape(lifeSecret))
+		w := httptest.NewRecorder()
+		f.handler.Revoke(w, r)
+		if w.Code != http.StatusOK || len(f.auditor.events) != 1 {
+			t.Fatalf("status %d, events %v", w.Code, f.auditor.events)
+		}
+		event := f.auditor.events[0]
+		if event.IP != want {
+			t.Errorf("audit IP = %q, want %q", event.IP, want)
+		}
+		if strings.Contains(string(mustMarshal(event)), "SECRET_TOKEN") {
+			t.Fatal("credential leaked into audit")
+		}
+	}
+}

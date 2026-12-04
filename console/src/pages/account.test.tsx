@@ -12,8 +12,8 @@ import { renderScreen, signIn, stubApi } from "../test/harness";
  * Personal account settings (P3-12).
  *
  * What these protect: the password rules are visible before anything is typed,
- * a refusal lands on the field it is about, the unshipped social sign-in says
- * it is unavailable rather than looking broken, and the screen is clean for
+ * a refusal lands on the field it is about, linked sign-ins remain available,
+ * and the screen is clean for
  * assistive technology.
  */
 
@@ -34,12 +34,12 @@ const me = {
   password_changed_at: null,
 };
 
-function api(onPassword?: () => { status: number; body: unknown }) {
+function api(onPassword?: () => { status: number; body: unknown }, policy = me.password_policy) {
   stubApi((url, init) => {
     if (url.endsWith("/v1/me/password") && init.method === "POST" && onPassword !== undefined) {
       return onPassword();
     }
-    if (url.endsWith("/v1/me")) return { status: 200, body: me };
+    if (url.endsWith("/v1/me")) return { status: 200, body: { ...me, password_policy: policy } };
     if (url.endsWith("/v1/me/mfa")) {
       return {
         status: 200,
@@ -79,6 +79,24 @@ describe("personal account settings", () => {
     // The requirements describe the field that must meet them.
     expect(screen.getByLabelText("New password")).toHaveAttribute("aria-describedby", "password-requirements");
     await expectNoAxeViolations(container);
+  });
+
+  it("does not invent password requirements that the API did not return", async () => {
+    api(undefined, { min_length: 8, require_uppercase: false, max_age_days: 0, breach_checked: false });
+    renderScreen(<AccountPage />);
+    expect(await screen.findByText("At least 8 characters")).toBeInTheDocument();
+    expect(screen.queryByText(/uppercase letter|known data breach|expire after/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("New password")).toHaveValue("");
+  });
+
+  it("keeps the submit action after the fields in an in-flow mobile footer", async () => {
+    api();
+    renderScreen(<AccountPage />);
+    const confirm = await screen.findByLabelText("Confirm new password");
+    const button = screen.getByRole("button", { name: "Change password" });
+    expect(button.parentElement).toHaveClass("account-primary-actions");
+    expect(confirm.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.closest(".account-settings")).toHaveClass("w-full", "min-w-0");
   });
 
   it("puts a refusal on the field it is about", async () => {

@@ -78,7 +78,9 @@ type Handler struct {
 	Now func() time.Time
 
 	// Quota bounds one confidential client's requests; nil leaves it unbounded.
-	Quota ClientQuota
+	Quota    ClientQuota
+	IPQuota  ClientQuota
+	ClientIP func(*http.Request) string
 }
 
 // Mandate reports whether an organization's MFA mandate is unmet for a user.
@@ -102,6 +104,21 @@ type RoleClaims struct {
 	// project through a Project Grant (P4-04). Empty means "the token's own
 	// organization", which is every direct grant.
 	RoleOrgID string
+}
+
+func (h *Handler) clientAddress(r *http.Request) string {
+	if h.ClientIP == nil {
+		return ""
+	}
+	return h.ClientIP(r)
+}
+
+func (h *Handler) failIPAuthentication(w http.ResponseWriter, r *http.Request, grant string, authErr error, now time.Time) {
+	if err := spendIPQuota(r.Context(), w, h.IPQuota, h.clientAddress(r), now); err != nil {
+		h.fail(w, grant, err)
+		return
+	}
+	h.fail(w, grant, authErr)
 }
 
 func (h *Handler) now() time.Time {
@@ -138,6 +155,7 @@ type response struct {
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r = r.WithContext(withAuditIP(r.Context(), h.clientAddress(r)))
 	start := h.now()
 
 	if r.Method != http.MethodPost {
@@ -160,16 +178,20 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	creds, err := ParseCredentials(r, form)
 	if err != nil {
-		h.fail(w, grant, err)
+		h.failIPAuthentication(w, r, grant, err, h.now())
 		return
 	}
 
 	app, err := h.Clients.ByClientID(r.Context(), creds.ClientID)
 	if err != nil {
+		if !errors.Is(err, client.ErrNotFound) {
+			h.internal(w, grant, "reading client", err)
+			return
+		}
 		// The same answer as a wrong secret. Distinguishing them would confirm
 		// which client ids exist to anyone who can send a request.
-		h.fail(w, grant, Error{Code: ErrInvalidClient, Status: http.StatusUnauthorized,
-			Basic: creds.UsedBasic, Description: "client authentication failed"})
+		h.failIPAuthentication(w, r, grant, Error{Code: ErrInvalidClient, Status: http.StatusUnauthorized,
+			Basic: creds.UsedBasic, Description: "client authentication failed"}, h.now())
 		return
 	}
 
@@ -181,8 +203,20 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	now := h.now()
 	if err := AuthenticateClient(app, creds, stored, now); err != nil {
-		h.fail(w, grant, err)
+		var authError Error
+		if errors.As(err, &authError) && authError.Code == ErrInvalidClient {
+			h.failIPAuthentication(w, r, grant, err, now)
+		} else {
+			h.fail(w, grant, err)
+		}
 		return
+	}
+
+	if app.Type.IsPublic() {
+		if err := spendIPQuota(r.Context(), w, h.IPQuota, h.clientAddress(r), now); err != nil {
+			h.fail(w, grant, err)
+			return
+		}
 	}
 
 	if err := spendClientQuota(r.Context(), w, h.Quota, app, now); err != nil {
@@ -465,6 +499,7 @@ func (h *Handler) killFamily(
 		return h.Audit.Write(ctx, tx, audit.Event{
 			OrgID: lineage.OrgID,
 			Type:  audit.EventRefreshReuseDetected,
+			IP:    auditIP(ctx),
 			Payload: map[string]any{
 				"family_id":      lineage.FamilyID,
 				"client_id":      app.ID,
@@ -754,6 +789,7 @@ func (h *Handler) audit(ctx context.Context, app client.Application, userID, gra
 			OrgID:       app.OrgID,
 			ActorUserID: userID,
 			Type:        audit.EventTokenIssued,
+			IP:          auditIP(ctx),
 			Payload: map[string]any{
 				"client_id": app.ID,
 				"grant":     grant,

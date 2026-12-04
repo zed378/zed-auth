@@ -1042,7 +1042,9 @@ func TestARevokedTokenIntrospectsAsInactive(t *testing.T) {
 // place in the system for a credential.
 func TestARevocationIsAuditedWithoutTheToken(t *testing.T) {
 	f := setup(t)
+	f.handler.ClientIP = func(*http.Request) string { return "192.0.2.43" }
 	h := f.lifecycle(t)
+	h.ClientIP = func(*http.Request) string { return "192.0.2.44" }
 
 	body := decode(t, f.exchange(t, f.issueCode(t, nil)))
 	refresh, _ := body["refresh_token"].(string)
@@ -1050,6 +1052,13 @@ func TestARevocationIsAuditedWithoutTheToken(t *testing.T) {
 	f.lifecyclePost(t, h, "/oauth/revoke",
 		url.Values{"token": {refresh}}, f.appID, f.secret.Reveal())
 
+	for event, want := range map[string]string{"token.issued": "192.0.2.43", "token.revoked": "192.0.2.44"} {
+		var ip string
+		f.factory.QueryRow(&ip, `SELECT host(ip) FROM events WHERE event_type = $1`, event)
+		if ip != want {
+			t.Errorf("%s IP = %q, want %q", event, ip, want)
+		}
+	}
 	var payloads string
 	f.factory.QueryRow(&payloads,
 		`SELECT COALESCE(string_agg(payload::text, '|'), '') FROM events WHERE event_type = 'token.revoked'`)

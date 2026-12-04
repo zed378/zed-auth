@@ -220,6 +220,22 @@ describe("navigation", () => {
 
     renderShell();
     expect(await screen.findByRole("link", { name: "Granted Projects" })).toBeInTheDocument();
+    // Owner-only destinations come from the same module as the route guards.
+    expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Policies" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Organizations" })).not.toBeInTheDocument();
+    clearToken();
+    vi.unstubAllGlobals();
+  });
+
+  it("offers the instance section to an instance owner", async () => {
+    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", roles: ["INSTANCE_OWNER"] }))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    storeToken(`header.${payload}.signature`, 3600);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ organizations: [] })));
+
+    renderShell();
+    expect(await screen.findByRole("link", { name: "Organizations" })).toBeInTheDocument();
     clearToken();
     vi.unstubAllGlobals();
   });

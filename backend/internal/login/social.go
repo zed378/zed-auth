@@ -284,13 +284,13 @@ func (h *Handler) completeSocial(w http.ResponseWriter, r *http.Request, pending
 			return
 		}
 		if decision.Challenge {
-			h.auditChallenged(r.Context(), user, pending)
+			h.auditChallenged(r, user, pending)
 			http.SetCookie(w, challengeCookie(decision.Handle))
 			h.count(OutcomeChallenged)
 			h.showChallenge(w, r, http.StatusOK, page, mfa.Offer{Types: decision.Offered, Recovery: decision.Recovery, WebAuthnOptions: decision.WebAuthnOptions}, "")
 			return
 		}
-		handle, enrolment, err := h.beginForcedEnrolmentWithMethod(r.Context(), user, pending, method)
+		handle, enrolment, err := h.beginForcedEnrolmentWithMethod(r, user, pending, method)
 		if err != nil {
 			h.socialError(w, r, pending, pending.ID, provider, "mfa", user)
 			return

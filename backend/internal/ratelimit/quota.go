@@ -38,6 +38,9 @@ type Quota struct {
 // part that does not change when a secret does.
 var PerClient = Quota{Limit: 600, Window: time.Minute}
 
+// PerIPForgot prevents varying recipients to evade a source-network reset bound.
+var PerIPForgot = Quota{Limit: 30, Window: time.Hour}
+
 // PerClientAuthz bounds `/v1/authz/check`, which is a different kind of traffic
 // (P2-17).
 //
@@ -67,6 +70,7 @@ var PerClientAuthz = Quota{Limit: 6000, Window: time.Minute}
 // an application out.
 var (
 	PerClientToken  = Quota{Limit: 600, Window: time.Minute}
+	PerIPToken      = Quota{Limit: 600, Window: time.Minute}
 	PerClientRevoke = Quota{Limit: 600, Window: time.Minute}
 	// Introspection is on a resource server's hot path, like /v1/authz/check.
 	PerClientIntrospect = Quota{Limit: 6000, Window: time.Minute}

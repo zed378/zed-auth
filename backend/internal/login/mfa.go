@@ -591,7 +591,8 @@ func (h *Handler) offeredFor(r *http.Request) (mfa.Offer, error) {
 // It writes in its own transaction because it is not paired with anything. No
 // session is created, so ADR-012's "a session exists exactly when its audit
 // record does" has nothing to hold together here.
-func (h *Handler) auditChallenged(ctx context.Context, user authn.User, pending authorize.Pending) {
+func (h *Handler) auditChallenged(r *http.Request, user authn.User, pending authorize.Pending) {
+	ctx := r.Context()
 	if h.Audit == nil {
 		return
 	}
@@ -600,6 +601,7 @@ func (h *Handler) auditChallenged(ctx context.Context, user authn.User, pending 
 			OrgID:       user.OrgID,
 			ActorUserID: user.ID,
 			Type:        audit.EventMFAChallenged,
+			IP:          h.clientIP(r),
 			Payload: map[string]any{
 				"client_id": pending.App.ID,
 			},

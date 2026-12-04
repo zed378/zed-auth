@@ -511,7 +511,7 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | TODO |
+| **Status** | **WIP** — delegation and SAML guides verified; social login guide waits for P4-10 and P4-11 ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) |
 | **Depends on** | P4-06, P4-09, P4-10 |
 | **Plan refs** | `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` § Site Structure (`/docs/guides` — "Create a Project Grant" is a named example), `docs/UI-UX/21-CONTENT-AND-COPY-STRATEGY.md` |
 | **Spec required** | No |

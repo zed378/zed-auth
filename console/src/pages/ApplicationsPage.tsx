@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, lazy, Suspense } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
@@ -264,54 +264,18 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
   );
 }
 
+// Loaded on demand: most visits to this screen never edit a redirect.
+const RedirectUrisEditor = lazy(() => import("./RedirectUrisEditor").then(({ RedirectUrisEditor }) => ({ default: RedirectUrisEditor })));
+
 function EditRedirectsModal({ application, orgId, projectId, onClose }: {
   application: Application;
   orgId: string;
   projectId: string;
   onClose: () => void;
 }) {
-  const formId = useId();
-  const queryClient = useQueryClient();
-  const save = useMutation({
-    mutationFn: async (values: { redirect_uris: string; post_logout_redirect_uris: string }) => {
-      const lines = (value: string) => value.split("\n").map((line) => line.trim()).filter(Boolean);
-      const { error } = await api.PATCH(
-        "/v1/organizations/{org_id}/projects/{project_id}/applications/{application_id}",
-        {
-          params: { path: { org_id: orgId, project_id: projectId, application_id: application.id } },
-          body: { redirect_uris: lines(values.redirect_uris), post_logout_redirect_uris: lines(values.post_logout_redirect_uris) },
-        },
-      );
-      if (error !== undefined) throw error;
-    },
-    onSuccess: () => {
-      void invalidateQueries(queryClient, mutationInvalidations.applications(orgId, projectId)).catch(() => undefined);
-      onClose();
-    },
-  });
-  const form = useExplicitForm({
-    initialValues: {
-      redirect_uris: application.redirect_uris.join("\n"),
-      post_logout_redirect_uris: (application.post_logout_redirect_uris ?? []).join("\n"),
-    },
-    fields: { redirect_uris: { label: "Redirect URIs" }, post_logout_redirect_uris: { label: "Post-logout redirect URIs" } },
-    onSave: async (values) => { await save.mutateAsync(values); },
-  });
-  return <Modal open title={`Redirect URIs — ${application.name}`} onClose={onClose} dismissible={!form.saving}
-    footer={<>
-      <Button onClick={onClose} disabled={form.saving} disabledReason="Wait for redirect URIs to finish saving.">Cancel</Button>
-      <Button variant="primary" loading={form.saving} type="submit" form={formId}>Save redirect URIs</Button>
-    </>}>
-    <FormSystem {...form.formProps} id={formId} pattern="explicit" className="space-y-3">
-      <p>Changes take effect when saved. Removing a URI can stop sign-in or sign-out for applications using it.</p>
-      <TextAreaField label="Redirect URIs" {...form.field("redirect_uris")} rows={4}
-        helperText="One exact URI per line. The server validates registration rules before saving." />
-      <TextAreaField label="Post-logout redirect URIs" {...form.field("post_logout_redirect_uris")} rows={3}
-        helperText="One exact URI per line. Leave empty to remove all post-logout redirects." />
-      <Button type="button" onClick={() => form.reset()} disabled={form.saving} disabledReason="Wait for redirect URIs to finish saving.">Undo changes</Button>
-      <FormSummary message={form.summary} />
-    </FormSystem>
-  </Modal>;
+  return <Suspense fallback={<p role="status" className="sr-only">Loading the redirect URI editor.</p>}>
+    <RedirectUrisEditor application={application} orgId={orgId} projectId={projectId} onClose={onClose} />
+  </Suspense>;
 }
 
 function RotateSecretDialog({ application, orgId, projectId, onClose, onIssued }: {

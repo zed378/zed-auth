@@ -418,12 +418,16 @@ func run() error {
 		Policy:    session.DefaultPolicy,
 	}
 
+	clientIP := configureClientIP(log, cfg.HTTP)
+
 	// BL-06: the protocol endpoints that take client credentials, each under its
 	// own namespace so one allowance cannot be spent by another's traffic.
 	clientQuotas := ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log)
 
 	tokenHandler := &token.Handler{
-		Quota: clientQuotas.WithQuota(ratelimit.PerClientToken, "oauth_token"),
+		Quota:    clientQuotas.WithQuota(ratelimit.PerClientToken, "oauth_token"),
+		IPQuota:  clientQuotas.WithQuota(ratelimit.PerIPToken, "oauth_token_ip"),
+		ClientIP: clientIP.Of,
 		// P2-04: the role claims. Wired explicitly so a deployment that
 		// forgets it issues role-less tokens loudly rather than silently.
 		Roles:    grant.NewTokenClaims(db),
@@ -444,6 +448,7 @@ func run() error {
 	// would be duplicating the rule that says a client may only see or destroy
 	// its own tokens.
 	lifecycleHandler := &token.LifecycleHandler{
+		ClientIP:        clientIP.Of,
 		IntrospectQuota: clientQuotas.WithQuota(ratelimit.PerClientIntrospect, "oauth_introspect"),
 		RevokeQuota:     clientQuotas.WithQuota(ratelimit.PerClientRevoke, "oauth_revoke"),
 		Issuer:          cfg.Issuer,
@@ -468,14 +473,6 @@ func run() error {
 		Observer: userInfoObserver{metrics},
 		Log:      log,
 	}
-
-	// The client-IP source, and the rate limiter it feeds (P1-13).
-	//
-	// Resolved before the login handler is built, because the handler must not
-	// be able to fall back to reading RemoteAddr on its own: on this
-	// deployment that is the Docker gateway and is the same for every user in
-	// the world.
-	clientIP := configureClientIP(log, cfg.HTTP)
 
 	limiter := ratelimit.New(rdb, rateLimitObserver{metrics}, log)
 
@@ -566,23 +563,7 @@ func run() error {
 				},
 			}
 			err := worker.Run(ctx, func(orgCtx context.Context) ([]string, error) {
-				var orgIDs []string
-				err := db.WithInstanceScope(orgCtx, "listing active organizations for webhook delivery", func(tx *postgres.Tx) error {
-					rows, err := tx.Query(orgCtx, "SELECT id::text FROM organizations WHERE status = 'active' ORDER BY id")
-					if err != nil {
-						return err
-					}
-					defer rows.Close()
-					for rows.Next() {
-						var orgID string
-						if err := rows.Scan(&orgID); err != nil {
-							return err
-						}
-						orgIDs = append(orgIDs, orgID)
-					}
-					return rows.Err()
-				})
-				return orgIDs, err
+				return webhook.ListActiveOrganizations(orgCtx, db)
 			})
 			if err != nil && ctx.Err() == nil {
 				log.Error("webhook worker stopped")
@@ -678,6 +659,7 @@ func run() error {
 	// RP-initiated logout (P1-10). Shares the login package because the
 	// confirmation interstitial is the same kind of browser page.
 	logoutHandler := &login.LogoutHandler{
+		IP:        clientIP,
 		Issuer:    cfg.Issuer,
 		Clients:   clientLookup{store: clients, db: db},
 		Sessions:  sessions,
@@ -769,6 +751,7 @@ func run() error {
 		Subjects:  samlapi.NewSubjectStore(),
 		Requests:  saml.NewRequests(),
 		Audit:     samlapi.NewAuditWriter(auditor),
+		ClientIP:  clientIP.Of,
 		Log:       log,
 	}
 
@@ -830,6 +813,7 @@ func run() error {
 		// SECURITY DEFINER path, and the login package deliberately holds only
 		// the narrow Tenant interface.
 		Password: &login.PasswordFlow{
+			Quota:     ratelimit.NewQuotas(rdb, rateLimitObserver{metrics}, log).WithQuota(ratelimit.PerIPForgot, "forgot_ip"),
 			Users:     userStore,
 			Policy:    passwordValidator,
 			BaseURL:   cfg.Issuer,
@@ -1067,6 +1051,7 @@ func run() error {
 		// comment on config.HTTPConfig.TrustProxyHeaders. Defaults to false,
 		// so a deployment behind a proxy that forwards client headers
 		// untouched is safe by default rather than by accident.
+		ClientIP:          clientIP.Of,
 		TrustProxyHeaders: cfg.HTTP.TrustProxyHeaders,
 	})
 

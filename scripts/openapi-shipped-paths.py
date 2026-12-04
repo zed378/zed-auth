@@ -203,8 +203,52 @@ def documented_paths(text: str) -> list[str]:
     return re.findall(r"^  (/[^\s:]*):", body, re.M)
 
 
+
+def description_paths(text: str) -> list[tuple[int, str]]:
+    """Return line numbers of internal docs paths inside YAML description values."""
+    lines = text.splitlines()
+    found = []
+    i = 0
+    while i < len(lines):
+        match = re.match(r"^(\s*)description\s*:\s*(.*)$", lines[i])
+        if not match:
+            i += 1
+            continue
+
+        indent = len(match.group(1))
+        end = i + 1
+        while end < len(lines):
+            line = lines[end]
+            if line.strip() and len(line) - len(line.lstrip()) <= indent:
+                break
+            end += 1
+        for offset in range(i, end):
+            if re.search(r"\bdocs/", lines[offset]):
+                found.append((offset + 1, lines[offset].strip()))
+        i = end
+    return found
+
+
+def self_test() -> int:
+    bad = "description: |\n  See docs/PLAN/example.md for details.\n"
+    if not description_paths(bad):
+        raise AssertionError("description_paths missed an internal docs path")
+    comment_only = "# docs/PLAN/example.md\nsummary: Example\n"
+    if description_paths(comment_only):
+        raise AssertionError("description_paths flagged a YAML comment outside a description")
+    print("self-test passed: description citations are detected and YAML comments are ignored")
+    return 0
+
+
 def main() -> int:
     text = SPEC.read_text(encoding="utf-8")
+    violations = description_paths(text)
+    if violations:
+        print("Internal docs paths found in API descriptions:", file=sys.stderr)
+        for line, excerpt in violations:
+            print(f"  {SPEC}:{line}: {excerpt}", file=sys.stderr)
+        return 1
+
     paths = documented_paths(text)
 
     if not paths:
@@ -261,4 +305,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(self_test() if sys.argv[1:] == ["--self-test"] else main())

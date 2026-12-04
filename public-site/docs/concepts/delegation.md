@@ -13,8 +13,9 @@ its own staff and by a supplier's staff, but the buyer should not have to admini
 supplier's people.
 
 The buyer grants the supplier organization a project and an explicit subset of its roles.
-The supplier's administrator can assign those roles to people in the supplier's own
-organization. The buyer keeps control of which roles are available; the supplier keeps
+The supplier's `ORG_ADMIN`, or a `PROJECT_GRANT_OWNER` for this active grant, can assign
+those roles to people in the supplier's own organization. The buyer keeps control of
+which roles are available; the supplier keeps
 control of its membership and assignments.
 
 ## The Phase 4 boundary

@@ -13,9 +13,10 @@ does not transfer ownership of the project.
 
 ## Before you begin (Phase 4)
 
-You need an administrator token for the organization that owns the project, its
-organization ID, the project ID, and the receiving organization's ID. Choose the role
-keys carefully: the grant is immutable after creation, and changing the set requires
+You need a token authorized to create grants for the organization that owns the project
+(a `PROJECT_OWNER` over the project or an organization-scoped role), its organization
+ID, the project ID, and the receiving organization's ID. Choose the role keys carefully:
+the grant is immutable after creation, and changing the set requires
 revoking it and creating a replacement.
 
 Set the values for your environment:
@@ -54,8 +55,19 @@ re-checks that subset on every request.
 
 ## Review and revoke a Phase 4 grant
 
-List grants for the project to review their status. Revoking is a status change so the
-audit history remains available:
+List grants for the project to review their status:
+
+```bash
+curl --fail-with-body \
+  "$API/v1/organizations/$ORG_ID/projects/$PROJECT_ID/grants" \
+  --header "Authorization: Bearer $TOKEN"
+```
+
+The response is paginated and includes active and revoked grants. Follow
+`page_info.next_page_token` with `page_token` when it is present. In the console,
+revoking a grant that people hold roles through asks you to type the receiving
+organization's name first.
+Revoking is a status change, so the audit history remains available:
 
 ```bash
 curl --fail-with-body --request DELETE \

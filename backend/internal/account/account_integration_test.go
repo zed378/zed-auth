@@ -129,8 +129,10 @@ func setup(t *testing.T) *fixture {
 				WithQuota(ratelimit.Quota{Limit: 1000, Window: time.Minute}, ""),
 		},
 		Idempotency: &management.Idempotency{Claims: management.NewDBClaims(db), Log: discard()},
-		Audit:       &management.AuditGuard{Log: discard()},
-		BufferBody:  true,
+		Audit: &management.AuditGuard{Log: discard(), ClientIP: func(r *http.Request) string {
+			return r.URL.Query().Get("test_ip")
+		}},
+		BufferBody: true,
 	}
 
 	api := &Handler{
@@ -232,23 +234,7 @@ func (f *fixture) signIn(t *testing.T) (string, string, string) {
 }
 
 func (f *fixture) bearer(t *testing.T, sessionID string) string {
-	t.Helper()
-	claims, err := token.AccessTokenClaims(token.Subject{
-		Issuer: issuer, Audience: issuer, ClientID: f.clientID,
-		OrgID: f.orgID, UserID: f.member, SessionID: sessionID, Scope: []string{"openid"},
-	}, time.Now())
-	if err != nil {
-		t.Fatalf("claims: %v", err)
-	}
-	payload, err := claims.Encode()
-	if err != nil {
-		t.Fatalf("encoding: %v", err)
-	}
-	signed, err := f.signer.SignWithType(payload, signing.TypeAccessToken)
-	if err != nil {
-		t.Fatalf("signing: %v", err)
-	}
-	return signed
+	return f.bearerFor(t, f.orgID, f.member, sessionID)
 }
 
 func (f *fixture) call(t *testing.T, bearer, method, target, body string) *httptest.ResponseRecorder {
@@ -271,6 +257,12 @@ func (f *fixture) change(t *testing.T, bearer, current, chosen string) *httptest
 	t.Helper()
 	body, _ := json.Marshal(map[string]string{"current_password": current, "new_password": chosen})
 	return f.call(t, bearer, http.MethodPost, "/v1/me/password", string(body))
+}
+
+func (f *fixture) changeAtIP(t *testing.T, bearer, current, chosen, ip string) *httptest.ResponseRecorder {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{"current_password": current, "new_password": chosen})
+	return f.call(t, bearer, http.MethodPost, "/v1/me/password?test_ip="+ip, string(body))
 }
 
 func (f *fixture) passwordWorks(t *testing.T, password string) bool {
@@ -442,6 +434,48 @@ func TestBothPasswordsAreRequired(t *testing.T) {
 		if w := f.call(t, bearer, http.MethodPost, "/v1/me/password", body); w.Code != http.StatusBadRequest {
 			t.Errorf("%s answered %d, want 400", body, w.Code)
 		}
+	}
+}
+
+func TestPasswordChangeUsesResolvedIPBoundAcrossAccounts(t *testing.T) {
+	f := setup(t)
+	bearer, _, _ := f.signIn(t)
+	otherID := f.factory.User(f.orgID, "other@example.test")
+	var otherSession session.Session
+	var otherToken session.Token
+	if err := f.db.WithTenant(context.Background(), f.orgID, func(tx *postgres.Tx) error {
+		var err error
+		otherSession, otherToken, err = f.sessions.Create(context.Background(), tx, session.New{
+			UserID: otherID, OrgID: f.orgID, AuthMethods: []string{"pwd"},
+		}, session.DefaultPolicy, time.Now())
+		return err
+	}); err != nil {
+		t.Fatalf("creating the second account session: %v", err)
+	}
+	if _, err := f.sessions.Lookup(context.Background(), otherToken.Reveal(), session.DefaultPolicy, time.Now()); err != nil {
+		t.Fatalf("warming the second account session: %v", err)
+	}
+	otherBearer := f.bearerFor(t, f.orgID, otherID, otherSession.ID)
+
+	const sharedIP = "198.51.100.20"
+	for i := 0; i < ratelimit.PerIP.Free+1; i++ {
+		w := f.changeAtIP(t, bearer, "guess", newPassword, sharedIP)
+		if w.Code == http.StatusTooManyRequests {
+			break
+		}
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("wrong-password request %d answered %d, want 400 or cooldown", i+1, w.Code)
+		}
+		// Keep the address-specific counter clear so these requests spend only
+		// the shared IP allowance.
+		f.api.Limiter.Succeed(context.Background(), email)
+	}
+
+	if w := f.changeAtIP(t, otherBearer, currentPassword, newPassword, sharedIP); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("a second account on the cooled-down IP answered %d, want 429", w.Code)
+	}
+	if w := f.changeAtIP(t, bearer, currentPassword, newPassword, "198.51.100.21"); w.Code != http.StatusNoContent {
+		t.Fatalf("the same account from another IP answered %d, want 204", w.Code)
 	}
 }
 

@@ -93,7 +93,7 @@ type Subjects interface {
 // (F-8). A login that is invisible in the audit log because of which protocol
 // it used is a gap an investigator finds at the worst possible moment.
 type Audit interface {
-	SAMLAuthenticated(ctx context.Context, tx *postgres.Tx, orgID, userID, entityID string) error
+	SAMLAuthenticated(ctx context.Context, tx *postgres.Tx, orgID, userID, entityID, ip string) error
 }
 
 // Handler serves the SAML endpoints.
@@ -120,6 +120,7 @@ type Handler struct {
 	Subjects  Subjects
 	Requests  *saml.Requests
 	Audit     Audit
+	ClientIP  func(*http.Request) string
 	Log       *slog.Logger
 
 	Now func() time.Time

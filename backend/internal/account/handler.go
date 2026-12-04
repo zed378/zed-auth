@@ -222,10 +222,11 @@ func (h *Handler) ChangeMyPassword(
 		// Sign-in's bound, keyed on the same address, BEFORE the Argon2
 		// verification — so this is not a second, unthrottled place to guess a
 		// password, and a refused attempt costs no hash.
-		if decision, _ := h.Limiter.Check(ctx, email, "", now); !decision.Allowed {
+		ip := management.ClientIPFrom(ctx)
+		if decision, _ := h.Limiter.Check(ctx, email, ip, now); !decision.Allowed {
 			return management.Fault{
 				Class: management.RateLimited, Message: "Too many attempts. Wait a few minutes and try again.",
-				Reason: "the per-address sign-in bound is in cooldown",
+				Reason: "a sign-in bound, per account or per client address, is in cooldown",
 			}
 		}
 
@@ -290,7 +291,7 @@ func (h *Handler) ChangeMyPassword(
 	if wrong {
 		// Counted OUTSIDE the transaction that rolled back, so the failure is
 		// recorded even though nothing else from this request was.
-		h.Limiter.Fail(ctx, email, "", now)
+		h.Limiter.Fail(ctx, email, management.ClientIPFrom(ctx), now)
 		return nil, management.Fault{
 			Class: management.Invalid, Message: "Your current password is not correct.",
 			Details: []api.ErrorDetail{{Field: "current_password", Issue: "is not correct"}},
