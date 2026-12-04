@@ -25,18 +25,51 @@ The service's separate admin listener defaults to 127.0.0.1:9090 and is not publ
 
 ## Requirements {#requirements}
 
-You need Docker Engine with the Docker Compose plugin and GNU Make to use the commands below. The migration target runs Go from the backend module, which declares Go 1.26.11. Docker must be able to fetch the pinned images and Go modules on the first run. The repository does not specify minimum host memory, storage, or supported host operating systems.
+You need Docker Engine with the Docker Compose plugin (including --wait support), GNU Make, a POSIX shell, and curl to use the commands below. The migration target runs Go from the backend module, which declares Go 1.26.11. Docker must be able to fetch the pinned images and Go modules on the first run. The repository does not specify minimum host memory, storage, or supported host operating systems.
 
 ## Start the local stack {#start}
 
-Start Postgres, Redis, and Mailpit first. Apply the database migrations as a separate step using the local schema-owner credentials from the Compose file, then build and start the auth service.
+Run these commands from the repository root in a POSIX shell (including Git Bash). Start the databases and Mailpit, migrate as the schema owner, then build the image and create a signing key before starting the service. Use an empty database; do not run the E2E seed script, which creates test users and organizations.
 
 ~~~sh
-make up
+# Prevent Git Bash from rewriting container paths; harmless on Linux.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+docker compose -f deploy/docker-compose.yml up -d --wait postgres redis mailpit
 AUTH_MIGRATE_DSN='postgres://auth_owner:local_dev_only@localhost:5432/auth?sslmode=disable' make migrate-up
-make up-all
+docker compose -f deploy/docker-compose.yml build authservice
+
+# The nonroot runtime user needs ownership of the signing-key directory.
+docker volume create --label com.docker.compose.project=zed-auth --label com.docker.compose.volume=auth_secrets zed-auth_auth_secrets
+docker run --rm -v zed-auth_auth_secrets:/s alpine:3.21 chown -R 65532:65532 /s
+docker compose -f deploy/docker-compose.yml run --rm --no-deps \
+  -e AUTH_MIGRATE_DSN='postgres://auth_owner:local_dev_only@postgres:5432/auth?sslmode=disable' \
+  -e AUTH_SECRETS_DIR=/etc/zed-auth/secrets \
+  --entrypoint /keyctl authservice generate
+docker compose -f deploy/docker-compose.yml run --rm --no-deps \
+  -e AUTH_MIGRATE_DSN='postgres://auth_owner:local_dev_only@postgres:5432/auth?sslmode=disable' \
+  --entrypoint /keyctl authservice rotate
+~~~
+
+The volume ownership step lets UID 65532 write private keys. Generate and rotate here are initial setup steps, not commands to repeat on each startup. The service loads its signing-key cache at startup.
+
+Bootstrap mandates MFA by default. Before starting the service, generate its 32-byte MFA seal key in the same volume and export the reference Compose passes to the service and operator containers. Preserve the key across restarts so enrolled factors remain readable. Never print or commit a key value.
+
+~~~sh
+# Generate once and preserve the key across restarts; never print it.
+docker run --rm -v zed-auth_auth_secrets:/s alpine:3.21 sh -c \
+  '[ -s /s/mfa-seal-key ] || head -c 32 /dev/urandom > /s/mfa-seal-key; chown 65532:65532 /s/mfa-seal-key; chmod 400 /s/mfa-seal-key'
+export AUTH_MFA_SEAL_KEY_REF='file:/etc/zed-auth/secrets/mfa-seal-key'
+~~~
+
+For a local evaluation without the MFA mandate, skip the MFA key block and add `-require-mfa=false` to the bootstrap command below. With the mandate enabled, bootstrap refuses an empty AUTH_MFA_SEAL_KEY_REF; the service needs a resolvable key for enrollment. Start the service and wait for readiness:
+
+~~~sh
+docker compose -f deploy/docker-compose.yml up -d --wait authservice
+curl -fsS http://localhost:8080/readyz
 docker compose -f deploy/docker-compose.yml ps
 ~~~
+
+If you configure the MFA key after startup, export its reference and repeat the service startup command to recreate the container with that environment.
 
 The local_dev_only password and HTTP issuer in the Compose file are development placeholders. Do not reuse them or expose this stack to the public internet. The migration command requires Go and connects to the Postgres port published on the host.
 
@@ -44,7 +77,47 @@ To stop the containers while keeping their named volumes, run make down. The Mak
 
 ## First administrator {#first-administrator}
 
-The repository does not provide a supported operator procedure for creating the first organization and administrator. Starting the Compose stack does not create one. The passwordhash program is a developer and CI helper that prints a password hash; it is not included in the runtime image and does not create an account or organization. Do not expose a new instance as ready for use until an operator bootstrap procedure is available and documented.
+Run bootstrap-admin with the schema-owner credential, passed only to this one-off operator container. Keep AUTH_MIGRATE_DSN out of the running service's environment. Compose supplies AUTH_ISSUER as http://localhost:8080 and passes the exported AUTH_MFA_SEAL_KEY_REF.
+
+~~~sh
+docker compose -f deploy/docker-compose.yml run --rm --no-deps \
+  -e AUTH_MIGRATE_DSN='postgres://auth_owner:local_dev_only@postgres:5432/auth?sslmode=disable' \
+  --entrypoint /bootstrap-admin authservice \
+  -email admin@example.test -console-url http://localhost:4173 \
+  -org default -display-name 'Local administrator'
+~~~
+
+The command atomically creates an instance (or reuses the single empty instance), an organization, an invited user without a password, INSTANCE_OWNER and ORG_OWNER manager roles, and a console project with a SPA application, together with audit events. The organization name defaults to default when `-org` is omitted; `-display-name` is optional. MFA is required unless `-require-mfa=false` is passed.
+
+The console URL must be an absolute HTTPS origin, or HTTP on a loopback host for local use. It cannot contain user information, a path other than /, a query, a fragment, or a wildcard; a trailing slash is removed. AUTH_ISSUER is required and follows the same scheme rule. The SPA registers /auth/callback and /auth/silent redirects, post-logout URLs with and without a trailing slash, the console origin, and authorization_code and refresh_token grants. Use localhost consistently rather than mixing it with 127.0.0.1.
+
+The command prints entity ids, the console client id, expiry, and a one-time link at AUTH_ISSUER's /password/set path. Open that link and choose a password. It expires in **one hour** and can only be used once. It is printed once to stdout, not emailed; only its hash is stored. Treat the link as a credential and keep it out of logs and source control. There is no password flag or environment input. If the link expires or is lost before a password is set, issue a replacement:
+
+~~~sh
+docker compose -f deploy/docker-compose.yml run --rm --no-deps \
+  -e AUTH_MIGRATE_DSN='postgres://auth_owner:local_dev_only@postgres:5432/auth?sslmode=disable' \
+  --entrypoint /bootstrap-admin authservice \
+  -reissue-link -email admin@example.test
+~~~
+
+Reissue retires unused invite tokens and works only for an INSTANCE_OWNER who has never set a password. It cannot reset an established administrator's password or recover a lost MFA factor.
+
+Bootstrap only works on an empty database: it refuses if any user, organization, or manager role exists, if more than one instance exists, or if the connection uses the runtime role instead of the table owner. There is no force option; it cannot add a second administrator to an existing deployment. Apply migrations first. There is still **no API to manage manager roles**; bootstrap does not add one.
+
+After setting the password, build the console with the printed client id (a public identifier, not a secret). Node.js 22 or newer and npm are required. These Vite variables are baked into the bundle; changing them requires rebuilding.
+
+~~~sh
+cd console
+npm ci
+# Replace this placeholder with the console client id printed by bootstrap-admin.
+CONSOLE_CLIENT_ID='REPLACE_WITH_PRINTED_CLIENT_ID'
+VITE_AUTH_ISSUER='http://localhost:8080' \
+VITE_AUTH_CLIENT_ID="$CONSOLE_CLIENT_ID" \
+VITE_API_BASE_URL='http://localhost:8080' npm run build
+npm run preview -- --host localhost --port 4173 --strictPort
+~~~
+
+Open http://localhost:4173 and sign in with the email and password you just set. If the default organization MFA mandate remains enabled, complete the hosted MFA registration before sign-in finishes: enroll an authenticator, confirm its code, and store the recovery codes securely. The console must use the same origin passed to `-console-url`.
 
 ## Configuration and secrets {#configuration-and-secrets}
 
@@ -83,4 +156,4 @@ For any instance with data you need to keep, first have a verified backup and re
 
 ## What this guide does not cover {#not-covered}
 
-This guide does not provide a production Compose profile, TLS proxy configuration, a first-administrator bootstrap, backup or restore tooling, or a production release and rollback procedure. The local stack exposes database ports, contains a test mail server, uses placeholder credentials, and sets local development configuration. Change those parts and supply the missing operational procedures before using any deployment with real users or data.
+This guide does not provide a production Compose profile, TLS proxy configuration, backup or restore tooling, or a production release and rollback procedure. The local stack exposes database ports, contains a test mail server, uses placeholder credentials, and sets local development configuration. Change those parts and supply the missing operational procedures before using any deployment with real users or data.
