@@ -14,14 +14,15 @@
     "api:generate": "docusaurus clean-api-docs all && docusaurus gen-api-docs all",
     "api:clean": "docusaurus clean-api-docs all",
     "docs:version": "docusaurus docs:version",
-    "check": "npm run check:tokens && npm run check:contrast && npm run check:boundary && npm run typecheck && npm run build && npm run check:phase4-docs && npm run check:console-docs && npm run check:claims && npm run check:leak",
+    "check": "npm run check:i18n && npm run check:tokens && npm run check:contrast && npm run check:boundary && npm run typecheck && npm run build && npm run check:phase4-docs && npm run check:console-docs && npm run check:claims && npm run check:leak",
     "check:tokens": "node scripts/check-brand-tokens.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:boundary": "node scripts/check-no-shared-code.mjs",
     "check:phase4-docs": "node scripts/check-phase4-docs.mjs",
     "check:console-docs": "node scripts/check-console-docs.mjs",
     "check:claims": "node scripts/check-claims.mjs",
-    "check:leak": "node scripts/check-no-internal-leak.mjs"
+    "check:leak": "node scripts/check-no-internal-leak.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -33,7 +34,8 @@
     "docusaurus-theme-openapi-docs": "5.2.0",
     "prism-react-renderer": "2.4.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "@fontsource/source-serif-4": "5.2.5"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",

@@ -1,0 +1,9 @@
+{
+  "title": { "message": "Zed Auth" },
+  "logo.alt": { "message": "Zed Auth" },
+  "item.label.Docs": { "message": "Dokumentasi" },
+  "item.label.Changelog": { "message": "Catatan perubahan" },
+  "item.label.About": { "message": "Tentang" },
+  "item.label.GitHub": { "message": "GitHub" },
+  "item.label.Self-host guide": { "message": "Panduan self-hosting" }
+}

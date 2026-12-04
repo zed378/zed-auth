@@ -1,0 +1,11 @@
+{
+  "version.label": { "message": "v1 · dalam pengembangan" },
+  "sidebar.docs.category.Concepts": { "message": "Konsep" },
+  "sidebar.docs.category.Guides": { "message": "Panduan" },
+  "sidebar.docs.category.Console": { "message": "Console" },
+  "sidebar.docs.category.API reference": { "message": "Referensi API" },
+  "sidebar.docs.category.API reference.link.generated-index.title": { "message": "Referensi API" },
+  "sidebar.docs.category.API reference.link.generated-index.description": {
+    "message": "Dihasilkan dari openapi/openapi.yaml, berkas yang juga digunakan untuk menghasilkan handler layanan. Endpoint yang didokumentasikan di sini tersedia."
+  }
+}

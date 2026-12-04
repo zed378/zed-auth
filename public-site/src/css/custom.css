@@ -1,3 +1,7 @@
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/600.css";
+@import "@fontsource/source-serif-4/700.css";
+
 /*
  * Brand tokens for the public site.
  *
@@ -20,6 +24,7 @@
  */
 
 :root {
+  --ifm-heading-font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
   /* --- Shared with the console (verified by script) ------------------- */
   --color-accent: #1d4ed8;
   --color-danger: #b42318;
@@ -287,4 +292,37 @@
 
 .site-notice p:last-child {
   margin-bottom: 0;
+}
+
+/* Landing bands retain their palette independently of the reader theme. */
+.landing-section {
+  padding: var(--site-section-spacing) max(1.5rem, calc((100% - var(--site-content-max-width)) / 2));
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.landing-section--dark {
+  --landing-background: #14171c;
+  --landing-text: #e8eaed;
+  --landing-muted: #a8b1bd;
+  --landing-border: #828d9c;
+  --landing-link: #7ea2f8;
+  --landing-focus: #a1bcfa;
+  --color-bg-base: var(--landing-background);
+  --color-bg-surface: var(--landing-background);
+  --color-text-primary: var(--landing-text);
+  --color-text-secondary: var(--landing-muted);
+  --color-border: var(--landing-border);
+  --color-accent: var(--landing-link);
+  --ifm-color-primary: var(--landing-link);
+  --ifm-heading-color: var(--landing-text);
+  --ifm-font-color-base: var(--landing-text);
+  --ifm-link-color: var(--landing-link);
+  --ifm-link-hover-color: var(--landing-focus);
+  background: var(--landing-background);
+  color: var(--landing-text);
+}
+
+.landing-section--dark :focus-visible {
+  outline-color: var(--landing-focus);
 }
