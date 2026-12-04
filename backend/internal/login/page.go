@@ -278,6 +278,15 @@ button.danger{background:var(--color-danger);border-color:var(--color-danger)}
 .foot{margin:20px 0 0;font-size:0.875rem;text-align:center}
 a{color:var(--color-accent)}
 .note{margin:0 0 24px;color:var(--color-text-secondary)}
+.signin input,.signin button,.signin .foot a{min-height:44px}
+.signin .foot a{display:inline-flex;align-items:center}
+.signin .alert,.signin .err{color:var(--color-text-primary)}
+.signin .alert{border-color:var(--color-text-secondary)}
+.signin .card{overflow-wrap:anywhere}
+@media(max-width:480px){
+.signin main{padding:16px}
+.signin .card{padding:24px}
+}
 `
 
 // renderStyle substitutes the accent and returns the stylesheet with its hash.
@@ -387,13 +396,19 @@ var pageTemplate = template.Must(template.New("login").Parse(`<!DOCTYPE html>
 <title>Sign in</title>
 <style>{{.Style}}</style>
 </head>
-<body>
+<body class="signin">
 <main>
 <div class="card">
 {{if .Branding.LogoURL}}<img class="mark" src="{{.Branding.LogoURL}}" alt="">{{end}}
 <h1>Sign in to {{.AppName}}</h1>
 {{if .Error}}
-<div class="alert" role="alert" tabindex="-1" autofocus><p>{{.Error}}</p></div>
+<div class="alert" role="alert" tabindex="-1" {{if and (not .EmailError) (not .PasswordError)}}autofocus{{end}}>
+<p>{{.Error}}</p>
+{{if or .EmailError .PasswordError}}<ul>
+{{if .EmailError}}<li><a href="#email">{{.EmailError}}</a></li>{{end}}
+{{if .PasswordError}}<li><a href="#password">{{.PasswordError}}</a></li>{{end}}
+</ul>{{end}}
+</div>
 {{end}}
 <form method="post" action="/login">
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
@@ -403,13 +418,13 @@ var pageTemplate = template.Must(template.New("login").Parse(`<!DOCTYPE html>
 <input id="email" name="email" type="email" inputmode="email" autocomplete="username"
  autocapitalize="none" spellcheck="false" required value="{{.Email}}"
  {{if .EmailError}}aria-invalid="true" aria-describedby="email-err"{{end}}
- {{if not .Error}}autofocus{{end}}>
+ {{if or .EmailError (not .Error)}}autofocus{{end}}>
 {{if .EmailError}}<p class="err" id="email-err">{{.EmailError}}</p>{{end}}
 </div>
 <div class="field">
 <label for="password">Password</label>
 <input id="password" name="password" type="password" autocomplete="current-password" required
- {{if .PasswordError}}aria-invalid="true" aria-describedby="password-err"{{end}}>
+ {{if .PasswordError}}aria-invalid="true" aria-describedby="password-err"{{if not .EmailError}} autofocus{{end}}{{end}}>
 {{if .PasswordError}}<p class="err" id="password-err">{{.PasswordError}}</p>{{end}}
 </div>
 <button type="submit">Sign in</button>
