@@ -23,7 +23,7 @@ rencana peluncuran sebagai alur kerja yang sudah didukung.
 
 :::
 
-## Tersedia - termasuk panduan delegasi dan SAML Fase 4 {#available-phase-4-delegation-and-saml-guides-included}
+## Tersedia - termasuk panduan delegasi dan SAML Fase 4 {#available--phase-4-delegation-and-saml-guides-included}
 
 Panduan Project Grant menjelaskan perilaku Fase 4 dan diberi label demikian pada
 judulnya.
@@ -38,7 +38,7 @@ judulnya.
 | Mewajibkan login yang lebih kuat untuk tindakan sensitif | [Step-up dengan `amr`](/docs/guides/step-up-with-amr) |
 | Menangani rotasi refresh token dengan benar | [Rotasi refresh token](/docs/guides/refresh-token-rotation) |
 
-### Mengelola organisasi - delegasi Fase 4 {#administering-an-organization-phase-4-delegation}
+### Mengelola organisasi - delegasi Fase 4 {#administering-an-organization--phase-4-delegation}
 
 | Panduan | Lokasi |
 |---|---|
@@ -55,7 +55,7 @@ judulnya.
 |---|---|
 | Menyiapkan verifikasi dua langkah dan memulihkan akses jika perangkat hilang | [Verifikasi dua langkah](/docs/guides/two-step-verification) |
 
-## Dalam pengembangan - login sosial dan webhook Fase 4 {#in-development-phase-4-social-sign-in-and-webhooks}
+## Dalam pengembangan - login sosial dan webhook Fase 4 {#in-development--phase-4-social-sign-in-and-webhooks}
 
 | Panduan | Status |
 |---|---|

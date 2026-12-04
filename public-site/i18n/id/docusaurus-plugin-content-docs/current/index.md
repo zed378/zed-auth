@@ -34,7 +34,7 @@ menunjukkan pekerjaan yang benar-benar sedang dilakukan proyek.
 
 :::
 
-## Mulai di sini, termasuk delegasi Fase 4 {#start-here-including-phase-4-delegation}
+## Mulai di sini, termasuk delegasi Fase 4 {#start-here--including-phase-4-delegation}
 
 **[Konsep](/docs/concepts/model)** menjelaskan model dasar Zed Auth: instance,
 organisasi, proyek, aplikasi, pengguna, role, dan grant. Baca sebelum Panduan Singkat

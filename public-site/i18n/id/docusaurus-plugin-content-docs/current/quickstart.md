@@ -284,7 +284,7 @@ sudah digunakan, kedaluwarsa, atau memiliki `redirect_uri` yang tidak cocok. Err
 yang membedakan kasus-kasus tersebut akan memberi tahu pemegang kode bahwa kodenya
 valid.
 
-## 4. Verifikasi ID token secara lokal {#4-verify-the-id-token-locally}
+## 4. Verifikasi ID token secara lokal {#4-verify-the-id-token--locally}
 
 Langkah ini sering dilewatkan, padahal inilah langkah yang penting. **Jangan meminta
 Zed Auth memvalidasi token.** Ambil kumpulan key satu kali, simpan dalam cache, lalu

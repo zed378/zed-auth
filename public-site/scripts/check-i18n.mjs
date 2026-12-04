@@ -70,8 +70,12 @@ function anchors(headings, requireExplicit) {
 export function compareMarkdown(english, indonesian) {
   const source = markdownParts(english);
   const translated = markdownParts(indonesian);
-  if (JSON.stringify(anchors(source.headings, false)) !== JSON.stringify(anchors(translated.headings, true))) {
-    throw new Error("Heading anchors differ from the English slugs");
+  const expected = anchors(source.headings, false);
+  const actual = anchors(translated.headings, true);
+  const first = Array.from({ length: Math.max(expected.length, actual.length) }, (_, i) => i)
+    .find((i) => expected[i] !== actual[i]);
+  if (first !== undefined) {
+    throw new Error(`Heading ${first + 1} "${source.headings[first] ?? "<missing>"}" differs: expected #${expected[first] ?? "<missing>"}, got #${actual[first] ?? "<missing>"} ("${translated.headings[first] ?? "<missing>"}")`);
   }
   if (JSON.stringify(source.blocks) !== JSON.stringify(translated.blocks)) {
     throw new Error("Fenced code blocks differ");
