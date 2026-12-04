@@ -1,5 +1,11 @@
 # 21 — Content & Copy Strategy
 
+## PF-54 audience and translation rules
+
+Write first for DevOps engineers and self-hosters who want to run the service on their own servers. Publish English by default and Bahasa Indonesia at /id/, including site chrome, hand-written documentation and changelog. The generated API reference stays English and the archived 1.0 placeholder is excluded.
+
+Keep explicit English heading anchors in Indonesian. Copy fenced code blocks, commands, endpoint paths, identifiers, scope and role keys exactly. Keep familiar protocol terms in English. Both languages must describe only shipped capabilities, verified against TASKS/PROGRESS.md and public-site/docs. The primary action is "Self-host guide" (/docs/self-hosting), translated as "Panduan self-hosting"; "Quickstart" is secondary.
+
 This is the copywriting plan for the public site (`20-PUBLIC-SITE-SPECIFICATIONS.md`) — it defines voice, messaging framework, and page-by-page copy blueprints with actual example copy, not just "write something professional and clean." A copywriter or the team member drafting real copy should be able to work directly from this document.
 
 ## Voice & Tone (Distinct from the Console's Voice)
@@ -32,8 +38,8 @@ A single consistent framework every page's copy should trace back to, so the sit
 **Hero subheadline**:
 > "A centralized identity and access service with SSO, a complete REST API, and role-based access control that scales from a single team to multi-organization delegation."
 
-**Primary CTA**: "Get Started" → Quickstart
-**Secondary CTA**: "Read the Docs" → Docs Home
+**Primary CTA**: "Self-host guide" → /docs/self-hosting
+**Secondary CTA**: "Quickstart" → /docs/quickstart
 
 **Problem/solution section**:
 > Headline: "Stop rebuilding login for every service."
@@ -46,9 +52,9 @@ A single consistent framework every page's copy should trace back to, so the sit
 - **Policy-based access when you need it**: "For access rules that depend on context — department, amount limits, time of day — layer in attribute-based policies without replacing your existing roles."
 
 **Final CTA section**:
-> Headline: "See it work in five minutes."
-> Body: "Follow the quickstart and connect your first application."
-> Button: "Get Started"
+> Headline: "Run Zed Auth on your own servers."
+> Body: "Read the self-host guide for setup and operations."
+> Button: "Self-host guide"
 
 ### About Page
 

@@ -15,11 +15,17 @@ Per `00-DESIGN-DIRECTION.md`, the console optimizes for "density over whitespace
 
 Shared with the console: the same visual language tokens (`06-VISUAL-LANGUAGE.md`), accessibility standard (`13-ACCESSIBILITY.md`), and the underlying brand identity — a visitor moving from the public site into the console (e.g. after signing up) should feel visual continuity, not a jarring switch.
 
+## PF-54 audience and languages
+
+The public site serves DevOps engineers and self-hosters evaluating how to run Zed Auth on their own servers. English is the default locale; Bahasa Indonesia is available at /id/. The language selector covers the landing page, navigation, footer, hand-written docs, about, contact and changelog. Generated API reference content remains English, with translated site chrome; the archived 1.0 placeholder is not translated.
+
+The primary action throughout the navbar and landing page is "Self-host guide" to /docs/self-hosting. "Quickstart" is the secondary action for application integration. Landing section order and alternating light/dark bands follow docs/superpowers/specs/2026-12-04-bilingual-public-site-design.md. Headings use self-hosted Source Serif 4; body text retains the system sans stack.
+
 ## Page Inventory
 
 | Page | Primary objective | Key sections | Primary conversion point |
 |---|---|---|---|
-| Landing (`/`) | Answer "what is this and is it for me" within the first screen | Hero, problem/solution framing, key capabilities (SSO, RBAC, multi-tenant, REST API), social proof (if available), final CTA | "Get Started" / "Read the Docs" |
+| Landing (`/`) | Answer "what is this and is it for me" within the first screen | Hero, problem/solution framing, key capabilities (SSO, RBAC, multi-tenant, REST API), social proof (if available), final CTA | "Self-host guide" |
 | About (`/about`) | Establish credibility and context — who built this and why | Mission/context, team or org background (if applicable), link to source/community if open | Link into Docs or Contact |
 | Docs Home (`/docs`) | Get a developer to the right doc page fast | Quickstart callout, concept links, guides, API reference link, search | Quickstart CTA |
 | Docs: Quickstart | Get a working integration in the shortest realistic path | Step-by-step, copy-pasteable code, a "what you just built" recap at the end | Link to relevant Concepts/Guides for deeper understanding |
@@ -47,7 +53,7 @@ Shared with the console: the same visual language tokens (`06-VISUAL-LANGUAGE.md
 - Hero headline + subheadline + primary CTA button, occupying roughly the first viewport height
 
 **Interaction**:
-- Exactly **one** primary CTA style used consistently across the whole page (e.g. "Get Started") — secondary actions ("Read the Docs") are visually subordinate, avoiding the common failure mode of a homepage with five equally-weighted competing CTAs.
+- Exactly **one** primary CTA style used consistently across the whole page ("Self-host guide" to /docs/self-hosting). Secondary actions ("Quickstart") are visually subordinate, avoiding the common failure mode of a homepage with five equally-weighted competing CTAs.
 - No autoplay video/audio, no forced modal/newsletter popup on load — respects `00-DESIGN-DIRECTION.md`'s "clarity over decoration" even though this is the more expressive public site.
 
 **Responsive**: single-column stacking below the tablet breakpoint (`12-RESPONSIVE-BEHAVIOR.md`'s grid), full mobile optimization required here (unlike most console screens) since public-site traffic is meaningfully mobile.

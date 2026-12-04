@@ -1,0 +1,14 @@
+{
+  "link.title.Documentation": { "message": "Dokumentasi" },
+  "link.title.Project": { "message": "Proyek" },
+  "link.title.Contact": { "message": "Kontak" },
+  "link.item.label.Quickstart": { "message": "Panduan awal" },
+  "link.item.label.Concepts": { "message": "Konsep" },
+  "link.item.label.API reference": { "message": "Referensi API" },
+  "link.item.label.About": { "message": "Tentang" },
+  "link.item.label.Changelog": { "message": "Catatan perubahan" },
+  "link.item.label.GitHub": { "message": "GitHub" },
+  "link.item.label.Contact": { "message": "Kontak" },
+  "link.item.label.Report a security issue": { "message": "Laporkan masalah keamanan" },
+  "copyright": { "message": "Hak cipta © 2026 Zed Auth." }
+}

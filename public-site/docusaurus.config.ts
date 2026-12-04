@@ -47,7 +47,11 @@ const config: Config = {
 
   i18n: {
     defaultLocale: "en",
-    locales: ["en"],
+    locales: ["en", "id"],
+    localeConfigs: {
+      en: { label: "English", htmlLang: "en" },
+      id: { label: "Bahasa Indonesia", htmlLang: "id" },
+    },
   },
 
   markdown: {
@@ -181,6 +185,8 @@ const config: Config = {
       "@easyops-cn/docusaurus-search-local",
       {
         hashed: true,
+        // English tokenization indexes both locales without Indonesian stemming.
+        language: ["en"],
         indexDocs: true,
         indexBlog: true,
         indexPages: true,
@@ -226,6 +232,7 @@ const config: Config = {
         { to: "/docs", label: "Docs", position: "left" },
         { to: "/changelog", label: "Changelog", position: "left" },
         { to: "/about", label: "About", position: "left" },
+        { type: "localeDropdown", position: "right" },
         {
           type: "docsVersionDropdown",
           position: "right",
@@ -241,13 +248,9 @@ const config: Config = {
           // page. `docs/UI-UX/20` § Above-the-fold lists it alongside the logo and
           // the Docs and About links.
           //
-          // It says "Read the docs" rather than "Get Started", and the same
-          // words appear in the hero and the closing section. `docs/UI-UX/20` §
-          // Interaction asks for exactly one primary CTA style used
-          // consistently — three labels for one action is the five-competing-
-          // CTAs failure in slower motion.
-          to: "/docs",
-          label: "Read the docs",
+          // PF-54 makes the self-host guide the shared primary action.
+          to: "/docs/self-hosting",
+          label: "Self-host guide",
           position: "right",
           className: "button button--primary button--sm navbar__cta",
         },
