@@ -27,7 +27,8 @@ On an empty database it creates, in one transaction:
 
 1. the instance, if there is none (reuse it if exactly one exists and is empty);
 2. one organization (`-org`, default `default`) with the column's default settings,
-   plus the organization MFA mandate unless `-require-mfa=false`;
+   plus the organization MFA mandate unless `-require-mfa=false`; this mandate
+   requires enrolment at the first sign-in, with no grace period;
 3. one user with that email, no password, in the same state an invited user has;
 4. manager roles `INSTANCE_OWNER` (scope: instance) and `ORG_OWNER` (scope: the organization);
 5. a project `console` and its SPA application: redirect URIs
@@ -119,11 +120,37 @@ than one instance (refuse). Console served from the same origin as the issuer.
 | A9 | Failure halfway through | everything rolls back |
 | A10 | `-reissue-link` to take over an administrator who already has a password, or for a user without `INSTANCE_OWNER` | refused; no token issued |
 | A11 | Reach bootstrap over HTTP | impossible: `cmd/authservice` does not import the package (architecture test) |
+| A12 | The freshly bootstrapped `INSTANCE_OWNER` signs in without enrolling MFA | the real runtime login policy requires enrolment at the first sign-in, including exactly at the deadline; one nanosecond before the deadline is in grace. `-require-mfa=false` creates no mandate or timestamp |
 
 ## Logging and audit
 
 One audit event per created entity plus one for the bootstrap itself and one per
 reissue, in the same transaction. No token, link or DSN in any event or log.
+The bootstrap mandate event records `grace_ends_at` at bootstrap time; audit
+event timestamps retain the actual event time, not the backdated policy stamp.
+
+### First-sign-in mandate and timestamp consumers (P5-17 follow-up)
+
+Only bootstrap passes `now - authn.MFAGracePeriod` to the existing
+`organization.StampMandate`. The stored `mfa_required_since` is an effective
+policy timestamp, deliberately backdated so `authn.MFADeadline` is bootstrap
+time. No new setting, migration or change to the login decision is needed.
+Mandates enabled later through the API still use the current time and retain
+their 14-day grace period; bootstrap opt-out leaves the column defaults intact.
+
+Consumer review:
+
+- Login policy parsing accepts the timestamp without a warning. Password and
+  social login and the shared mandate checker use `authn.RequireMFA`; at the
+  deadline an administrator without a factor must enrol.
+- The MFA impact report and account/MFA warnings derive their deadline through
+  `authn.MFADeadline`. They see an elapsed deadline immediately, correctly.
+  The impact report's `grace_period_days` remains the standard 14-day duration
+  for ordinary mandate transitions, not a fresh grace window for bootstrap.
+- The unstamped-mandate backfill/sweep only fills a missing timestamp; it leaves
+  bootstrap's existing stamp and deadline intact.
+- The mandate audit event carries the effective deadline, while its own event
+  time records when bootstrap actually ran. No audit history is backdated.
 
 ## Security controls
 
@@ -134,8 +161,12 @@ hashed, one-hour token. MFA mandate on by default.
 
 Unit tests for validation and output. Integration tests against real PostgreSQL
 (testcontainers, build tag `integration`, using `internal/testsupport`) for A1 to
-A4, A6, A7, A9, A10, and one success path that sets a password through the real
+A4, A6, A7, A9, A10, A12, and one success path that sets a password through the real
 set-password flow using the printed link.
+A12 reads the persisted policy with the runtime role after setting the first
+password, verifies that no active factor exists, and uses the same
+`authn.RequireMFA` decision as login. It checks first sign-in and both sides of
+the exact deadline. Removing the bootstrap backdating makes this test fail.
 
 ## Acceptance criteria
 

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/zed378/zed-auth/backend/internal/authn"
 	"github.com/zed378/zed-auth/backend/internal/config"
 	"github.com/zed378/zed-auth/backend/internal/oauth/client"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
@@ -205,6 +206,66 @@ func TestBootstrapA1RefusesSecondOwner(t *testing.T) {
 	o := validOptions()
 	o.Email = "second@example.com"
 	f.refuse(t, o, f.owner, inUse)
+}
+
+// A12: removing bootstrap's backdated stamp must allow the first login in
+// grace and fail this test. Use the runtime policy reader and login decision.
+func TestBootstrapA12MFARequiredAtFirstSignIn(t *testing.T) {
+	for _, required := range []bool{true, false} {
+		t.Run(map[bool]string{true: "mandated", false: "opt out"}[required], func(t *testing.T) {
+			f := bootstrapSetup(t)
+			o := validOptions()
+			o.RequireMFA = required
+			if !required {
+				o.MFASealKeyRef = ""
+			}
+			before := time.Now().UTC()
+			r, err := Run(context.Background(), f.owner, o)
+			after := time.Now().UTC()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := f.accept(printedToken(t, r)); err != nil {
+				t.Fatal("set initial password:", err)
+			}
+			var factors int
+			f.scan(t, &factors, `SELECT count(*) FROM user_mfa_factors WHERE user_id=$1 AND status='active'`, r.UserID)
+			if factors != 0 {
+				t.Fatal("fresh administrator unexpectedly has an active factor")
+			}
+			var policy authn.LoginPolicy
+			ctx := context.Background()
+			err = f.runtime.WithTenant(ctx, r.OrganizationID, func(tx *postgres.Tx) error {
+				var err error
+				policy, err = authn.NewPolicyStore(slog.New(slog.NewTextHandler(&f.logs, nil))).LoginPolicy(ctx, tx, r.OrganizationID)
+				return err
+			})
+			if err != nil {
+				t.Fatal("read login policy:", err)
+			}
+			if !required {
+				if policy.MFARequired || !policy.MFARequiredSince.IsZero() || !authn.MFADeadline(policy).IsZero() {
+					t.Fatal("-require-mfa=false created a mandate or timestamp")
+				}
+				if got := authn.RequireMFA(policy, false, time.Now()); got != authn.MFANotRequired {
+					t.Fatalf("opt-out login decision = %v, want no mandate", got)
+				}
+				return
+			}
+			deadline := authn.MFADeadline(policy)
+			if deadline.Before(before) || deadline.After(after) {
+				t.Fatal("bootstrap deadline must be during bootstrap, without a grace window")
+			}
+			for _, now := range []time.Time{after, time.Now(), deadline} {
+				if got := authn.RequireMFA(policy, false, now); got != authn.MFAEnrolmentRequired {
+					t.Fatalf("first sign-in or exact-deadline decision = %v, want enrolment required", got)
+				}
+			}
+			if got := authn.RequireMFA(policy, false, deadline.Add(-time.Nanosecond)); got != authn.MFAInGrace {
+				t.Fatalf("decision just before deadline = %v, want in grace", got)
+			}
+		})
+	}
 }
 
 func TestBootstrapA2RefusesEachOccupiedTable(t *testing.T) {

@@ -173,7 +173,10 @@ func Run(ctx context.Context, db *postgres.DB, options Options) (Result, error) 
 		return tx.WithTenant(ctx, result.OrganizationID, func(tenant *postgres.Tx) error {
 			now := time.Now().UTC()
 			if o.RequireMFA {
-				patch, err := organization.StampMandate(nil, []byte(`{"mfa_required":true}`), now)
+				// Bootstrap has no existing members to migrate: its first owner
+				// must enrol immediately. Keep the ordinary stamping path, with
+				// its grace already exhausted; API mandates retain their grace.
+				patch, err := organization.StampMandate(nil, []byte(`{"mfa_required":true}`), now.Add(-authn.MFAGracePeriod))
 				if err != nil {
 					return err
 				}
@@ -185,7 +188,7 @@ func Run(ctx context.Context, db *postgres.DB, options Options) (Result, error) 
 				return err
 			}
 			if o.RequireMFA {
-				if err := record(ctx, writer, tenant, audit.EventMFAMandateEnabled, "organization_id", result.OrganizationID); err != nil {
+				if err := writer.Write(ctx, tenant, audit.Event{Type: audit.EventMFAMandateEnabled, Payload: map[string]any{"organization_id": result.OrganizationID, "initiator": "operator", "grace_ends_at": now.Format(time.RFC3339)}}); err != nil {
 					return err
 				}
 			}
