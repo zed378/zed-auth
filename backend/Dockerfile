@@ -53,6 +53,11 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
       -ldflags="-s -w" \
       -o /out/keyctl ./cmd/keyctl
 
+RUN CGO_ENABLED=0 GOOS=linux go build \
+      -trimpath \
+      -ldflags="-s -w" \
+      -o /out/bootstrap-admin ./cmd/bootstrap-admin
+
 # --- runtime stage ----------------------------------------------------------
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
 
@@ -65,6 +70,7 @@ WORKDIR /
 COPY --from=build /out/authservice /authservice
 COPY --from=build /out/migrate /migrate
 COPY --from=build /out/keyctl /keyctl
+COPY --from=build /out/bootstrap-admin /bootstrap-admin
 
 # Migrations are a separate binary and a separate deployment step. They are
 # never run implicitly at service startup in production
