@@ -1,3 +1,13 @@
 .content {
   min-width: 0;
 }
+
+.content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem 4rem; }
+.content h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); max-width: 19ch; }
+.questions { min-width: 0; }
+.questions details { border-top: 1px solid var(--color-border); }
+.questions details:last-child { border-bottom: 1px solid var(--color-border); }
+.questions summary { min-height: 44px; padding: 1rem 0.25rem; font-weight: 600; }
+.questions summary:hover { color: var(--color-accent); }
+.questions p { color: var(--color-text-secondary); margin: 0; padding: 0 0.25rem 1.5rem; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .content { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
