@@ -108,5 +108,10 @@ no longer confers access. An organization administrator can remove the historica
 assignment from the receiving side; a `PROJECT_GRANT_OWNER`'s authority ends when the
 grant is revoked.
 
-See [delegation between organizations](/docs/concepts/delegation) for the boundary and
-[Create a Project Grant](/docs/guides/create-project-grant) for the granting-side setup.
+See [delegation between organizations](/docs/concepts/delegation) for the boundary,
+[Create a Project Grant](/docs/guides/create-project-grant) for the granting-side setup,
+[authorization checks](/docs/guides/authorization-checks) for how `/v1/authz/check`
+evaluates delegated roles while cross-organization sign-in is not available yet,
+[Using the console](/docs/console) for **Granted Projects**, and the
+[Project Grants API reference](/docs/api-reference/assign-delegated-roles) for full
+schemas.

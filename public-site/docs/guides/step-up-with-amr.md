@@ -58,8 +58,10 @@ token cannot see how the user signed in. The check belongs in the application th
 received the ID token: your web backend, or your client in front of the API.
 
 **A refresh does not issue an ID token.** Nothing was authenticated during a refresh,
-so there is nothing new to assert. Keep the claims from the ID token of the sign-in. A
-refreshed access token does not make that sign-in more recent.
+so there is nothing new to assert. Keep the claims from the ID token of the sign-in (see
+[Refresh token rotation](/docs/guides/refresh-token-rotation) and
+[Sessions and tokens](/docs/concepts/sessions)). A refreshed access token does not make
+that sign-in more recent.
 
 Always verify the ID token first: signature against the JWKS, `iss`, `aud` equal to your
 client ID, `exp`, and `nonce` if you sent one. The claims of an unverified token are
@@ -119,7 +121,8 @@ Handle that in your own interface rather than looping:
 
 - **`amr` has no `otp` or `hwk` at all:** the user has no second factor, or used a
   recovery code. Signing in again will not change that. Tell them to set one up under
-  **Your account**, and link to it.
+  **Your account** in the [console](/docs/console) (see
+  [Two-step verification](/docs/guides/two-step-verification)), and link to it.
 - **`amr` has the wrong kind of factor:** say which kind the action needs, and offer one
   more try.
 - **The sign-in was too old:** that is the case a fresh sign-in actually fixes.
@@ -137,3 +140,6 @@ require `hwk`. Accept that users without a passkey cannot perform it.
 - [ ] The re-authentication request carries `prompt=login`.
 - [ ] The new ID token is checked again after the redirect.
 - [ ] A user who cannot satisfy the rule is told why, instead of being sent round again.
+
+See [Authorization endpoint](/docs/api-reference/authorize) for the full `prompt` and
+`max_age` parameter definitions.

@@ -17,9 +17,11 @@ passkey.
 
 ## Where to set it up
 
-Open **Your account** in the console — the link is at the top of every page once you are
-signed in. Your account works on a phone as well as a computer, so you can set up the app
-on the device that runs it.
+Open **Your account** in the [console](/docs/console) — the link is at the top of
+every page once you are signed in. Your account works on a phone as well as a computer,
+so you can set up the app on the device that runs it. See
+[Sessions and tokens](/docs/concepts/sessions) for how sign-in sessions and session
+revocation work across devices.
 
 The **Multi-factor authentication** section lists what you have and offers what you can
 add. If it says second factors are not available, the service you are using has not

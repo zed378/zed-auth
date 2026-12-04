@@ -89,6 +89,9 @@ roles to issued access tokens.
 If the partner needs a different role set, revoke this grant and create a new one with
 the replacement set. A grant cannot be edited or reactivated after revocation.
 
-See [delegation between organizations](/docs/concepts/delegation) for the trust boundary
-and [assign delegated roles](/docs/guides/assign-delegated-roles) for the receiving-side
-workflow.
+See [delegation between organizations](/docs/concepts/delegation) for the trust boundary,
+[assign delegated roles](/docs/guides/assign-delegated-roles) for the receiving-side
+workflow, [Using the console](/docs/console) for the **Project Grants** and
+**Granted Projects** screens, and the
+[Project Grants API reference](/docs/api-reference/create-project-grant) for the full
+schemas.

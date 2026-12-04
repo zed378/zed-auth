@@ -14,8 +14,8 @@ how to read it, and — more importantly — what reading it does **not** tell y
 
 Before any claim is worth looking at:
 
-1. The signature verifies against a key from `/.well-known/jwks.json`, selected by the
-   token's `kid`.
+1. The signature verifies against a key from `/.well-known/jwks.json` (see
+   [JSON Web Key Set](/docs/api-reference/get-jwks)), selected by the token's `kid`.
 2. `iss` is your Zed Auth issuer, exactly.
 3. `aud` contains **your** `client_id`. A token minted for another application is not a
    token for you, even though it verifies.
@@ -44,26 +44,28 @@ producing a malformed claim.
 In a token for a user holding two roles:
 
 ```json
-"urn:authservice:iam:org:project:prj_7f3a:roles": {
-  "cashier":  { "org_id": "org_19bd" },
-  "auditor":  { "org_id": "org_19bd" }
+"urn:authservice:iam:org:project:65a30a19-9bc8-4773-b105-97840ac83590:roles": {
+  "cashier":  { "org_id": "8f3e6b2a-1c4d-4e5f-9a0b-7c8d9e0f1a2b" },
+  "auditor":  { "org_id": "8f3e6b2a-1c4d-4e5f-9a0b-7c8d9e0f1a2b" }
 }
 ```
 
-The claim is **absent** rather than empty for a user who holds no roles in your project.
-Read it defensively: an absent claim and an empty object both mean no roles.
+For a user who holds no roles in your project, the claim is an empty object `{}` (or
+absent if no project is present). Read it defensively: an absent claim and an empty object
+both mean no roles.
 
 ### Why `org_id` is inside each value
 
-It looks redundant — every role in the token comes from the same organization, so the
-same value repeats.
+It looks redundant when every role in the token comes from the user's own organization, so
+the same value repeats.
 
-It is there for Phase 4. Once a project can be delegated to another organization, the
-same role name becomes reachable from two contexts, and this is what tells them apart. It
-is emitted from the first release because adding a field to a claim consumers already
-parse is a breaking change for every one of them, and emitting it now costs nothing.
-
-Today: read it if you like, and do not require it to differ.
+It is there for Phase 4 delegation: when a project is delegated to another organization,
+the same role name becomes reachable from two organizational contexts, and this is what
+tells them apart. Emitting it from the start avoids a breaking claim-shape change later.
+Cross-organization sign-in is not available yet, so issued tokens currently carry only
+roles from the user's own organization; delegated roles are evaluated by
+[`/v1/authz/check`](/docs/guides/authorization-checks). Read `org_id` if you like, and do
+not require it to differ yet.
 
 ### Administrative roles
 
@@ -157,3 +159,7 @@ broader roles — but until then, the failure direction is the safe one.
 - [ ] The role claim is read by its full key, with your project id substituted
 - [ ] An absent claim is treated as no roles, never as an error or a default
 - [ ] Decisions that cannot be undone ask the service rather than trusting the claim
+
+For how roles, grants, and administrative roles fit together, see
+[Authorization concepts](/docs/concepts/authorization) and
+[Define roles and assign them](/docs/guides/define-roles).

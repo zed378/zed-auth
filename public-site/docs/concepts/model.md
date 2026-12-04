@@ -12,9 +12,12 @@ more usefully, why the boundaries fall where they do — the shape only makes se
 you know which problem each division solves.
 
 All six — organizations, projects, applications, users, roles and grants — are creatable
-and manageable through the API today, and the [quickstart](/docs/quickstart) walks
-through two of them. Project Grants extend the grant model across organizations; the
-section below and [delegation concepts](/docs/concepts/delegation) explain that boundary.
+and manageable through the API today and in the [console](/docs/console), and the
+[quickstart](/docs/quickstart) walks through two of them. Project Grants extend the grant
+model across organizations; the section below and
+[delegation concepts](/docs/concepts/delegation) explain that boundary. See
+[Sessions and tokens](/docs/concepts/sessions) for how sign-in sessions and issued tokens
+work across applications.
 
 ## The hierarchy
 
@@ -83,7 +86,8 @@ worth stating plainly, because the alternative looks convenient: let a user belo
 several organizations and switch between them. It brings a question with no good answer
 — which organization's password policy, MFA requirement and session lifetime apply
 during a session that spans two of them? A user in two organizations is two users who
-happen to share an email address.
+happen to share an email address. For onboarding and lifecycle endpoints, see
+[Invite users and manage account access](/docs/guides/manage-users).
 
 ## Role
 
