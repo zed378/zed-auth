@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-08 - P4-12: real-receiver tests and staging acceptance script
+
+- `dce1918` adds Postgres/HTTPS integration tests for signed, redacted delivery and bounded failure, plus the staging acceptance script. Supplied verification passes; the earlier local dry run was 21 passed, 1 failed without a reachable receiver. Staging with the owner's real receiver remains open; WIP ([record](./records/2026-12-08-P4-12-real-receiver.md)).
+
 ### 2026-12-08 - PF batch 2: hosted screens verified
 
 - Login, MFA, password and logout screens, component state tests and the renewal destination are verified on one integration branch; console and backend gates pass, acceptance open ([record](./records/2026-12-08-PF-batch2-hosted-screens.md)).
