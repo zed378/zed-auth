@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 
+import { Button } from "./Button";
 import { ErrorState, EmptyState, Skeleton, resolveCollectionState } from "./states";
 
 /**
@@ -109,6 +110,9 @@ export function Table<Row>({
 
   return (
     <div>
+      {status === "loading" ? (
+        <p role="status" className="sr-only">Loading {what}…</p>
+      ) : null}
       {hasStaleRows ? (
         <div className="mb-3">
           <ErrorState
@@ -121,6 +125,7 @@ export function Table<Row>({
       <div className="overflow-x-auto rounded border border-border bg-bg-surface">
         <table
           className="w-full border-collapse text-body"
+          aria-busy={status === "loading" || undefined}
           aria-rowcount={status === "loading" ? undefined : rows.length + 1}
         >
           {/* The caption names the table for screen readers (docs/UI-UX/13). */}
@@ -250,7 +255,14 @@ export function Table<Row>({
                                     key={action.label}
                                     type="button"
                                     className="min-h-7 min-w-7 rounded px-3 py-2 text-left text-body hover:bg-bg-base focus-visible:outline-accent"
-                                    onClick={() => action.onSelect(row)}
+                                    onClick={(event) => {
+                                      const menu = event.currentTarget.closest("details");
+                                      if (menu) {
+                                        menu.open = false;
+                                        menu.querySelector("summary")?.focus();
+                                      }
+                                      action.onSelect(row);
+                                    }}
                                   >
                                     {action.label}
                                   </button>
@@ -273,9 +285,9 @@ export function Table<Row>({
           aria-label="Table pagination"
           className="mt-3 flex items-center justify-end gap-2"
         >
-          <button
+          <Button
             type="button"
-            className="min-h-7 min-w-7 rounded border border-border bg-bg-surface px-3 py-2 text-small text-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+            disabledReason={pagination.busy ? "Loading page…" : "No previous page"}
             disabled={
               pagination.previousCursor === undefined ||
               pagination.busy === true
@@ -285,10 +297,10 @@ export function Table<Row>({
             }
           >
             Previous page
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="min-h-7 min-w-7 rounded border border-border bg-bg-surface px-3 py-2 text-small text-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+            disabledReason={pagination.busy ? "Loading page…" : "No next page"}
             disabled={
               pagination.nextCursor === undefined || pagination.busy === true
             }
@@ -297,7 +309,7 @@ export function Table<Row>({
             }
           >
             Next page
-          </button>
+          </Button>
         </nav>
       ) : null}
     </div>

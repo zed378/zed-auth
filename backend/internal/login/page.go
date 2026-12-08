@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 
+	"rsc.io/qr"
+
 	"github.com/zed378/zed-auth/backend/internal/mfa"
 )
 
@@ -133,9 +135,14 @@ const (
 	MsgEnrolTitle = "Set up two-step verification"
 	MsgEnrolLead  = "Your organization now requires a second step when you sign in. " +
 		"Set it up once here and you will not be asked again."
+	MsgEnrolQRLabel     = "Scan this QR code with your authenticator app"
+	MsgEnrolQRHint      = "Open your authenticator app and scan this code to add your account."
 	MsgEnrolSecretLabel = "If you cannot scan, enter this key in your app"
+	MsgEnrolSecretHint  = "Copy this key into your authenticator app if you cannot scan the QR code."
 	MsgEnrolCodeLabel   = "Enter the 6-digit code from your app"
 	MsgEnrolSubmit      = "Confirm and sign in"
+	MsgEnrolRefreshNote = "Enter the 6-digit code from the authenticator app you set up. " +
+		"If you did not save the key, sign in again to start over."
 
 	// MsgEnrolmentGone ends an enrolment that expired or ran out of attempts.
 	MsgEnrolmentGone = "That took too long, or the code was wrong too many times. " +
@@ -156,7 +163,7 @@ const (
 	// WebAuthn" explains nothing to somebody who wants to sign in.
 	MsgPasskeyLabel       = "Use a passkey or security key"
 	MsgPasskeyHint        = "Sign in with the passkey, fingerprint reader or security key you registered."
-	MsgPasskeyUnsupported = "This browser cannot use a passkey. Use your authenticator app below, or try a different browser."
+	MsgPasskeyUnsupported = "This browser cannot use a passkey. Use another verification option below if available, or try a different browser."
 
 	// MsgRecoveryLabel and MsgRecoveryHint are the recovery form's copy (P3-04).
 	//
@@ -181,7 +188,7 @@ const (
 	// Said plainly, because the consequence is specific and the user can still
 	// act on it while they are signed in: without codes AND without the device,
 	// the only path left is an administrator.
-	MsgRecoveryExhausted = "That was your last recovery code. Generate a new set from your account settings — without one, only an administrator can restore access."
+	MsgRecoveryExhausted = "That was your last recovery code. Generate a new set from your account settings. Without one, only an administrator can restore access."
 
 	MsgEmailRequired    = "Enter your email address."
 	MsgPasswordRequired = "Enter your password."
@@ -251,33 +258,60 @@ const styleTemplate = `
 *{box-sizing:border-box}
 body{margin:0;background:var(--color-bg-base);color:var(--color-text-primary);
 font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{min-height:100vh;display:grid;place-items:center;padding:24px}
+main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px}
 .card{background:var(--color-bg-surface);border:1px solid var(--color-border);
 border-radius:12px;padding:32px;width:100%%;max-width:24rem}
 .mark{display:block;margin:0 0 24px;max-height:40px;max-width:100%%}
 .org{margin:0 0 24px;font-weight:600;color:var(--color-text-secondary)}
 h1{font-size:1.375rem;line-height:1.3;margin:0 0 24px}
+h1,p{overflow-wrap:anywhere}
 .alert{border:1px solid var(--color-danger);border-left-width:4px;border-radius:6px;
 padding:12px 16px;margin:0 0 24px;color:var(--color-danger)}
 .alert p{margin:0}
 .alert:focus{outline:2px solid var(--color-accent);outline-offset:2px}
 .field{margin:0 0 20px}
-label{display:block;margin:0 0 6px;font-weight:600;font-size:0.9375rem}
-input[type=email],input[type=password]{display:block;width:100%%;padding:10px 12px;
+label,.label{display:block;margin:0 0 6px;font-weight:600;font-size:0.9375rem}
+input[type=email],input[type=password],input[type=text]{display:block;width:100%%;padding:10px 12px;
 font:inherit;color:inherit;background:var(--color-bg-surface);
 border:1px solid var(--color-border);border-radius:6px}
+input.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0.04em}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--color-accent);
 outline-offset:2px}
 .err{margin:6px 0 0;font-size:0.875rem;color:var(--color-danger)}
 button{display:block;width:100%%;padding:11px 16px;font:inherit;font-weight:600;
 color:#ffffff;background:var(--color-accent);border:1px solid var(--color-accent);
 border-radius:6px;cursor:pointer}
+button:disabled{opacity:0.65;cursor:not-allowed}
+button.secondary{color:var(--color-text-primary);background:var(--color-bg-surface);border-color:var(--color-border)}
+button.secondary:hover:not(:disabled){background:var(--color-bg-base)}
 button.danger{background:var(--color-danger);border-color:var(--color-danger)}
 .check{display:flex;align-items:center;gap:8px;font-weight:400;font-size:0.9375rem}
 .check input{width:1rem;height:1rem;margin:0;accent-color:var(--color-accent)}
 .foot{margin:20px 0 0;font-size:0.875rem;text-align:center}
+.foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
 a{color:var(--color-accent)}
 .note{margin:0 0 24px;color:var(--color-text-secondary)}
+.signin input,.signin button,.signin .foot a{min-height:44px}
+.signin .foot a{display:inline-flex;align-items:center}
+.signin .alert,.signin .err{color:var(--color-text-primary)}
+.signin .alert{border-color:var(--color-text-secondary)}
+.signin .card{overflow-wrap:anywhere}
+.field .note{margin:0 0 8px;font-size:0.875rem}
+.mfa-alt{margin-top:24px;padding-top:20px;border-top:1px solid var(--color-border)}
+.qr-wrap{display:inline-block;padding:12px;background:#ffffff;border:1px solid var(--color-border);border-radius:8px;margin:0 0 8px}
+.qr{border-collapse:collapse;table-layout:fixed}
+.qr td{width:5px;height:5px;padding:0;background:#ffffff}
+.qr td.b{background:black}
+#recovery-codes{list-style:none;padding:12px 16px;margin:0 0 24px;background:var(--color-bg-base);
+border:1px solid var(--color-border);border-radius:6px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+#recovery-codes code{font:600 0.9375rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (max-width:480px){
+.signin main,body:not(.signin) main{padding:16px}
+.signin .card{padding:24px}
+body:not(.signin) .card{padding:24px 20px}
+.qr td{width:4px;height:4px}
+}
+@media (max-width:400px){#recovery-codes{grid-template-columns:1fr}}
 `
 
 // renderStyle substitutes the accent and returns the stylesheet with its hash.
@@ -387,13 +421,19 @@ var pageTemplate = template.Must(template.New("login").Parse(`<!DOCTYPE html>
 <title>Sign in</title>
 <style>{{.Style}}</style>
 </head>
-<body>
+<body class="signin">
 <main>
 <div class="card">
 {{if .Branding.LogoURL}}<img class="mark" src="{{.Branding.LogoURL}}" alt="">{{end}}
 <h1>Sign in to {{.AppName}}</h1>
 {{if .Error}}
-<div class="alert" role="alert" tabindex="-1" autofocus><p>{{.Error}}</p></div>
+<div class="alert" role="alert" tabindex="-1" {{if and (not .EmailError) (not .PasswordError)}}autofocus{{end}}>
+<p>{{.Error}}</p>
+{{if or .EmailError .PasswordError}}<ul>
+{{if .EmailError}}<li><a href="#email">{{.EmailError}}</a></li>{{end}}
+{{if .PasswordError}}<li><a href="#password">{{.PasswordError}}</a></li>{{end}}
+</ul>{{end}}
+</div>
 {{end}}
 <form method="post" action="/login">
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
@@ -403,13 +443,13 @@ var pageTemplate = template.Must(template.New("login").Parse(`<!DOCTYPE html>
 <input id="email" name="email" type="email" inputmode="email" autocomplete="username"
  autocapitalize="none" spellcheck="false" required value="{{.Email}}"
  {{if .EmailError}}aria-invalid="true" aria-describedby="email-err"{{end}}
- {{if not .Error}}autofocus{{end}}>
+ {{if or .EmailError (not .Error)}}autofocus{{end}}>
 {{if .EmailError}}<p class="err" id="email-err">{{.EmailError}}</p>{{end}}
 </div>
 <div class="field">
 <label for="password">Password</label>
 <input id="password" name="password" type="password" autocomplete="current-password" required
- {{if .PasswordError}}aria-invalid="true" aria-describedby="password-err"{{end}}>
+ {{if .PasswordError}}aria-invalid="true" aria-describedby="password-err"{{if not .EmailError}} autofocus{{end}}{{end}}>
 {{if .PasswordError}}<p class="err" id="password-err">{{.PasswordError}}</p>{{end}}
 </div>
 <button type="submit">Sign in</button>
@@ -475,11 +515,11 @@ func (c ChallengePage) ContentSecurityPolicy() string {
 // the branding and the CSRF token must not drift between the screens of one
 // flow.
 //
-// **No script and no image.** The `otpauth:` URI is rendered as text rather
-// than as a QR code, because drawing one needs either a script or an external
-// image — and `P1-12`'s `default-src 'none'` is worth more than the
-// convenience. Every authenticator app accepts a typed key, and `PG-40`'s
-// exception is scoped to the passkey step rather than to the flow.
+// **No script and no image.** The QR code is rendered as a pure HTML module grid
+// rather than an external image or canvas script, preserving `P1-12`'s
+// `default-src 'none'` policy alongside the copyable manual entry key for
+// same-device mobile setup (`docs/UI-UX/16`). `PG-40`'s script exception stays
+// scoped to the passkey step rather than to the flow.
 type EnrolPage struct {
 	Page
 
@@ -489,8 +529,11 @@ type EnrolPage struct {
 	// browser cache.
 	Secret string
 
-	// URI is the `otpauth://` string, for a user who can paste it.
+	// URI is the `otpauth://` string, used to build QRRows.
 	URI string
+
+	// QRRows is the encoded provisioning URI as a module grid (true = black).
+	QRRows [][]bool
 
 	// Problem is the form-level message.
 	Problem string
@@ -503,9 +546,36 @@ func (e EnrolPage) HasSecret() bool { return e.Secret != "" }
 // value from anywhere else.
 func (e EnrolPage) EnrolTitle() string       { return MsgEnrolTitle }
 func (e EnrolPage) EnrolLead() string        { return MsgEnrolLead }
+func (e EnrolPage) EnrolQRLabel() string     { return MsgEnrolQRLabel }
+func (e EnrolPage) EnrolQRHint() string      { return MsgEnrolQRHint }
 func (e EnrolPage) EnrolSecretLabel() string { return MsgEnrolSecretLabel }
+func (e EnrolPage) EnrolSecretHint() string  { return MsgEnrolSecretHint }
 func (e EnrolPage) EnrolCodeLabel() string   { return MsgEnrolCodeLabel }
 func (e EnrolPage) EnrolSubmit() string      { return MsgEnrolSubmit }
+func (e EnrolPage) EnrolRefreshNote() string { return MsgEnrolRefreshNote }
+
+// qrModules encodes an otpauth provisioning URI into a boolean module grid.
+//
+// Nil when uri is empty or cannot be encoded, so the enrolment page still
+// renders the manual entry key rather than failing over a QR helper.
+func qrModules(uri string) [][]bool {
+	if uri == "" {
+		return nil
+	}
+	code, err := qr.Encode(uri, qr.M)
+	if err != nil || code.Size <= 0 {
+		return nil
+	}
+	rows := make([][]bool, code.Size)
+	for y := 0; y < code.Size; y++ {
+		row := make([]bool, code.Size)
+		for x := 0; x < code.Size; x++ {
+			row[x] = code.Black(x, y)
+		}
+		rows[y] = row
+	}
+	return rows
+}
 
 // enrolTemplate is the forced-enrolment form.
 //
@@ -531,10 +601,24 @@ var enrolTemplate = template.Must(template.New("enrol").Parse(`<!DOCTYPE html>
 <div class="alert" role="alert" tabindex="-1" autofocus><p>{{.Problem}}</p></div>
 {{end}}
 {{if .HasSecret}}
+{{if .QRRows}}
+<div class="field">
+<p class="label" id="enrol-qr-label">{{.EnrolQRLabel}}</p>
+<p class="note" id="enrol-qr-hint">{{.EnrolQRHint}}</p>
+<div class="qr-wrap" role="img" aria-labelledby="enrol-qr-label" aria-describedby="enrol-qr-hint">
+<table class="qr" aria-hidden="true">
+{{range .QRRows}}<tr>{{range .}}<td{{if .}} class="b"{{end}}></td>{{end}}</tr>
+{{end}}</table>
+</div>
+</div>
+{{end}}
 <div class="field">
 <label for="enrol-secret">{{.EnrolSecretLabel}}</label>
-<input id="enrol-secret" type="text" value="{{.Secret}}" readonly>
+<p class="note" id="enrol-secret-hint">{{.EnrolSecretHint}}</p>
+<input id="enrol-secret" type="text" value="{{.Secret}}" class="mono" readonly aria-describedby="enrol-secret-hint">
 </div>
+{{else}}
+<p class="note">{{.EnrolRefreshNote}}</p>
 {{end}}
 <form method="post" action="/login/mfa/enrol">
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
@@ -547,6 +631,7 @@ var enrolTemplate = template.Must(template.New("enrol").Parse(`<!DOCTYPE html>
 </div>
 <button type="submit">{{.EnrolSubmit}}</button>
 </form>
+{{if not .HasSecret}}<p class="foot"><a href="/login?request={{.RequestID}}">Start over</a></p>{{end}}
 </div>
 </main>
 </body>
@@ -585,7 +670,7 @@ var enrolCodesTemplate = template.Must(template.New("enrol-codes").Parse(`<!DOCT
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 <input type="hidden" name="request" value="{{.RequestID}}">
 <input type="hidden" name="continue" value="1">
-<button type="submit">I have saved them — continue</button>
+<button type="submit">I have saved them, continue</button>
 </form>
 </div>
 </main>
@@ -729,6 +814,7 @@ const passkeyScript = `
 (function () {
   var form = document.getElementById('passkey-form');
   var button = document.getElementById('passkey-button');
+  var hint = document.getElementById('passkey-hint');
   var options = document.getElementById('passkey-options');
   var unsupported = document.getElementById('passkey-unsupported');
   if (!form || !button || !options) { return; }
@@ -737,6 +823,7 @@ const passkeyScript = `
     if (unsupported) { unsupported.hidden = false; }
     return;
   }
+  if (hint) { hint.hidden = false; }
   button.hidden = false;
 
   function decode(value) {
@@ -756,12 +843,19 @@ const passkeyScript = `
   }
 
   button.addEventListener('click', function () {
-    var request = JSON.parse(options.textContent).publicKey;
-    request.challenge = decode(request.challenge);
-    if (request.allowCredentials) {
-      request.allowCredentials = request.allowCredentials.map(function (c) {
-        return { id: decode(c.id), type: c.type, transports: c.transports };
-      });
+    button.disabled = true;
+    var request;
+    try {
+      request = JSON.parse(options.textContent).publicKey;
+      request.challenge = decode(request.challenge);
+      if (request.allowCredentials) {
+        request.allowCredentials = request.allowCredentials.map(function (c) {
+          return { id: decode(c.id), type: c.type, transports: c.transports };
+        });
+      }
+    } catch (e) {
+      button.disabled = false;
+      return;
     }
 
     navigator.credentials.get({ publicKey: request }).then(function (credential) {
@@ -827,48 +921,51 @@ var challengeTemplate = template.Must(template.New("challenge").Parse(`<!DOCTYPE
 {{if .Problem}}
 <div class="alert" role="alert" tabindex="-1" autofocus><p>{{.Problem}}</p></div>
 {{end}}
-{{range $index, $factor := .Offered}}
-<form method="post" action="/login/mfa">
-<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-<input type="hidden" name="request" value="{{$.RequestID}}">
-<input type="hidden" name="factor" value="{{$factor.Type}}">
-<div class="field">
-<label for="code-{{$index}}">{{$factor.Label}}</label>
-<p class="note">{{$factor.Hint}}</p>
-<input id="code-{{$index}}" name="code" type="text" inputmode="numeric"
- autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required
- {{if and (eq $index 0) (not $.Problem)}}autofocus{{end}}>
-</div>
-<button type="submit">Verify</button>
-</form>
-{{end}}
 {{if .Passkey}}
 <form method="post" action="/login/mfa/webauthn" id="passkey-form">
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 <input type="hidden" name="request" value="{{.RequestID}}">
 <input type="hidden" name="assertion" id="passkey-assertion">
 <div class="field">
-<p class="note">{{.PasskeyHint}}</p>
+<p class="note" id="passkey-hint" hidden>{{.PasskeyHint}}</p>
 <p class="note" id="passkey-unsupported" hidden>{{.PasskeyUnsupported}}</p>
+<noscript><p class="note">Passkeys require JavaScript. Use another verification option below if available, or enable JavaScript.</p></noscript>
 </div>
 <button type="button" id="passkey-button" hidden>{{.PasskeyLabel}}</button>
 </form>
 <script type="application/json" id="passkey-options">{{.Passkey}}</script>
 <script>{{.PasskeyScript}}</script>
 {{end}}
+{{range $index, $factor := .Offered}}
+<form method="post" action="/login/mfa"{{if $.Passkey}} class="mfa-alt"{{end}}>
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<input type="hidden" name="request" value="{{$.RequestID}}">
+<input type="hidden" name="factor" value="{{$factor.Type}}">
+<div class="field">
+<label for="code-{{$index}}">{{$factor.Label}}</label>
+<p class="note" id="code-hint-{{$index}}">{{$factor.Hint}}</p>
+<input id="code-{{$index}}" name="code" type="text" inputmode="numeric"
+ autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required
+ aria-describedby="code-hint-{{$index}}"
+ {{if and (eq $index 0) (not $.Problem)}}autofocus{{end}}>
+</div>
+<button type="submit">Verify</button>
+</form>
+{{end}}
 {{if .Recovery}}
-<form method="post" action="/login/mfa">
+<form method="post" action="/login/mfa"{{if or .Offered .Passkey}} class="mfa-alt"{{end}}>
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 <input type="hidden" name="request" value="{{.RequestID}}">
 <input type="hidden" name="factor" value="recovery">
 <div class="field">
 <label for="recovery-code">{{.RecoveryLabel}}</label>
-<p class="note">{{.RecoveryHint}}</p>
-<input id="recovery-code" name="code" type="text" autocomplete="one-time-code"
+<p class="note" id="recovery-hint">{{.RecoveryHint}}</p>
+<input id="recovery-code" name="code" type="text" autocomplete="off"
  autocapitalize="characters" spellcheck="false" required
+ aria-describedby="recovery-hint"
  {{if and (not .Offered) (not .Problem)}}autofocus{{end}}>
 </div>
-<button type="submit">Use a recovery code</button>
+<button type="submit" class="secondary">Use a recovery code</button>
 </form>
 {{end}}
 <p class="foot"><a href="{{.ForgotPath}}">Having trouble?</a></p>

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OverviewPage } from "./OverviewPage";
@@ -98,8 +98,11 @@ describe("the users list", () => {
 
     renderScreen(<UsersPage />);
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      `Showing the first ${MAX_PAGES} users, oldest first. Search by name or email to find anyone else.`,
+    // The loading table has a status of its own, so wait until exactly one remains.
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        `Showing the first ${MAX_PAGES} users, oldest first. Search by name or email to find anyone else.`,
+      ),
     );
   });
 });

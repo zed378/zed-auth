@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-08 - PF batch 2: hosted screens verified
+
+- Login, MFA, password and logout screens, component state tests and the renewal destination are verified on one integration branch; console and backend gates pass, acceptance open ([record](./records/2026-12-08-PF-batch2-hosted-screens.md)).
+
 ### 2026-12-04 - PF-44: landing page revamp reviewed and corrected
 
 - Unshipped webhook claim removed, SAML attributed to Phase 4, phone overflow and navbar button fixed ([record](./records/2026-12-04-PF-44-revamp-review.md)).

@@ -235,7 +235,7 @@ func (h *LogoutHandler) confirm(w http.ResponseWriter, r *http.Request) {
 		// Already signed out. Not an error — a logout link clicked twice, or
 		// clicked after the session expired, should still take the user where
 		// the application said to send them.
-		h.done(w, r, req)
+		h.done(w, r, req, "")
 		return
 	}
 
@@ -289,7 +289,7 @@ func (h *LogoutHandler) finish(
 			"session_id", current.ID, "scope", string(scope), "sessions_ended", count)
 	}
 	h.observe(LogoutCompleted)
-	h.done(w, r, req)
+	h.done(w, r, req, scope)
 }
 
 // revoke ends what the scope says, inside one transaction.
