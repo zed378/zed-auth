@@ -1,5 +1,7 @@
 # P5-17 (closes PG-26): `bootstrap-admin`, the first administrator of a new deployment
 
+> Status: Partially implemented. Bootstrap code and tests exist; container integration and deployment acceptance remain to be verified.
+
 Follows `docs/PLAN/19-FEATURE-SPECIFICATION-TEMPLATE.md`.
 
 ## Business objective
@@ -27,7 +29,8 @@ On an empty database it creates, in one transaction:
 
 1. the instance, if there is none (reuse it if exactly one exists and is empty);
 2. one organization (`-org`, default `default`) with the column's default settings,
-   plus the organization MFA mandate unless `-require-mfa=false`;
+   plus the organization MFA mandate unless `-require-mfa=false`; this mandate
+   requires enrolment at the first sign-in, with no grace period;
 3. one user with that email, no password, in the same state an invited user has;
 4. manager roles `INSTANCE_OWNER` (scope: instance) and `ORG_OWNER` (scope: the organization);
 5. a project `console` and its SPA application: redirect URIs
@@ -119,11 +122,64 @@ than one instance (refuse). Console served from the same origin as the issuer.
 | A9 | Failure halfway through | everything rolls back |
 | A10 | `-reissue-link` to take over an administrator who already has a password, or for a user without `INSTANCE_OWNER` | refused; no token issued |
 | A11 | Reach bootstrap over HTTP | impossible: `cmd/authservice` does not import the package (architecture test) |
+| A12 | The freshly bootstrapped `INSTANCE_OWNER` signs in without enrolling MFA | the real runtime login policy requires enrolment at the first sign-in, including exactly at the deadline; one nanosecond before the deadline is in grace. `-require-mfa=false` creates no mandate or timestamp |
 
 ## Logging and audit
 
 One audit event per created entity plus one for the bootstrap itself and one per
 reissue, in the same transaction. No token, link or DSN in any event or log.
+The bootstrap mandate event records `grace_ends_at` at bootstrap time; audit
+event timestamps retain the actual event time, not the backdated policy stamp.
+
+### First-sign-in mandate and timestamp consumers (P5-17 follow-up)
+
+Only bootstrap passes `now - authn.MFAGracePeriod` to the existing
+`organization.StampMandate`. The stored `mfa_required_since` is an effective
+policy timestamp, deliberately backdated so `authn.MFADeadline` is bootstrap
+time. No new setting, migration or change to the login decision is needed.
+Mandates enabled later through the API still use the current time and retain
+their 14-day grace period; bootstrap opt-out leaves the column defaults intact.
+
+Consumer review:
+
+- Login policy parsing accepts the timestamp without a warning. Password and
+  social login and the shared mandate checker use `authn.RequireMFA`; at the
+  deadline an administrator without a factor must enrol.
+- The MFA impact report and account/MFA warnings derive their deadline through
+  `authn.MFADeadline`. They see an elapsed deadline immediately, correctly.
+  The impact report's `grace_period_days` remains the standard 14-day duration
+  for ordinary mandate transitions, not a fresh grace window for bootstrap.
+- The unstamped-mandate backfill/sweep only fills a missing timestamp; it leaves
+  bootstrap's existing stamp and deadline intact.
+- The mandate audit event carries the effective deadline, while its own event
+  time records when bootstrap actually ran. No audit history is backdated.
+
+## Instance scope exceptions
+
+`backend/tests/security/instance_scope_test.go` allows only the six bootstrap
+paths below. `backend/internal/bootstrap/bootstrap.go` verifies exact ownership
+of all eight affected tables before any tenant query. The operator command reads
+`AUTH_MIGRATE_DSN`; `TestBootstrapA4RuntimeRole` checks runtime-role refusal and
+unchanged data. `TestHTTPServiceCannotReachBootstrap` checks the HTTP service's
+complete dependency closure, including indirect imports.
+
+| Flag from Run | Decision and reason |
+|---|---|
+| Run:organizations | Keep the global emptiness check: an existing organization anywhere must refuse bootstrap. Preallocate a UUID, then insert the organization and update its mandate inside `tx.WithTenant`. The scanner also conservatively counts those nested writes under the outer scope. |
+| Run:projects | Conservative hit only: the console project INSERT already uses the nested tenant transaction. |
+| Run:users | Keep the global emptiness check: a user in any tenant must refuse bootstrap. User creation already uses the nested tenant transaction. |
+| reissue:organizations | Move the organization join and eligibility validation into the resolved tenant view. The remaining flag is conservative: the scanner descends into that nested callback. |
+| reissue:users | Keep the global email count and identity lookup: email uniqueness is per tenant, so reissue must reject ambiguity before choosing a tenant. Move password-history, invited-state and owner-role eligibility validation into that tenant view, with explicit user and organization predicates. The scanner also counts the nested read. |
+| Store.IssueToken:user_tokens | Conservative hit only: both call paths pass a tenant view to `issue` and `Store.IssueToken`; retirement, insertion and audit already run under tenant scope. |
+
+The existing advisory lock and table locks still cover the global refusal
+checks, tenant resolution and all writes. `Tx.WithTenant` reuses the same SQL
+transaction and restores the setting; it does not commit. No checks or locks
+move outside the atomic transaction. Existing A1/A2/A3/A9/A10 tests cover
+refusal, concurrency, rollback and reissue eligibility. `TestBootstrapTenantWrites`
+adds triggers that require the matching tenant setting for organization, user,
+project and token writes during creation and reissue, even though the owner
+bypasses RLS. These integration tests require the orchestrator's container run.
 
 ## Security controls
 
@@ -134,8 +190,12 @@ hashed, one-hour token. MFA mandate on by default.
 
 Unit tests for validation and output. Integration tests against real PostgreSQL
 (testcontainers, build tag `integration`, using `internal/testsupport`) for A1 to
-A4, A6, A7, A9, A10, and one success path that sets a password through the real
+A4, A6, A7, A9, A10, A12, and one success path that sets a password through the real
 set-password flow using the printed link.
+A12 reads the persisted policy with the runtime role after setting the first
+password, verifies that no active factor exists, and uses the same
+`authn.RequireMFA` decision as login. It checks first sign-in and both sides of
+the exact deadline. Removing the bootstrap backdating makes this test fail.
 
 ## Acceptance criteria
 

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/zed378/zed-auth/backend/internal/authn"
 	"github.com/zed378/zed-auth/backend/internal/config"
 	"github.com/zed378/zed-auth/backend/internal/oauth/client"
 	"github.com/zed378/zed-auth/backend/internal/storage/postgres"
@@ -207,6 +208,66 @@ func TestBootstrapA1RefusesSecondOwner(t *testing.T) {
 	f.refuse(t, o, f.owner, inUse)
 }
 
+// A12: removing bootstrap's backdated stamp must allow the first login in
+// grace and fail this test. Use the runtime policy reader and login decision.
+func TestBootstrapA12MFARequiredAtFirstSignIn(t *testing.T) {
+	for _, required := range []bool{true, false} {
+		t.Run(map[bool]string{true: "mandated", false: "opt out"}[required], func(t *testing.T) {
+			f := bootstrapSetup(t)
+			o := validOptions()
+			o.RequireMFA = required
+			if !required {
+				o.MFASealKeyRef = ""
+			}
+			before := time.Now().UTC()
+			r, err := Run(context.Background(), f.owner, o)
+			after := time.Now().UTC()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := f.accept(printedToken(t, r)); err != nil {
+				t.Fatal("set initial password:", err)
+			}
+			var factors int
+			f.scan(t, &factors, `SELECT count(*) FROM user_mfa_factors WHERE user_id=$1 AND status='active'`, r.UserID)
+			if factors != 0 {
+				t.Fatal("fresh administrator unexpectedly has an active factor")
+			}
+			var policy authn.LoginPolicy
+			ctx := context.Background()
+			err = f.runtime.WithTenant(ctx, r.OrganizationID, func(tx *postgres.Tx) error {
+				var err error
+				policy, err = authn.NewPolicyStore(slog.New(slog.NewTextHandler(&f.logs, nil))).LoginPolicy(ctx, tx, r.OrganizationID)
+				return err
+			})
+			if err != nil {
+				t.Fatal("read login policy:", err)
+			}
+			if !required {
+				if policy.MFARequired || !policy.MFARequiredSince.IsZero() || !authn.MFADeadline(policy).IsZero() {
+					t.Fatal("-require-mfa=false created a mandate or timestamp")
+				}
+				if got := authn.RequireMFA(policy, false, time.Now()); got != authn.MFANotRequired {
+					t.Fatalf("opt-out login decision = %v, want no mandate", got)
+				}
+				return
+			}
+			deadline := authn.MFADeadline(policy)
+			if deadline.Before(before) || deadline.After(after) {
+				t.Fatal("bootstrap deadline must be during bootstrap, without a grace window")
+			}
+			for _, now := range []time.Time{after, time.Now(), deadline} {
+				if got := authn.RequireMFA(policy, false, now); got != authn.MFAEnrolmentRequired {
+					t.Fatalf("first sign-in or exact-deadline decision = %v, want enrolment required", got)
+				}
+			}
+			if got := authn.RequireMFA(policy, false, deadline.Add(-time.Nanosecond)); got != authn.MFAInGrace {
+				t.Fatalf("decision just before deadline = %v, want in grace", got)
+			}
+		})
+	}
+}
+
 func TestBootstrapA2RefusesEachOccupiedTable(t *testing.T) {
 	for _, kind := range []string{"users", "organizations", "manager_roles"} {
 		t.Run(kind, func(t *testing.T) {
@@ -313,6 +374,43 @@ func TestBootstrapA3ConcurrentRuns(t *testing.T) {
 	f.refuse(t, validOptions(), f.owner, inUse)
 }
 
+// The schema owner bypasses RLS, so check the actual tenant setting at each
+// write. This catches unscoped writes even when the owner could execute them.
+func TestBootstrapTenantWrites(t *testing.T) {
+	f := bootstrapSetup(t)
+	f.exec(t, `CREATE FUNCTION bootstrap_test_tenant_write() RETURNS trigger LANGUAGE plpgsql AS $$
+  BEGIN
+    IF (to_jsonb(NEW)->>TG_ARGV[0]) IS DISTINCT FROM NULLIF(current_setting('app.current_org_id', true), '') THEN
+      RAISE EXCEPTION 'bootstrap write requires matching tenant scope';
+    END IF;
+    RETURN NEW;
+  END $$`)
+	t.Cleanup(func() { f.exec(t, `DROP FUNCTION bootstrap_test_tenant_write()`) })
+	for _, target := range []struct{ table, key string }{
+		{"organizations", "id"}, {"users", "org_id"}, {"projects", "org_id"}, {"user_tokens", "org_id"},
+	} {
+		table := pgx.Identifier{target.table}.Sanitize()
+		f.exec(t, `CREATE TRIGGER bootstrap_test_tenant_write BEFORE INSERT OR UPDATE ON `+table+` FOR EACH ROW EXECUTE FUNCTION bootstrap_test_tenant_write('`+target.key+`')`)
+		t.Cleanup(func() { f.exec(t, `DROP TRIGGER bootstrap_test_tenant_write ON `+table) })
+	}
+	first := f.create(t)
+	o := validOptions()
+	o.ReissueLink = true
+	reissued, err := Run(context.Background(), f.owner, o)
+	if err != nil {
+		t.Fatal("tenant-scoped reissue:", err)
+	}
+	if reissued.UserID != first.UserID || reissued.OrganizationID != first.OrganizationID || reissued.InstanceID != first.InstanceID {
+		t.Fatal("reissue changed the resolved identity")
+	}
+	var live, retired int
+	f.scan(t, &live, `SELECT count(*) FROM user_tokens WHERE user_id=$1 AND used_at IS NULL`, first.UserID)
+	f.scan(t, &retired, `SELECT count(*) FROM user_tokens WHERE user_id=$1 AND used_at IS NOT NULL`, first.UserID)
+	if live != 1 || retired != 1 {
+		t.Fatal("tenant-scoped reissue did not replace exactly one token")
+	}
+}
+
 func TestBootstrapA4RuntimeRole(t *testing.T) {
 	f := bootstrapSetup(t)
 	if err := f.runtime.AssertRoleIsNotPrivileged(context.Background()); err != nil {
@@ -374,7 +472,7 @@ func TestBootstrapA9RollsBackEveryTable(t *testing.T) {
 }
 
 func TestBootstrapA10ReissueRefusals(t *testing.T) {
-	for _, mode := range []string{"password set", "password cleared", "not instance owner", "unknown email"} {
+	for _, mode := range []string{"password set", "password cleared", "not instance owner", "unknown email", "duplicate email"} {
 		t.Run(mode, func(t *testing.T) {
 			f := bootstrapSetup(t)
 			r := f.create(t)
@@ -392,6 +490,10 @@ func TestBootstrapA10ReissueRefusals(t *testing.T) {
 				f.exec(t, `DELETE FROM manager_roles WHERE user_id=$1 AND role='INSTANCE_OWNER'`, r.UserID)
 			case "unknown email":
 				o.Email = "unknown@example.com"
+			case "duplicate email":
+				var otherOrg string
+				f.scan(t, &otherOrg, `INSERT INTO organizations(instance_id,name) VALUES ($1,'other') RETURNING id`, r.InstanceID)
+				f.exec(t, `INSERT INTO users(org_id,email) VALUES ($1,'admin@example.com')`, otherOrg)
 			}
 			f.refuse(t, o, f.owner, reissueRefused)
 		})
