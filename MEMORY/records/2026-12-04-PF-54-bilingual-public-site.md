@@ -33,11 +33,11 @@ The approved design uses Docusaurus i18n with English as default and Indonesian 
 
 ## Decisions Made
 
-The design records the owner's Docusaurus i18n choice. This records task makes no new design or security decision. Bootstrap MFA timing is open under [ADR-036](../DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing).
+The design records the owner's Docusaurus i18n choice. This records task makes no new design or security decision. [ADR-036](../DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing) was accepted on 2026-12-04: the bootstrap owner enrols MFA at first sign-in, implemented by `3c9c8d9`.
 
 ## Deviations from the Plan
 
-The design explicitly records its primary-action and bilingual amendments to the public-site specifications. Separately, the self-host guide currently says the first administrator must enrol MFA at first sign-in, but the organization mandate has a 14-day grace period (`authn.MFAGracePeriod`). Enrolment is forced after it, verified by backdating. The decision remains open; no guide or reference-plan change is made by this records task.
+The design explicitly records its primary-action and bilingual amendments to the public-site specifications. The original MFA finding was that the first administrator could sign in during the organization mandate's 14-day grace period (`authn.MFAGracePeriod`); enrolment after the grace period was verified by backdating. With the default mandate, `3c9c8d9` enforces first-sign-in MFA enrolment for the bootstrap owner, without the organization grace period, and adds `TestBootstrapA12MFARequiredAtFirstSignIn`. Both self-host guides (`e7cb535`) and the code now agree; clean Compose acceptance remains outstanding.
 
 ## Tests Added
 
@@ -53,7 +53,7 @@ The design requires both locales to avoid unshipped capability claims and privat
 - [ ] Browser, breakpoint and keyboard review — not done.
 - [ ] Design acceptance at 320, 375, 768 and 1280 px in both themes, keyboard only, with the design's screenshot requirement reviewed.
 - [ ] Self-host guide commands verified from a clean checkout; `make` and a production profile are not covered.
-- [ ] MFA guide mismatch resolved with P5-17 through ADR-036.
+- [x] MFA guide mismatch resolved with P5-17 through ADR-036, accepted on 2026-12-04; `3c9c8d9` and both self-host guides (`e7cb535`) agree.
 - [ ] Remaining design and global DoD, including applicable CI checks and automated check-failure demonstrations, established with evidence.
 - [ ] Merge to main and deployment — neither has happened.
 
@@ -61,11 +61,11 @@ No DoD item is waived. Earlier PF-44 verification is not reused as PF-54 browser
 
 ## What Did Not Work
 
-The self-host guide overstates first-sign-in MFA enforcement. The supplied site checks stop before screenshots and do not establish the outstanding browser, breakpoint or keyboard review.
+Before `3c9c8d9`, the self-host guide overstated first-sign-in MFA enforcement. The supplied site checks stop before screenshots and do not establish the outstanding browser, breakpoint or keyboard review.
 
 ## Follow-Ups and Open Questions
 
-Finish PF-54's unchecked acceptance items and resolve ADR-036 with P5-17 before claiming the guide matches observed bootstrap behavior. Task cards and [PG-26](../../TASKS/BACKLOG.md) retain the follow-ups; nothing is merged to main or deployed.
+Finish PF-54's unchecked acceptance items and P5-17's clean Compose acceptance of first-sign-in MFA enrolment. Task cards and [PG-26](../../TASKS/BACKLOG.md) retain the follow-ups; nothing is merged to main or deployed.
 
 ## What to Watch
 
