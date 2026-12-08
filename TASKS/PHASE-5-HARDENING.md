@@ -30,6 +30,7 @@
 | P5-14 | Integrator documentation completion | docs | L | Phase 4 exit |
 | P5-15 | Risk register reconciliation | docs | M | P5-03 |
 | P5-16 | Production launch readiness review | all | M | all above |
+| P5-17 | Bootstrap the first administrator | backend, infra, docs | M | P0-06, P1-19, P1-21, P2-05, P3-07 |
 
 ---
 
@@ -501,6 +502,40 @@
 - [ ] Operational readiness is confirmed with rehearsed procedures.
 - [ ] A written go/no-go decision exists with named sign-off.
 - [ ] The launch summary is recorded in `MEMORY/`.
+
+---
+
+## P5-17 — Bootstrap the First Administrator
+
+| | |
+|---|---|
+| **Status** | **WIP** — command and local acceptance exercised; MFA decision and remaining verification open |
+| **Depends on** | P0-06, P1-19, P1-21, P2-05, P3-07 |
+| **Plan refs** | `docs/PLAN/04-DATA-MODEL.md`, `docs/PLAN/08-AUTHORIZATION.md`, `docs/PLAN/09-SECURITY.md`, `docs/PLAN/11-TESTING.md` |
+| **Spec required** | Yes — [bootstrap-admin feature specification](../docs/superpowers/specs/2026-12-04-bootstrap-admin-design.md) |
+| **Surface** | backend, infra, docs |
+
+**Goal** — Give a self-hoster a supported operator command to create the first owner and console registration without hand-written SQL (`PG-26`), without adding an HTTP bootstrap surface or resolving `PG-31`'s manager-role API gap.
+
+**Scope** — Records an already implemented bootstrap prerequisite on this branch; it does not declare Phase 5 entered or waive the phase prerequisites above.
+
+**Steps**
+1. Implement the owner-credential-only command and atomic bootstrap described in the feature specification.
+2. Add unit, real-PostgreSQL integration and abuse tests, including refusal and link-reissue paths.
+3. Exercise the clean Compose path through console sign-in and organization creation.
+4. Resolve [ADR-036](../MEMORY/DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing) and reconcile both self-host guides with the approved MFA behavior.
+5. Exercise the `make` targets and complete the applicable global DoD checks before closing the task.
+
+**Definition of Done**
+- [x] P5-17 unit, integration and abuse tests pass against real PostgreSQL (supplied verification).
+- [x] A clean Compose run created the owner, reissue invalidated the old link, a second bootstrap was refused, the console signed in and `POST /v1/organizations` returned 201 (supplied verification).
+- [ ] The first-administrator MFA timing decision is approved and both self-host guides match it. Currently the organization mandate has a 14-day grace period (`authn.MFAGracePeriod`); enrolment is forced after it, verified by backdating, not at first sign-in.
+- [ ] `make` targets are exercised; they were not exercised because `make` is not installed.
+- [ ] Remaining task/spec and global DoD checks are verified; branch work is reviewed for merge and deployment separately.
+
+**Abuse cases to test** — Specification A1–A11: repeated/non-empty/concurrent bootstrap, runtime-role credentials, password input, secret disclosure, reused/expired links, hostile input, transaction rollback, unauthorized reissue and HTTP reachability. Cross-check `docs/SECURITY/02-ATTACK-SURFACE-AND-SCENARIOS.md` and `docs/PLAN/10-THREAT-MODEL.md`. Passing abuse tests are supplied evidence, not a claim here that every individual control has been independently re-audited.
+
+**Evidence and limits** — [Change record](../MEMORY/records/2026-12-04-P5-17-bootstrap-admin.md). Neither merged to `main` nor deployed. `PG-31` stays open.
 
 ---
 

@@ -18,8 +18,11 @@ authenticated, when, and how strongly. "How strongly" is concrete: the session r
 the methods actually used — a password, an authenticator app code, a passkey — and the
 ID token carries them as `amr`, with the time as `auth_time`. An application that needs a
 recent or multi-factor sign-in for one action can check both, and ask for a fresh sign-in
-when they fall short: see [require a stronger sign-in](/docs/guides/step-up-with-amr). The session lives with Zed Auth, not with the
-application the user was heading to.
+when they fall short: see [require a stronger sign-in](/docs/guides/step-up-with-amr). For
+configuring and enrolling second factors, see
+[require two-step verification](/docs/guides/require-mfa) and
+[two-step verification](/docs/guides/two-step-verification). The session lives with Zed
+Auth, not with the application the user was heading to.
 
 That is what makes the second application's login invisible. It redirects the user to
 Zed Auth, Zed Auth recognizes the existing session, and the user comes straight back
@@ -76,13 +79,14 @@ Clearing your application's own cookie logs the user out of your application. Th
 Auth session is untouched, so returning sends them straight back in.
 
 Ending the Zed Auth session means the next application to ask will require a fresh
-login. Existing access tokens elsewhere remain valid until they expire — which is why
-they are short-lived, and why a genuine "log out everywhere" needs session revocation
-rather than only clearing a cookie.
+login (see [End session](/docs/api-reference/logout) for RP-Initiated Logout). Existing
+access tokens elsewhere remain valid until they expire — which is why they are
+short-lived, and why a genuine "log out everywhere" needs session revocation rather than
+only clearing a cookie.
 
 Session revocation exists and is self-service. A user sees every place they are signed in
-under **Your account** in the console, with the device and, where it is known, the
-approximate location, and can
+under **Your account** in the [console](/docs/console), with the device and, where it is
+known, the approximate location, and can
 revoke any one of them or all but the current one; an administrator can do the same for
 a member. Revoking a session also revokes the refresh tokens issued through it, so an
 application holding one finds out at its next refresh. Changing a password signs out

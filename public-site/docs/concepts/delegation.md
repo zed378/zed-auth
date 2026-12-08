@@ -50,9 +50,10 @@ in to the granting organization's application.
 
 If an application needs the freshest access decision for a sensitive action, use the
 authorization endpoint rather than relying only on a token snapshot. See [authorization
-checks](/docs/guides/authorization-checks) for the revocation behavior and the
-[Project Grant creation guide](/docs/guides/create-project-grant) for the administrator
-workflow.
+checks](/docs/guides/authorization-checks) for the revocation behavior, the
+[Project Grant creation guide](/docs/guides/create-project-grant) for the granting
+administrator workflow, and [assign delegated roles](/docs/guides/assign-delegated-roles)
+for the receiving organization's workflow.
 
 Attribute-based policies are not part of this feature. They remain a separate, gated
 Phase 4b capability.

@@ -32,7 +32,10 @@ curl -sX POST "$API/v1/authz/check" \
 {
   "allowed": true,
   "matched_policy": "finance_approver",
-  "reasons": ["role finance_approver carries purchase_request:approve"]
+  "reasons": [
+    "subject holds role \"finance_approver\"",
+    "role \"finance_approver\" carries permission \"purchase_request:approve\""
+  ]
 }
 ```
 
@@ -82,8 +85,10 @@ of up to the full access-token lifetime, which is ten minutes.
 A **Project Grant** lets one organization lend a project's roles to another, which then
 assigns them to its own people. The grant, the partner's assignments, the grant-owner
 role and the partner-facing **Granted Projects** screen are built. Follow
-[Assign delegated roles](/docs/guides/assign-delegated-roles) for the API and console
-workflow. Sign-in for a partner's users into your applications is not available yet.
+[Create a Project Grant](/docs/guides/create-project-grant) for the granting side and
+[Assign delegated roles](/docs/guides/assign-delegated-roles) for the receiving side's
+API and console workflow. Sign-in for a partner's users into your applications is not
+available yet.
 
 What this means for this endpoint: **ask about the partner's user exactly as you would
 about your own.** The check runs in your organization, about your project, and answers
@@ -169,6 +174,9 @@ instead.
 ## What this endpoint is not
 
 It does not tell you what a user *could* do — only whether one specific action is
-permitted. It is not a replacement for reading role claims when you need the whole set,
-and it is not an audit query: the [audit log](/docs/api-reference) records what happened,
-which is a different question from what is allowed.
+permitted. It is not a replacement for [reading role claims](/docs/guides/validate-role-claims)
+when you need the whole set, and it is not an audit query: the
+[audit log](/docs/api-reference/list-events) records what happened, which is a different
+question from what is allowed. See [Authorization concepts](/docs/concepts/authorization)
+and the [Check authorization API reference](/docs/api-reference/check-authorization) for
+the full request and response schemas.

@@ -15,6 +15,10 @@ Start with `docs/PLAN/00-PROJECT-CONTEXT.md`, then `docs/PLAN/01-PRODUCT-SCOPE.m
 
 **Note on the public site vs. the console**: these are two deliberately separate frontend surfaces (different audience, tech stack, and deploy cadence) — see `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md`'s comparison table. They share only the visual/brand language (`docs/UI-UX/06-VISUAL-LANGUAGE.md`), never a codebase.
 
+## License
+
+This project is licensed under the Apache License, Version 2.0. See [LICENSE](./LICENSE).
+
 ## For AI Coding Agents
 
 **`CLAUDE.md`** and **`AGENTS.md`** at this repo's root give any coding agent (Claude Code, or any `agents.md`-compatible tool) a map of which document to read for a given task, the mandatory feature-specification workflow (`docs/PLAN/19-FEATURE-SPECIFICATION-TEMPLATE.md`), and a set of non-negotiable constraints (server-side authorization enforcement, no console-only shortcuts, no hand-written API reference docs, no marketing copy ahead of what's shipped, etc.) pulled directly from the plan. Keep both files in sync if either is updated.

@@ -78,5 +78,8 @@ There are two different certificates to plan for:
   key-management procedure; do not replace a certificate by editing an application
   registration.
 
-See the generated [SAML API reference](/docs/api-reference) for the protocol endpoints
-and [delegation concepts](/docs/concepts/delegation) for the separate Project Grant model.
+See the generated [SAML metadata](/docs/api-reference/saml-metadata) and full
+[API reference](/docs/api-reference) for the protocol endpoints,
+[Using the console](/docs/console) for application registration and SAML settings,
+[Sessions and tokens](/docs/concepts/sessions) for hosted session logout, and
+[delegation concepts](/docs/concepts/delegation) for the separate Project Grant model.

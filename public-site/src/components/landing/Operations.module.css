@@ -1,0 +1,13 @@
+.content {
+  min-width: 0;
+}
+
+.content header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 2rem; }
+.content h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); max-width: 20ch; margin-bottom: 0; }
+.content header p { max-width: 42ch; color: var(--color-text-secondary); margin: 0; }
+.steps { list-style-position: inside; margin: 0; padding: 0; }
+.steps li { border-top: 1px solid var(--color-border); padding-block: 1.5rem; }
+.steps li::marker { font-family: var(--ifm-font-family-monospace); color: var(--color-text-secondary); }
+.steps h3 { display: inline; margin-left: 0.75rem; font-size: 1.4rem; }
+.steps p { max-width: 72ch; margin: 0.75rem 0 0; color: var(--color-text-secondary); }
+.link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; margin-top: 0.5rem; }

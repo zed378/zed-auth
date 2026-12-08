@@ -20,9 +20,10 @@ This is the **integrator's** path: you have a Zed Auth to point at, and you are
 connecting an application to it. Single sign-on, the management API, users and the
 audit log are all built and working.
 
-Roles, refresh token rotation and two-step verification are built too, and have their
-own [guides](/docs/guides). Project Grants and attribute-based policies are not built —
-those are Phases 4 and 4b. Nothing on this page depends on any of them.
+Roles, refresh token rotation, two-step verification, Phase 4 Project Grants, and SAML
+are built too, and have their own [guides](/docs/guides). Social login, account linking,
+webhooks, and Phase 4b attribute-based policies are not available yet. Nothing on this
+page depends on any of them.
 
 :::
 
@@ -113,10 +114,13 @@ curl -sS -X POST "$ISSUER/v1/organizations/$ORG/projects/$PROJECT/applications" 
   "name": "My Web Application",
   "type": "web",
   "redirect_uris": ["https://app.example.com/callback"],
+  "post_logout_redirect_uris": ["https://app.example.com/"],
+  "allowed_origins": [],
   "grant_types": ["authorization_code", "refresh_token"],
   "has_secret": true,
   "client_secret": "…",
-  "created_at": "2026-09-11T09:00:00Z"
+  "created_at": "2026-09-11T09:00:00Z",
+  "updated_at": "2026-09-11T09:00:00Z"
 }
 ```
 
@@ -143,7 +147,7 @@ This is deliberate. Prefix matching is the open-redirect vulnerability: register
 
 :::
 
-Same thing through the console: **Projects → open your project → Register application**.
+Same thing through the [console](/docs/console): **Projects → open your project → Register application**.
 Opening a project lands you on its applications; there is no second click. It calls this
 exact endpoint — the console has no private ones.
 
@@ -390,6 +394,10 @@ request.
 
 - **[Concepts](/docs/concepts/model)** — organizations, projects, applications and users,
   and why the boundaries fall where they do.
+- **[Guides](/docs/guides)** — task-based guides for roles, authorization checks, MFA,
+  refresh token rotation, Phase 4 Project Grants, and SAML.
+- **[Using the console](/docs/console)** — administer organizations, projects,
+  applications, users, roles, grants, and policies in the browser.
 - **[API reference](/docs/api-reference)** — generated from the OpenAPI specification, so
   an endpoint documented there exists.
 - **[`demo/`](https://github.com/zed378/zed-auth/tree/main/demo)** — two working
@@ -399,15 +407,17 @@ request.
 
 So that you do not go looking for it:
 
-| | Arrives in |
+| | Status |
 |---|---|
-| Project Grants — delegating a project to another organization | Phase 4 |
-| Sign-in with Google, Microsoft and other social providers | Phase 4 |
-| SAML | Phase 4 |
-| Attribute-based policies | Phase 4b |
+| Sign-in with Google, Microsoft, and GitHub (social login) and account linking | Phase 4 (in development) |
+| Webhooks | Phase 4 (in development) |
+| Attribute-based policies | Phase 4b (planned, conditional) |
 
-Roles in tokens, refresh token rotation and two-step verification are built — see the
-[guides](/docs/guides) for each. If you request `offline_access`, read
+Roles in tokens, refresh token rotation, two-step verification, Phase 4 Project Grants
+([delegation concepts](/docs/concepts/delegation),
+[create a Project Grant](/docs/guides/create-project-grant)), and
+[SAML](/docs/guides/setup-saml) are built. See the [guides](/docs/guides) for each. If
+you request `offline_access`, read
 [refresh token rotation](/docs/guides/refresh-token-rotation) before writing the code that
 stores the refresh token.
 
