@@ -87,7 +87,7 @@ docker compose -f deploy/docker-compose.yml run --rm --no-deps \
   -org default -display-name 'Local administrator'
 ~~~
 
-The command atomically creates an instance (or reuses the single empty instance), an organization, an invited user without a password, INSTANCE_OWNER and ORG_OWNER manager roles, and a console project with a SPA application, together with audit events. The organization name defaults to default when `-org` is omitted; `-display-name` is optional. MFA is required unless `-require-mfa=false` is passed.
+The command atomically creates an instance (or reuses the single empty instance), an organization, an invited user without a password, INSTANCE_OWNER and ORG_OWNER manager roles, and a console project with a SPA application, together with audit events. The organization name defaults to default when `-org` is omitted; `-display-name` is optional. By default, the organization created by bootstrap-admin requires MFA enrollment at the first sign-in, with no grace period. Passing `-require-mfa=false` creates the organization without an MFA mandate. An MFA mandate enabled by an organization later retains the usual 14-day grace period (`authn.MFAGracePeriod`).
 
 The console URL must be an absolute HTTPS origin, or HTTP on a loopback host for local use. It cannot contain user information, a path other than /, a query, a fragment, or a wildcard; a trailing slash is removed. AUTH_ISSUER is required and follows the same scheme rule. The SPA registers /auth/callback and /auth/silent redirects, post-logout URLs with and without a trailing slash, the console origin, and authorization_code and refresh_token grants. Use localhost consistently rather than mixing it with 127.0.0.1.
 
@@ -100,7 +100,7 @@ docker compose -f deploy/docker-compose.yml run --rm --no-deps \
   -reissue-link -email admin@example.test
 ~~~
 
-Reissue retires unused invite tokens and works only for an INSTANCE_OWNER who has never set a password. It cannot reset an established administrator's password or recover a lost MFA factor.
+Reissue retires unused invite tokens and works only for an INSTANCE_OWNER who has never set a password. It cannot reset an established administrator's password or recover a lost MFA factor. If you lose your authenticator and all recovery codes, bootstrap-admin cannot recover access to your account.
 
 Bootstrap only works on an empty database: it refuses if any user, organization, or manager role exists, if more than one instance exists, or if the connection uses the runtime role instead of the table owner. There is no force option; it cannot add a second administrator to an existing deployment. Apply migrations first. There is still **no API to manage manager roles**; bootstrap does not add one.
 
