@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` global DoD item 8).
 
-**Last updated**: 2026-11-30
+**Last updated**: 2026-12-08
 **Current phase**: Phase 4 — Enterprise Interop (9 / 16). The [Phase 4 threat review](../MEMORY/records/2026-09-15-P3-15-phase-4-threat-review.md)'s T4-1 is decided (ADR-025: the stricter of both organizations' policies applies); T4-2, subset validation at the readers, is built (`P4-04`). Phase 3 complete (15 / 15), tagged `v0.3.0-phase3`, **accepted on staging** — [summary](../MEMORY/records/2026-09-15-P3-phase-3-summary.md). Phase 2 complete (17 / 17), tagged `v0.2.0-phase2`. Phase 0 is 21 / 22; `P0-20` stays WIP pending the pull-based deployment re-read
 **Overall**: 92 / 179 tasks done
 
@@ -266,7 +266,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | PF-09 | Breadcrumb | S | **REVIEW** — route-derived hierarchy, navigation and axe tests; adoption across nested screens pending | PF-02 |
 | PF-10 | Search Input — global and scoped | M | **REVIEW** — debounced queries, delayed feedback, current result announcements and URL filters; persistent shell adoption remains PF-14 | PF-02 |
 | PF-11 | Supporting components (tabs, step indicator, toast, copy, KPI card, pagination, error banner) | L | **REVIEW** — seven workbench groups, URL tabs/step example, clipboard feedback and cursor pagination; page/browser/AT acceptance pending | PF-02 |
-| PF-12 | Routing and permission-gated navigation | L | **WIP** — shared route permission module in place; destination across silent renewal and refresh stability remain | PF-02, P1-21 |
+| PF-12 | Routing and permission-gated navigation | L | **WIP** — destination kept across silent renewal and refresh; live acceptance remains ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | PF-02, P1-21 |
 | PF-13 | Navigation chrome and organization context | M | **WIP** — organization popup closes when refreshed context no longer offers a switch; broader navigation acceptance pending | PF-12, PF-09 |
 | PF-14 | Global search | M | **WIP** — bounded, server-scoped search with partial-result notice; manual accessibility pass open | PF-10, PF-12 |
 | PF-15 | Progressive disclosure rules | S | TODO | PF-13 |
@@ -303,10 +303,10 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 
 | ID | Screen | Size | Status | Gate |
 |---|---|---|---|---|
-| PF-39 | Login page | M | TODO | P1-12 |
-| PF-40 | MFA challenge and enrollment | M | TODO | P3-03 |
-| PF-41 | Password reset and invitation acceptance | M | TODO | P1-19.4, P1-19.5 |
-| PF-42 | Logout, consent, protocol error screens | M | TODO | P1-10 |
+| PF-39 | Login page | M | **WIP** — built and verified locally; manual and device acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | P1-12 |
+| PF-40 | MFA challenge and enrollment | M | **WIP** — challenge and enrolment screens built and verified locally; manual and device acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | P3-03 |
+| PF-41 | Password reset and invitation acceptance | M | **WIP** — built with token-leak abuse tests; manual acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | P1-19.4, P1-19.5 |
+| PF-42 | Logout, consent, protocol error screens | M | **WIP** — logout and authorization error screens built; consent screen and manual acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | P1-10 |
 
 ### Public site
 
@@ -322,7 +322,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 
 | ID | Task | Size | Status | Depends on |
 |---|---|---|---|---|
-| PF-48 | Component test suite | L | TODO | Track A |
+| PF-48 | Component test suite | L | **WIP** — component state tests added, 920 tests pass; remaining pages open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | Track A |
 | PF-49 | E2E suite for console flows | L | TODO | Track D |
 | PF-50 | Accessibility CI and manual audit | L | TODO | Tracks D, E |
 | PF-51 | Visual regression testing | M | TODO | Track A |
