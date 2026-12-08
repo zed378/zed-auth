@@ -442,11 +442,13 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | **WIP** — backend built and reviewed (ADR-031); list paginated and capped per organization; real-receiver and staging acceptance open |
+| **Status** | **WIP** — backend built and reviewed (ADR-031); list paginated and capped per organization; Postgres/HTTPS receiver tests added in `dce1918`; staging acceptance with the owner's public receiver open |
 | **Depends on** | P0-12 |
 | **Plan refs** | `docs/PLAN/05-API-CONTRACT.md` § Rate Limiting, Idempotency, Webhooks, `docs/PLAN/16-IMPLEMENTATION-ROADMAP.md` § Phase 4 |
 | **Spec required** | Yes — outbound requests are an SSRF surface |
 | **Surface** | backend |
+
+**Progress (2026-12-08)** — `dce1918` adds real-Postgres/HTTPS integration tests for queued, signed and redacted delivery, no redelivery or cross-tenant send, bounded retries and one disable notice. Only the test dial is redirected; production loopback and DNS-rebinding refusal are tested separately. Supplied results: `go vet` clean, webhook integration tests pass against Docker, and a signature-separator mutation fails the signature assertion before being reverted. The staging script (`scripts/acceptance-webhooks.sh`, standard-library Go program under `scripts/acceptance/webhooks`) checks registration, one-time secret, 8 unsafe destinations, bystander 404s, invitation delivery, optional 8-attempt failure/disable, deletion and cleanup counts; `bash -n` and `go vet` pass. An earlier local Compose run reported 21 passed, 1 failed because no receiver was reachable. The project owner still needs to run it on staging with `HOOK_RECEIVER_URL` set to a public HTTPS receiver on port 443 whose host is in `AUTH_WEBHOOK_ALLOWED_HOSTS`. The script asks the operator to check the signature; the integration test verifies it. P4-12 remains WIP ([record](../MEMORY/records/2026-12-08-P4-12-real-receiver.md)).
 
 **Goal** — Deliver the events `docs/PLAN/05` names — `user.created`, `user.deleted`, `role.assigned`, `role.revoked`, `login.success`, `login.failed` — to consumer systems, reliably and without turning the service into an SSRF gadget.
 
