@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { authConfig, isConfigured } from "./config";
 import { onUnauthorized } from "../api/client";
-import { AuthError, beginLogin, logout as buildLogoutUrl, renewSilently } from "./oidc";
+import { AuthError, beginLogin, completeLogin, logout as buildLogoutUrl, renewSilently } from "./oidc";
 import { claimsFrom, clearToken, currentExpiry, currentToken, RENEW_MARGIN_MS } from "./tokens";
 import type { Claims } from "./tokens";
 
@@ -37,6 +37,8 @@ interface AuthState {
 
   /** Ends the session here and there. */
   logout: () => void;
+
+  finishLogin: (search: string) => Promise<{ returnTo: string }>;
 
   /** Renews now. Used by the API client when a request comes back 401. */
   renew: () => Promise<boolean>;
@@ -107,6 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The first attempt: recover a session on load, because the token lives only
   // in memory and a reload has none (ADR-019).
   useEffect(() => {
+    // The callback owns its code exchange; startup renewal must not race it.
+    if (window.location.pathname === "/auth/callback" || window.location.pathname === "/auth/silent") return;
     if (!isConfigured(config)) {
       setStatus("failed");
       setError(
@@ -136,11 +140,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (returnTo?: string, options?: { reauthenticate?: boolean }) => {
-      const destination = returnTo ?? `${window.location.pathname}${window.location.search}`;
+      const destination = returnTo ?? `${window.location.pathname}${window.location.search}${window.location.hash}`;
       window.location.assign(await beginLogin(config, destination, options));
     },
     [config],
   );
+
+  const finishLogin = useCallback(async (search: string) => {
+    const result = await completeLogin(config, search).catch((caught: unknown) => {
+      // Startup renewal is skipped on the callback, so nothing else would end
+      // the loading state.
+      setStatus("anonymous");
+      throw caught;
+    });
+    setError(null);
+    adopt();
+    return result;
+  }, [adopt, config]);
 
   const logout = useCallback(() => {
     setClaims(null);
@@ -181,8 +197,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AuthState>(
-    () => ({ status, claims, error, login, logout, renew, hasRole }),
-    [status, claims, error, login, logout, renew, hasRole],
+    () => ({ status, claims, error, login, logout, renew, hasRole, finishLogin }),
+    [status, claims, error, login, logout, renew, hasRole, finishLogin],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

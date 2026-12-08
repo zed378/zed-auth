@@ -262,7 +262,7 @@ func TestThePasswordIsNeverRendered(t *testing.T) {
 
 // docs/UI-UX/13: every input has a visible, associated label, and an error is tied
 // to its field. Without JavaScript, focus is moved by the autofocus attribute
-// on the error summary — which is why the summary carries tabindex.
+// on the first invalid field, or the summary for a form-level error.
 func TestFormAccessibility(t *testing.T) {
 	page := samplePage()
 	page.EmailError = MsgEmailRequired
@@ -314,5 +314,45 @@ func TestTheForgottenPasswordLinkIsPresent(t *testing.T) {
 
 	if !strings.Contains(html, `href="`+ForgotPath+`"`) {
 		t.Error("there is no forgotten-password entry point")
+	}
+}
+
+func TestSignInFieldErrorsLinkToAndFocusTheFirstInvalidField(t *testing.T) {
+	for _, tc := range []struct{ name, emailError, passwordError, first string }{
+		{"email", MsgEmailRequired, "", "email"},
+		{"password", "", MsgPasswordRequired, "password"},
+		{"both", MsgEmailRequired, MsgPasswordRequired, "email"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			page := samplePage()
+			page.Error = "Please check the fields below."
+			page.EmailError, page.PasswordError = tc.emailError, tc.passwordError
+			body := renderedPage(t, page)
+			for field, message := range map[string]string{"email": tc.emailError, "password": tc.passwordError} {
+				if message != "" && !strings.Contains(body, `href="#`+field+`"`) {
+					t.Errorf("summary does not link to invalid %s field", field)
+				}
+			}
+			tag := regexp.MustCompile(`<input[^>]*id="` + tc.first + `"[^>]*>`).FindString(body)
+			if !strings.Contains(tag, "autofocus") || strings.Count(body, "autofocus") != 1 {
+				t.Error("focus must start on exactly the first invalid field")
+			}
+		})
+	}
+}
+
+func TestSignInMobileTargetsAndErrorPresentation(t *testing.T) {
+	body := renderedPage(t, samplePage())
+	for _, want := range []string{
+		`<body class="signin">`,
+		`.signin input,.signin button,.signin .foot a{min-height:44px}`,
+		`.signin .foot a{display:inline-flex;align-items:center}`,
+		`.signin .alert,.signin .err{color:var(--color-text-primary)}`,
+		`.signin .alert{border-color:var(--color-text-secondary)}`,
+		`.signin .card{overflow-wrap:anywhere}`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing sign-in rule: %s", want)
+		}
 	}
 }

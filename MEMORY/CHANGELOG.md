@@ -10,13 +10,17 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-08 - PF batch 2: hosted screens verified
+
+- Login, MFA, password and logout screens, component state tests and the renewal destination are verified on one integration branch; console and backend gates pass, acceptance open ([record](./records/2026-12-08-PF-batch2-hosted-screens.md)).
+
 ### 2026-12-04 - P5-17: bootstrap-admin implemented on branch; acceptance open
 
-- Supported first-owner operator path resolves PG-26 on this branch; PG-31 stays open. Real-PostgreSQL unit, integration and abuse tests pass; clean Compose flow reached console sign-in and organization creation (201). These are supplied results. First-sign-in MFA is not forced during the 14-day grace period, contrary to the self-host guide; ADR-036 is open. `make` was not installed or exercised. **WIP; not merged to main or deployed** ([record](./records/2026-12-04-P5-17-bootstrap-admin.md)).
+- Supported first-owner operator path resolves PG-26 on this branch; PG-31 stays open. Real-PostgreSQL unit, integration and abuse tests pass; clean Compose flow reached console sign-in and organization creation (201). These are supplied results. First-sign-in MFA was then not forced during the 14-day grace period; `3c9c8d9` now enforces it for the bootstrap owner and ADR-036 is accepted. `make` was not installed or exercised. **WIP; not merged to main or deployed** ([record](./records/2026-12-04-P5-17-bootstrap-admin.md)).
 
 ### 2026-12-04 - PF-54: bilingual site and self-hoster landing page implemented on branch
 
-- English and Indonesian site work recorded with both locales building and site checks passing before screenshots (supplied results). Browser, breakpoint and keyboard review not done; `make` and a production profile are not covered. Bootstrap MFA guide mismatch remains open. **WIP; not merged to main or deployed** ([record](./records/2026-12-04-PF-54-bilingual-public-site.md)).
+- English and Indonesian site work recorded with both locales building and site checks passing before screenshots (supplied results). Browser, breakpoint and keyboard review not done; `make` and a production profile are not covered. The bootstrap MFA guide now matches the code (ADR-036). **WIP; not merged to main or deployed** ([record](./records/2026-12-04-PF-54-bilingual-public-site.md)).
 
 ### 2026-12-04 - PF-44: landing page revamp reviewed and corrected
 

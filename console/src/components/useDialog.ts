@@ -22,7 +22,7 @@ export function useDialog(open: boolean, onClose: () => void, dismissible = true
       const gutter = document.documentElement.clientWidth > 0
         ? window.innerWidth - document.documentElement.clientWidth : 0;
       if (gutter > 0) {
-        document.body.style.paddingRight = `${parseFloat(getComputedStyle(document.body).paddingRight) + gutter}px`;
+        document.body.style.paddingRight = `${(parseFloat(getComputedStyle(document.body).paddingRight) || 0) + gutter}px`;
       }
       document.body.style.overflow = "hidden";
     }

@@ -487,7 +487,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | **WIP** — shared route permission module in place; destination across silent renewal and refresh stability remain ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Depends on** PF-02, P1-21 · **Surface** console · **Spec required** Yes — authorization surface |
+| **Status** | **WIP** — shared route permission module in place; destination kept across silent renewal and refresh; live acceptance remains ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Depends on** PF-02, P1-21 · **Surface** console · **Spec required** Yes — authorization surface |
 | **Plan refs** | `docs/UI-UX/08-PAGE-SPECIFICATIONS.md` § Cross-Screen Requirements, `docs/PLAN/08-AUTHORIZATION.md`, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md`, `docs/UI-UX/03-INFORMATION-ARCHITECTURE.md` § Depth Rule |
 
 **Goal** — Routes that a user's claims don't permit are **genuinely unreachable**, not merely hidden by CSS — the rule `docs/UI-UX/08` states as non-negotiable.
@@ -1216,7 +1216,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-12 · **Size** M · **Surface** backend, console |
+| **Status** | **WIP** — built and verified locally; acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Gate** P1-12 · **Size** M · **Surface** backend, console |
 | **Plan refs** | `docs/UI-UX/15-FORM-UX.md`, `docs/UI-UX/13-ACCESSIBILITY.md`, `docs/UI-UX/16-MOBILE-UX.md`, `docs/SECURITY/02` §5, §6, §12 |
 
 **Steps**
@@ -1242,7 +1242,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P3-03 · **Size** M · **Surface** backend |
+| **Status** | **WIP** — built and verified locally; acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Gate** P3-03 · **Size** M · **Surface** backend |
 | **Plan refs** | `docs/UI-UX/16-MOBILE-UX.md`, `docs/UI-UX/15-FORM-UX.md`, `docs/UI-UX/13-ACCESSIBILITY.md` |
 
 **Steps**
@@ -1267,7 +1267,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-19.4, P1-19.5 · **Size** M · **Surface** backend |
+| **Status** | **WIP** — built and verified locally; acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Gate** P1-19.4, P1-19.5 · **Size** M · **Surface** backend |
 | **Plan refs** | `docs/UI-UX/15-FORM-UX.md`, `docs/PLAN/09-SECURITY.md`, `docs/SECURITY/02` §12 |
 
 **Steps**
@@ -1291,7 +1291,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P1-10 · **Size** M · **Surface** backend |
+| **Status** | **WIP** — built and verified locally; acceptance open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Gate** P1-10 · **Size** M · **Surface** backend |
 | **Plan refs** | `docs/PLAN/05-API-CONTRACT.md` § Session & logout, `docs/UI-UX/14-EMPTY-LOADING-ERROR-STATES.md`, `docs/SECURITY/02` §5 |
 
 **Steps**
@@ -1438,7 +1438,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** Track A · **Size** L · **Surface** console |
+| **Status** | **WIP** — component state tests added, 920 pass; remaining pages open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Depends on** Track A · **Size** L · **Surface** console |
 | **Plan refs** | `docs/PLAN/11-TESTING.md`, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` § Testing |
 
 **Steps**

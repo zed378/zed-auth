@@ -487,10 +487,12 @@ func (h *Handler) showEnrolment(
 	w http.ResponseWriter, r *http.Request, status int, page Page,
 	enrolment mfa.Enrolment, problem string,
 ) {
+	uri := provisioningURI(enrolment)
 	enrol := EnrolPage{
 		Page:    page,
 		Secret:  enrolment.Secret,
-		URI:     provisioningURI(enrolment),
+		URI:     uri,
+		QRRows:  qrModules(uri),
 		Problem: problem,
 	}
 

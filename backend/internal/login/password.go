@@ -383,7 +383,7 @@ func (h *Handler) SetPassword(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err != nil:
 		if h.Log != nil {
-			h.Log.Error("setting a password failed", "error", err.Error())
+			h.Log.Error("setting a password failed", "error", strings.ReplaceAll(err.Error(), token, "[redacted]"))
 		}
 		h.invalidLink(w, r)
 		return
@@ -398,9 +398,8 @@ func (h *Handler) SetPassword(w http.ResponseWriter, r *http.Request) {
 	// rate limiting, and it would let a stolen link become a live session in
 	// one step rather than two.
 	h.notice(w, r, http.StatusOK, Notice{
-		Title:    "Your password is set",
-		Body:     "You can now sign in with your new password.",
-		BackPath: Path,
+		Title: "Your password is set",
+		Body:  "Your password is ready. Open the application you want to use and sign in with your new password.",
 	})
 }
 
@@ -419,6 +418,21 @@ func (h *Handler) showSetPasswordForm(w http.ResponseWriter, r *http.Request, to
 		return
 	}
 
+	var policy authn.Policy
+	if h.Policies == nil {
+		h.serverError(w, r, "reading password requirements", errors.New("password policies are not configured"))
+		return
+	}
+	err = h.DB.WithTenant(r.Context(), claim.OrgID, func(tx *postgres.Tx) error {
+		var err error
+		policy, err = h.Policies.Policy(r.Context(), tx, claim.OrgID)
+		return err
+	})
+	if err != nil {
+		h.serverError(w, r, "reading password requirements", errors.New(strings.ReplaceAll(err.Error(), token, "[redacted]")))
+		return
+	}
+
 	csrf, err := h.csrfFor(w, r)
 	if err != nil {
 		h.serverError(w, r, "issuing a CSRF token", err)
@@ -429,6 +443,7 @@ func (h *Handler) showSetPasswordForm(w http.ResponseWriter, r *http.Request, to
 		CSRFToken: csrf,
 		Token:     token,
 		Invite:    claim.Purpose == user.PurposeInvite,
+		Policy:    policy,
 		Error:     problem,
 	}
 	page.Style, page.StyleHash = renderStyle(DefaultAccent)
@@ -450,8 +465,8 @@ func (h *Handler) invalidLink(w http.ResponseWriter, r *http.Request) {
 	h.notice(w, r, http.StatusOK, Notice{
 		Title: "This link is not valid",
 		Body: "It may have expired, or it may already have been used. " +
-			"Ask for a new one, or ask your administrator to invite you again.",
-		BackPath: Path,
+			"Open the application you want to use, choose Forgot password on its sign-in page, " +
+			"and request a new reset link. For an invitation, ask your administrator to invite you again.",
 	})
 }
 
@@ -505,6 +520,7 @@ type SetPasswordPage struct {
 	Token  string
 	Invite bool
 	Error  string
+	Policy authn.Policy
 
 	Style     template.CSS
 	StyleHash string
@@ -578,8 +594,16 @@ var setPasswordTemplate = template.Must(template.New("set-password").Parse(`<!DO
 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 <input type="hidden" name="token" value="{{.Token}}">
 <div class="field">
+<div id="password-requirements">
+<p>Password requirements:</p>
+<ul>
+<li>At least {{.Policy.MinLength}} characters (combined accents count as one).</li>
+{{if .Policy.RequireUppercase}}<li>An uppercase letter.</li>{{end}}
+<li>At most 1024 bytes.</li>
+</ul>
+</div>
 <label for="password">New password</label>
-<input id="password" name="password" type="password" autocomplete="new-password" required
+<input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-requirements" required
  {{if not .Error}}autofocus{{end}}>
 </div>
 <div class="field">
