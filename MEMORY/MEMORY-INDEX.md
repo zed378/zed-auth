@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-15 | P0-13, P4-15, PF-43, PF-49, PF-51 | [CI scan, console flows, visual checks, site layout](./records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md) | Seven advisories closed; organization switching fixed; console role gate found inert (BL-15); all cards WIP |
 | 2026-12-14 | P4-15, PF-15 | [Delegation races, webhook SSRF, disclosure](./records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md) | Subset and revocation races tested; IPv6 SSRF gap closed; SAML fuzzed in CI; P4-15 WIP, PF-15 REVIEW |
 | 2026-12-08 | P4-12 | [Real-receiver tests and staging script](./records/2026-12-08-P4-12-real-receiver.md) | Signed/redacted delivery and bounded failure tested with Postgres and HTTPS; staging needs the owner's public receiver; WIP |
 | 2026-12-04 | P5-17 | [Bootstrap-admin branch record](./records/2026-12-04-P5-17-bootstrap-admin.md) | WIP; PostgreSQL tests and clean Compose flow verified; MFA grace conflicts with guide, ADR-036 open; not merged or deployed |
