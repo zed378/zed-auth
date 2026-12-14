@@ -568,7 +568,7 @@ Pulled from across `docs/UI-UX/` so they are enforceable rather than remembered:
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** PF-13 · **Surface** console · **Spec required** No |
+| **Status** | **REVIEW** ([record](../MEMORY/records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)) · **Depends on** PF-13 · **Surface** console · **Spec required** No |
 | **Plan refs** | `docs/UI-UX/09-INTERACTION-DESIGN.md` § Progressive Disclosure, `docs/UI-UX/01-USER-PERSONAS.md` |
 
 **Goal** — A first-time Org Admin is not confronted with concepts they may never need, without hiding anything from someone who does need it.
