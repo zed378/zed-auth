@@ -125,6 +125,19 @@ jobs:
       # `scripts/check-coverage.sh` above measures the real suite against
       # sixteen. Nobody saw either problem because CI never ran.
 
+      - name: Fuzz SAML parsing
+        working-directory: backend
+        # P4-15 step 5. The unit run above only replays the seed corpus. `-fuzz`
+        # accepts one target at a time, and a name that matches nothing exits 0,
+        # so each run must also show that fuzzing started.
+        run: |
+          set -o pipefail
+          for target in FuzzReadDocument FuzzVerify; do
+            go test ./internal/saml/ -run='^$' -fuzz="^${target}\$" -fuzztime=30s | tee fuzz.log
+            grep -q '^fuzz: elapsed' fuzz.log \
+              || { echo "::error::${target} did not fuzz"; exit 1; }
+          done
+
   # --- Integration ----------------------------------------------------------
   integration:
     name: Integration tests
