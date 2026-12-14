@@ -1,4 +1,13 @@
 {
+  "site.changelog": { "message": "Catatan perubahan" },
+  "theme.colorToggle.ariaLabel.mode.system": { "message": "modus sistem" },
+  "theme.colorToggle.ariaLabel.mode.light": { "message": "modus terang" },
+  "theme.colorToggle.ariaLabel.mode.dark": { "message": "modus gelap" },
+  "theme.IconExternalLink.ariaLabel": { "message": "(buka di tab baru)" },
+  "theme.navbar.mobileDropdown.collapseButton.expandAriaLabel": { "message": "Buka submenu" },
+  "theme.navbar.mobileDropdown.collapseButton.collapseAriaLabel": { "message": "Tutup submenu" },
+  "theme.SearchPage.emptyResultsTitle": { "message": "Cari dokumentasi" },
+  "site.description": { "message": "Dokumentasi untuk menjalankan Zed Auth di server sendiri." },
   "theme.SkipToMainContent": { "message": "Lewati ke konten utama" },
   "theme.AnnouncementBar.closeButtonAriaLabel": { "message": "Tutup pengumuman" },
   "theme.BackToTopButton.buttonAriaLabel": { "message": "Kembali ke atas" },

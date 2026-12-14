@@ -151,6 +151,16 @@ const config: Config = {
   ],
 
   plugins: [
+    () => ({
+      name: "accessible-local-search",
+      configureWebpack: () => ({
+        module: { rules: [{
+          test: /[\\/]docusaurus-search-local[\\/].*[\\/]Search(Bar|Page)\.jsx$/,
+          enforce: "pre",
+          use: require.resolve("./scripts/search-accessibility.cjs"),
+        }] },
+      }),
+    }),
     // The API reference, generated from openapi/openapi.yaml.
     //
     // `CLAUDE.md` makes this a hard rule: API reference documentation is never
@@ -201,7 +211,7 @@ const config: Config = {
   themes: ["docusaurus-theme-openapi-docs"],
 
   themeConfig: {
-    image: "img/social-card.png",
+    image: "img/shots/sso-login.png",
 
     colorMode: {
       // The site follows the reader's system setting and offers a switch.
@@ -210,18 +220,10 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
 
-    metadata: [
-      {
-        name: "description",
-        content:
-          "Zed Auth is a centralized identity and access service: single sign-on over OIDC and OAuth 2.1, a complete REST management API, and role-based access control that scales to cross-organization delegation.",
-      },
-    ],
-
     navbar: {
       title: "Zed Auth",
       logo: {
-        alt: "Zed Auth",
+        alt: "",
         src: "img/logo.svg",
         // The mark's hub ring lightens on dark, per the concept. Without
         // srcDark the light variant's #4655F5 ring sits on the dark navbar at

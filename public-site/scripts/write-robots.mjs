@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const url = (process.env.SITE_URL ?? "https://zedth.my.id").replace(/\/$/, "");
 
+const root = new URL(process.env.SITE_BASE_URL ?? "/", url);
 const robots = `# The public site is meant to be found: docs/PLAN/20 names SEO as critical, since
 # this is how the product gets discovered.
 #
@@ -32,7 +33,8 @@ const robots = `# The public site is meant to be found: docs/PLAN/20 names SEO a
 User-agent: *
 Allow: /
 
-Sitemap: ${url}/sitemap.xml
+Sitemap: ${root}sitemap.xml
+Sitemap: ${root}id/sitemap.xml
 `;
 
 const target = resolve(here, "../build/robots.txt");
