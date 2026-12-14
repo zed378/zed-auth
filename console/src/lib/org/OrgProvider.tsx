@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthProvider";
 
@@ -56,13 +56,21 @@ export const ORG_PARAM = "org";
 export function OrgProvider({ children }: { children: ReactNode }) {
   const { claims } = useAuth();
   const [params, setParams] = useSearchParams();
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
   const queryClient = useQueryClient();
 
   const homeOrgId = claims?.orgId ?? null;
-  const fromUrl = params.get(ORG_PARAM);
+  const fromUrl = params.get(ORG_PARAM) || null;
 
-  // The URL wins when it names one, so a pasted link lands where it says.
-  const orgId = fromUrl !== null && fromUrl !== "" ? fromUrl : homeOrgId;
+  // A link that names an organization moves the scope there. Back and Forward
+  // (POP) do not: an older history entry would bring back the organization the
+  // administrator just left. Null means the token's own organization.
+  const [scope, setScope] = useState({ key, id: fromUrl });
+  if (scope.key !== key) {
+    setScope({ key, id: navigationType === "POP" ? scope.id : (fromUrl ?? scope.id) });
+  }
+  const orgId = scope.id ?? homeOrgId;
   const switched = orgId !== null && homeOrgId !== null && orgId !== homeOrgId;
 
   /**
@@ -83,13 +91,13 @@ export function OrgProvider({ children }: { children: ReactNode }) {
    * reads.
    */
   useEffect(() => {
-    if (!switched) return;
-    if (params.get(ORG_PARAM) === orgId) return;
+    if ((fromUrl ?? homeOrgId) === orgId) return;
 
     const next = new URLSearchParams(params);
-    next.set(ORG_PARAM, orgId as string);
+    if (switched) next.set(ORG_PARAM, orgId);
+    else next.delete(ORG_PARAM);
     setParams(next, { replace: true });
-  }, [switched, orgId, params, setParams]);
+  }, [fromUrl, homeOrgId, switched, orgId, params, setParams]);
 
   const switchTo = useCallback(
     (target: string) => {
@@ -103,6 +111,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       // author remembering — and `PF-20` is on the watch list precisely
       // because that kind of leak is invisible until it is in a screenshot.
       queryClient.clear();
+      setScope({ key, id: target === homeOrgId ? null : target });
 
       const next = new URLSearchParams(params);
       if (target === homeOrgId) {
@@ -110,9 +119,9 @@ export function OrgProvider({ children }: { children: ReactNode }) {
       } else {
         next.set(ORG_PARAM, target);
       }
-      setParams(next);
+      setParams(next, { replace: true });
     },
-    [orgId, homeOrgId, params, setParams, queryClient],
+    [orgId, homeOrgId, key, params, setParams, queryClient],
   );
 
   const value = useMemo<OrgContext>(
