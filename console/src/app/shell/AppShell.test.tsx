@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectNoAxeViolations } from "../../test/axe";
 import { AppShell } from "./AppShell";
+import { AppRoutes } from "../routes";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { AuthError } from "../../lib/auth/oidc";
 import { clearToken, storeToken } from "../../lib/auth/tokens";
@@ -203,7 +204,7 @@ describe("navigation", () => {
     expect(within(nav).queryByText(/instance/i)).toBeNull();
   });
 
-  it("discloses the advanced grants destination to a manager of the active organization", async () => {
+  it("lets an org admin reach the first grant from the project tabs", async () => {
     const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", roles: ["ORG_ADMIN"] }))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     storeToken(`header.${payload}.signature`, 3600);
@@ -212,14 +213,21 @@ describe("navigation", () => {
       if (url.pathname === "/v1/me/organizations") {
         return Response.json({ organizations: [{ id: "org-1", name: "Acme", roles: ["ORG_ADMIN"] }] });
       }
-      if (url.pathname === "/v1/organizations/org-1/project-grants") {
+      if (url.pathname.endsWith("/projects")) return Response.json({ projects: [{ id: "p1", name: "POS" }] });
+      if (url.pathname.endsWith("/applications")) return Response.json({ applications: [] });
+      if (url.pathname.endsWith("/roles")) return Response.json({ roles: [] });
+      if (url.pathname.endsWith("/project-grants") || url.pathname.endsWith("/projects/p1/grants")) {
         return Response.json({ grants: [] });
       }
       return Response.json({ error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 });
     }));
 
-    renderShell();
+    renderShell(<AppRoutes />, ["/projects/p1"]);
     expect(await screen.findByRole("link", { name: "Granted Projects" })).toBeInTheDocument();
+    const tabs = await screen.findByRole("navigation", { name: "Project sections" });
+    await userEvent.setup().click(within(tabs).getByRole("link", { name: "Project Grants" }));
+    expect(await screen.findByRole("button", { name: "Create the first grant" })).toBeEnabled();
+    expect(screen.queryByRole("link", { name: /ABAC/i })).not.toBeInTheDocument();
     // Owner-only destinations come from the same module as the route guards.
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Policies" })).not.toBeInTheDocument();

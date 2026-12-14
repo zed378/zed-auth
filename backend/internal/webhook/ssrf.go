@@ -116,10 +116,20 @@ func (p URLPolicy) resolvePublic(ctx context.Context, host string) ([]netip.Addr
 	return ips, nil
 }
 
+// allocatedIPv6 is the only IPv6 space IANA has allocated for global unicast.
+// Requiring it refuses, without listing them, the ranges that carry an IPv4
+// address inside an IPv6 one (NAT64, IPv4-compatible, IPv4-translated), which a
+// gateway may unwrap to a private destination. Go reports all of them as global
+// unicast.
+var allocatedIPv6 = netip.MustParsePrefix("2000::/3")
+
+// blockedPrefixes are the IANA special-purpose ranges the netip predicates and
+// allocatedIPv6 let through. 2001::/23 includes Teredo and 2002::/16 is 6to4;
+// both also embed an IPv4 address.
 var blockedPrefixes = mustPrefixes(
 	"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24",
 	"192.88.99.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24",
-	"240.0.0.0/4", "2001:db8::/32", "2001:10::/28",
+	"240.0.0.0/4", "2001::/23", "2001:db8::/32", "2002::/16", "3fff::/20",
 )
 
 func mustPrefixes(values ...string) []netip.Prefix {
@@ -132,6 +142,11 @@ func mustPrefixes(values ...string) []netip.Prefix {
 
 func publicAddress(ip netip.Addr) bool {
 	if !ip.IsValid() || !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return false
+	}
+	// Contains is false for any zoned address, so this refuses those too. The
+	// loop below would let them through.
+	if ip.Is6() && !allocatedIPv6.Contains(ip) {
 		return false
 	}
 	for _, prefix := range blockedPrefixes {

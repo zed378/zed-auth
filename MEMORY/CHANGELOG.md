@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-14 - P4-15 and PF-15: delegation races, webhook SSRF, progressive disclosure
+
+- Webhook destinations in NAT64, 6to4, Teredo and other special-purpose IPv6 ranges are now refused. Delegated role assignment is tested exhaustively and against concurrent revocation. CI fuzzes SAML parsing. Console disclosure rules gain regression tests ([record](./records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)).
+
 ### 2026-12-14 - Go toolchain upgraded to 1.27.5
 
 - `backend` and `demo` modules, both Dockerfiles, CI, runbook and self-hosting docs move from Go 1.26.11 to 1.27.5. Build, vet, unit and integration tests (race, real Postgres/Redis) and gosec pass; govulncheck not run locally (network). Script modules keep their low minimums on purpose ([record](./records/2026-12-14-go-1.27.5-upgrade.md)).
