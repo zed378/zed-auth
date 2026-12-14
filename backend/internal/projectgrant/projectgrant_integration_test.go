@@ -243,6 +243,20 @@ func TestAProjectOwnerDelegatesAProjectAndItIsAudited(t *testing.T) {
 	}
 }
 
+func TestGrantAuditPreservesDelegatedScope(t *testing.T) {
+	f := setup(t)
+	id := f.activeGrant(t, "manager", "cashier")
+	f.revoke(t, id)
+	for _, event := range []string{"project_grant.created", "project_grant.revoked"} {
+		if n := f.count(t, `SELECT count(*) FROM events WHERE event_type = $1 AND org_id = $2
+			AND payload->>'grant_id' = $3 AND payload->>'project_id' = $4
+			AND payload->>'granted_org_id' = $5 AND payload->'granted_role_keys' = '["cashier","manager"]'::jsonb`,
+			event, f.orgA, id, f.projectA, f.orgB); n != 1 {
+			t.Errorf("%s has %d events with the complete delegated scope, want one", event, n)
+		}
+	}
+}
+
 func TestRevocationIsAStatusChangeAuditedOnce(t *testing.T) {
 	f := setup(t)
 	g := decode(t, f.create(t, "admin-a", "cashier"))

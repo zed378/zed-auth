@@ -165,6 +165,9 @@ func TestWebhookEventType(t *testing.T) {
 		{audit.EventLoginSucceeded, "login.success", true},
 		{audit.EventLoginFailed, "login.failed", true},
 		{audit.EventUserUpdated, "", false},
+		{"webhook.endpoint.created", "", false},
+		{"webhook.endpoint.updated", "", false},
+		{"webhook.endpoint.deleted", "", false},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.event), func(t *testing.T) {
