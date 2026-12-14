@@ -509,7 +509,7 @@
 
 | | |
 |---|---|
-| **Status** | **WIP** — command and local acceptance exercised; MFA decision and remaining verification open |
+| **Status** | **WIP** — command and local acceptance exercised; merged to `main` 2026-12-08 (`d8a0281`), not deployed; first-sign-in MFA decided (ADR-036) and enforced (`3c9c8d9`); clean Compose run of that behaviour and `make` targets open |
 | **Depends on** | P0-06, P1-19, P1-21, P2-05, P3-07 |
 | **Plan refs** | `docs/PLAN/04-DATA-MODEL.md`, `docs/PLAN/08-AUTHORIZATION.md`, `docs/PLAN/09-SECURITY.md`, `docs/PLAN/11-TESTING.md` |
 | **Spec required** | Yes — [bootstrap-admin feature specification](../docs/superpowers/specs/2026-12-04-bootstrap-admin-design.md) |
@@ -529,13 +529,13 @@
 **Definition of Done**
 - [x] P5-17 unit, integration and abuse tests pass against real PostgreSQL (supplied verification).
 - [x] A clean Compose run created the owner, reissue invalidated the old link, a second bootstrap was refused, the console signed in and `POST /v1/organizations` returned 201 (supplied verification).
-- [ ] The first-administrator MFA timing decision is approved and both self-host guides match it. Currently the organization mandate has a 14-day grace period (`authn.MFAGracePeriod`); enrolment is forced after it, verified by backdating, not at first sign-in.
+- [x] The first-administrator MFA timing decision is approved (ADR-036, 2026-12-04) and both self-host guides match it: the bootstrap owner enrols MFA at first sign-in (`3c9c8d9`, `TestBootstrapA12MFARequiredAtFirstSignIn`; guides `e7cb535`). A clean Compose run of this behaviour is still open.
 - [ ] `make` targets are exercised; they were not exercised because `make` is not installed.
 - [ ] Remaining task/spec and global DoD checks are verified; branch work is reviewed for merge and deployment separately.
 
 **Abuse cases to test** — Specification A1–A11: repeated/non-empty/concurrent bootstrap, runtime-role credentials, password input, secret disclosure, reused/expired links, hostile input, transaction rollback, unauthorized reissue and HTTP reachability. Cross-check `docs/SECURITY/02-ATTACK-SURFACE-AND-SCENARIOS.md` and `docs/PLAN/10-THREAT-MODEL.md`. Passing abuse tests are supplied evidence, not a claim here that every individual control has been independently re-audited.
 
-**Evidence and limits** — [Change record](../MEMORY/records/2026-12-04-P5-17-bootstrap-admin.md). Neither merged to `main` nor deployed. `PG-31` stays open.
+**Evidence and limits** — [Change record](../MEMORY/records/2026-12-04-P5-17-bootstrap-admin.md). Merged to `main` 2026-12-08 (`d8a0281`), not deployed. `PG-31` stays open.
 
 ---
 

@@ -1342,7 +1342,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | **WIP** — claims and calls to action audited; first paint and rendered accessibility unmeasured ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P0-18 · **Size** L · **Surface** public-site |
+| **Status** | **WIP** — claims and calls to action audited; revamp with review fixes merged 2026-12-04 (`cdbc222`, [record](../MEMORY/records/2026-12-04-PF-44-revamp-review.md)); first paint and rendered accessibility unmeasured ([record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md)) · **Gate** P0-18 · **Size** L · **Surface** public-site |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Detailed Spec: Landing Page, `docs/UI-UX/21-CONTENT-AND-COPY-STRATEGY.md`, `CLAUDE.md` |
 
 **Steps**
@@ -1385,7 +1385,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | WIP — existing-backend guides and content guards updated; full docs-shell acceptance pending · **Gate** P0-16, P0-18 · **Size** L · **Surface** public-site, docs |
+| **Status** | WIP — existing-backend guides and content guards updated; `efe920e` guide revisions merged 2026-12-08 with PF-54; full docs-shell acceptance pending · **Gate** P0-16, P0-18 · **Size** L · **Surface** public-site, docs |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Docs Home, § API Reference, `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` § API Reference Generation, `CLAUDE.md` |
 
 **Goal** — A docs experience good enough that fast search is not a differentiator but a baseline — `docs/PLAN/20` calls it make-or-break for adoption.
@@ -1587,7 +1587,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 |---|---|
 | **Status** | **WIP** — both locales build; browser, breakpoint and keyboard review open |
 | **Depends on** | P0-18; P5-17 for bootstrap guide acceptance |
-| **Gate** | Only shipped capabilities may be claimed; P5-17 remains WIP and its MFA documentation decision is open |
+| **Gate** | Only shipped capabilities may be claimed; P5-17 remains WIP; its MFA timing is decided (ADR-036) |
 | **Plan refs** | `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md`, `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md`, `docs/UI-UX/21-CONTENT-AND-COPY-STRATEGY.md`, `docs/UI-UX/17-UX-ACCEPTANCE-CRITERIA.md` |
 | **Spec required** | Yes — [approved bilingual public-site design](../docs/superpowers/specs/2026-12-04-bilingual-public-site-design.md) |
 | **Surface** | public-site, docs |
@@ -1606,12 +1606,12 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 - [ ] Browser, breakpoint and keyboard review is complete; none has been done for PF-54.
 - [ ] Both themes, the design's screenshot requirement and rendered accessibility are accepted with evidence.
 - [ ] The self-host guide is verified from a clean checkout, including `make` and a production profile; these are not covered by the supplied evidence.
-- [ ] Both guides match the approved MFA timing decision ([ADR-036](../MEMORY/DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing)); they currently claim first-sign-in enforcement despite the 14-day grace period.
+- [x] Both guides match the approved MFA timing decision ([ADR-036](../MEMORY/DECISIONS.md#adr-036--first-administrator-mfa-enrolment-timing)): first-sign-in enrolment, enforced by `3c9c8d9`, guides updated in `e7cb535`.
 - [ ] Remaining design and global DoD checks are verified; merge and deployment are tracked separately.
 
 **Abuse cases to test** — No new authentication endpoint. Check both languages for unshipped claims, leaked private deployment details and altered commands/anchors; retain generated API documentation as the source of endpoint reference material. Cross-check `docs/SECURITY/02-ATTACK-SURFACE-AND-SCENARIOS.md` and `docs/PLAN/10-THREAT-MODEL.md`; no new security-control acceptance is claimed by this record.
 
-**Evidence and limits** — [Change record](../MEMORY/records/2026-12-04-PF-54-bilingual-public-site.md). Neither merged to `main` nor deployed. Earlier PF-44 browser results are not PF-54 acceptance.
+**Evidence and limits** — [Change record](../MEMORY/records/2026-12-04-PF-54-bilingual-public-site.md). Merged to `main` 2026-12-08 (`d8a0281`), not deployed. Earlier PF-44 browser results are not PF-54 acceptance.
 
 ---
 
