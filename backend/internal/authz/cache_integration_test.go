@@ -151,9 +151,9 @@ func (o *recordingObserver) InvalidationFailed(string)                 {}
 
 // --- fixture helpers --------------------------------------------------------
 
-// setupCached is the standard fixture with the cache wired into all three
-// places it belongs: the decision reads it, and the two handlers that change
-// what it holds invalidate it.
+// setupCached is the standard fixture with the cache wired into every place it
+// belongs: the decision reads it, and the three handlers that change what it
+// holds invalidate it.
 func setupCached(t *testing.T) *fixture {
 	t.Helper()
 
@@ -161,6 +161,7 @@ func setupCached(t *testing.T) *fixture {
 	f.cache = NewCache(f.redis, nil, discard())
 	f.authz.Cache = f.cache
 	f.grants.Cache = f.cache
+	f.projectGrants.Cache = f.cache
 	f.roles.Cache = f.cache
 	return f
 }

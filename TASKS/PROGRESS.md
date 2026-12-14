@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Updated in the same commit as the work it describes (`00-TASK-CONVENTIONS.md` global DoD item 8).
 
-**Last updated**: 2026-12-14
+**Last updated**: 2026-12-15
 **Current phase**: Phase 4 — Enterprise Interop (9 / 16). The [Phase 4 threat review](../MEMORY/records/2026-09-15-P3-15-phase-4-threat-review.md)'s T4-1 is decided (ADR-025: the stricter of both organizations' policies applies); T4-2, subset validation at the readers, is built (`P4-04`). Phase 3 complete (15 / 15), tagged `v0.3.0-phase3`, **accepted on staging** — [summary](../MEMORY/records/2026-09-15-P3-phase-3-summary.md). Phase 2 complete (17 / 17), tagged `v0.2.0-phase2`. Phase 0 is 21 / 22; `P0-20` stays WIP pending the pull-based deployment re-read
 **Overall**: 92 / 181 tasks done
 
@@ -199,7 +199,7 @@ Sizes: `S` under half a day · `M` one to two days · `L` several days · `XL` m
 | P4-12 | Webhooks | L | **WIP** — backend built and reviewed; disabled endpoints mailed to administrators and the event named `user.deactivated` (ADR-031); endpoint list paginated and capped at 20 per organization; `dce1918` adds Postgres/HTTPS tests for signed, redacted delivery and bounded failure, plus a staging acceptance script; supplied verification passes, local dry run 21 passed/1 failed without a reachable receiver; merged 2026-12-08 (`cb31092`), not deployed; webhooks are disabled on staging; staging acceptance with the owner's public receiver remains open ([record](../MEMORY/records/2026-12-08-P4-12-real-receiver.md)) | P0-12 |
 | P4-13 | SCIM provisioning (optional) | L | **DROPPED** — deferred by project owner 2026-11-25; no named integration; DF-05 / ADR-029 | P1-19 |
 | P4-14 | Docs — delegation, SAML, social login | M | **WIP** — delegation and SAML guides verified; social login guide waits for P4-10 and P4-11 | P4-06, P4-09, P4-10 |
-| P4-15 | Phase 4 test suite | L | **WIP** — exhaustive subset and revocation-race tests; webhook SSRF suite, which found and closed an IPv6 gap in the address policy; SAML fuzzing added to CI; E2E flows and the abuse-case inventory open ([record](../MEMORY/records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)) | all above |
+| P4-15 | Phase 4 test suite | L | **WIP** — exhaustive subset and revocation-race tests; webhook SSRF suite, which found and closed an IPv6 gap in the address policy; SAML fuzzing added to CI; [coverage map](./specs/P4-15-coverage.md): 83 of 104 covered, 18 partly, 3 missing ([record](../MEMORY/records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)) | all above |
 | P4-16 | Phase 4 acceptance validation | M | TODO | P4-15 |
 
 **Highest-risk task**: `P4-02`. Four separate documents state the same subset-validation rule independently, which is the plan's way of saying this is where a mistake becomes a breach.
@@ -319,7 +319,7 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 
 | ID | Task | Size | Status | Gate |
 |---|---|---|---|---|
-| PF-43 | Layout and shared visual language | M | TODO | P0-18 |
+| PF-43 | Layout and shared visual language | M | **WIP** — header, targets, metadata and a layout check done; Lighthouse threshold undecided (`OQ-10`) ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) | P0-18 |
 | PF-44 | Landing page | L | **WIP** — claims and calls to action audited; revamp with review fixes merged to `main` 2026-12-04 (`cdbc222`), not deployed: unshipped webhook/SAML claims removed and the claim audit now fails on them, phone overflow and navbar contrast fixed; first paint, rendered accessibility and a signed-in overview check unmeasured ([record](../MEMORY/records/2026-12-04-PF-44-revamp-review.md)) | P0-18 |
 | PF-45 | About, Contact, Changelog | M | **WIP** — about page current; disclosure address monitoring unverified | P0-18 |
 | PF-46 | Docs shell and generated API reference | L | **WIP** — user lifecycle guide, corrected console/delegation/SAML documentation and content guards; `efe920e` revises 17 guides and concept pages, merged to `main` 2026-12-08 with PF-54 (`d8a0281`), not deployed; generated reference unchanged, full docs-shell acceptance pending | P0-16, P0-18 |
@@ -330,9 +330,9 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 | ID | Task | Size | Status | Depends on |
 |---|---|---|---|---|
 | PF-48 | Component test suite | L | **WIP** — component state tests added, 920 tests pass; remaining pages open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | Track A |
-| PF-49 | E2E suite for console flows | L | TODO | Track D |
+| PF-49 | E2E suite for console flows | L | **WIP** — invite, route refusal and organization switching covered; console role gate inert (`BL-15`) ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) | Track D |
 | PF-50 | Accessibility CI and manual audit | L | TODO | Tracks D, E |
-| PF-51 | Visual regression testing | M | TODO | Track A |
+| PF-51 | Visual regression testing | M | **WIP** — workbench compared at four widths and two accents; open dialogs not captured, first CI run pending ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) | Track A |
 | PF-52 | Frontend performance budget | M | **WIP** — console entry and per-route gzip budgets enforced in CI; datasets, layout shift, public site and device measurement open | Tracks D, F |
 | PF-53 | Frontend acceptance validation | M | TODO | all above |
 | PF-54 | Bilingual public site and self-hoster landing page | L | **WIP** — both locales build and site checks passed before screenshots; browser/breakpoint/keyboard review not done; `make` and production profile not covered; merged to `main` 2026-12-08 (`d8a0281`), not deployed ([record](../MEMORY/records/2026-12-04-PF-54-bilingual-public-site.md)) | P0-18; P5-17 for bootstrap guide acceptance |

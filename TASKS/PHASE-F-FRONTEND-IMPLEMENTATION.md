@@ -1316,7 +1316,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Gate** P0-18 · **Size** M · **Surface** public-site |
+| **Status** | **WIP** ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) · **Gate** P0-18 · **Size** M · **Surface** public-site |
 | **Plan refs** | `docs/UI-UX/20-PUBLIC-SITE-SPECIFICATIONS.md` § Design Direction Differences, `docs/UI-UX/06-VISUAL-LANGUAGE.md`, `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` |
 
 **Goal** — A site that shares the brand language with the console and **shares no code with it** — the separation `docs/PLAN/20` insists on.
@@ -1460,7 +1460,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** Track D · **Size** L · **Surface** console |
+| **Status** | **WIP** ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) · **Depends on** Track D · **Size** L · **Surface** console |
 | **Plan refs** | `docs/PLAN/11-TESTING.md` § E2E, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` § Testing, `docs/UI-UX/04-USER-FLOWS.md` |
 
 **Steps**
@@ -1512,7 +1512,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** Track A · **Size** M · **Surface** console |
+| **Status** | **WIP** ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) · **Depends on** Track A · **Size** M · **Surface** console |
 | **Plan refs** | `docs/UI-UX/05-DESIGN-SYSTEM.md` § Governance, `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md` |
 
 **Steps**

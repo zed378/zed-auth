@@ -36,6 +36,7 @@ import (
 	"time"
 
 	"github.com/beevik/etree"
+	"github.com/redis/go-redis/v9"
 	dsig "github.com/russellhaering/goxmldsig"
 
 	"github.com/zed378/zed-auth/backend/internal/audit"
@@ -295,6 +296,48 @@ func TestASPInitiatedLoginCompletesOnBothBindings(t *testing.T) {
 				t.Error("RelayState was not echoed")
 			}
 		})
+	}
+}
+
+func TestSPInitiatedLoginWithStoredSession(t *testing.T) {
+	f := setupSSO(t, []string{"email"}, nil, false)
+	f.factory.Exec(`UPDATE applications SET type = 'saml' WHERE id = $1`, f.reg.ApplicationID)
+	rdb := redis.NewClient(&redis.Options{Addr: testsupport.Start(t).RedisAddr})
+	t.Cleanup(func() { _ = rdb.Close() })
+	cache := session.NewCache(rdb, nil)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	sessions := session.NewManager(f.db, cache, audit.NewWriter(f.db, log, nil), log)
+	f.handler.Sessions = sessions
+	ctx := context.Background()
+	var created session.Session
+	var token session.Token
+	if err := f.db.WithTenant(ctx, f.orgID, func(tx *postgres.Tx) error {
+		var err error
+		created, token, err = sessions.Create(ctx, tx, session.New{
+			OrgID: f.orgID, UserID: f.userID, AuthMethods: []string{"pwd"},
+		}, session.DefaultPolicy, time.Now())
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	request := authnRequestFor("_stored", f.reg.EntityID, "")
+	q := url.Values{"SAMLRequest": {deflateEncode(t, request)}}
+	r := httptest.NewRequest(http.MethodGet, "/saml/sso?"+q.Encode(), nil)
+	r.AddCookie(session.Cookie(token))
+	w := httptest.NewRecorder()
+	f.handler.SSORedirect(w, r)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `action="`+f.reg.ACSURL+`"`) {
+		t.Fatalf("expected delivery to registered ACS, status %d", w.Code)
+	}
+	v := f.assertionFrom(t, w.Body.String())
+	if err := saml.CheckConditions(v, f.reg.EntityID, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(serialiseElement(t, v), []byte("budi@company.test")) {
+		t.Error("assertion omitted the session user's registered email")
+	}
+	if cached, ok := cache.Get(ctx, session.HashToken(token.Reveal())); !ok || cached.ID != created.ID {
+		t.Error("SSO lookup did not cache the created session in Redis")
 	}
 }
 

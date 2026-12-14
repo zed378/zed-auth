@@ -13,9 +13,67 @@ import (
 	"net/url"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/go-jose/go-jose/v4"
 )
+
+func TestVerifiedEmailCollisionLeavesGoogleSubjectUnlinked(t *testing.T) {
+	f := identitySetup(t)
+	const email = "alice@example.test"
+	f.factory.User(f.orgA, email)
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := testProvider(t, Google)
+	a.keys = []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "kid", Algorithm: "RS256", Use: "sig"}}
+	a.keysExpire = a.now().Add(time.Minute)
+	claims := providerClaims(a)
+	claims["email"] = email
+	compact := signProviderToken(t, key, claims, jose.RS256, "kid")
+	profile, err := a.verifyIDToken(context.Background(), compact, claims["nonce"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile != (ProviderIdentity{Provider: Google, Subject: "stable-subject"}) {
+		t.Fatal("unexpected Google identity")
+	}
+	if _, err := f.lookup(f.orgA, profile.Provider, profile.Subject); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("verified email resolved to a local account: %v", err)
+	}
+}
+
+func TestProviderEmailChangeKeepsOriginalAccount(t *testing.T) {
+	f := identitySetup(t)
+	other := f.factory.User(f.orgA, "other@example.test")
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, provider := range []Provider{Google, Microsoft} {
+		t.Run(string(provider), func(t *testing.T) {
+			a := testProvider(t, provider)
+			a.keys = []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "kid", Algorithm: "RS256", Use: "sig"}}
+			a.keysExpire = a.now().Add(time.Minute)
+			id := f.link(t, f.orgA, f.userA, provider, "stable-subject")
+			f.link(t, f.orgA, other, provider, "second-subject")
+			for _, email := range []string{"original@example.test", "other@example.test"} {
+				claims := providerClaims(a)
+				claims["email"] = email
+				compact := signProviderToken(t, key, claims, jose.RS256, "kid")
+				profile, err := a.verifyIDToken(context.Background(), compact, claims["nonce"].(string))
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, err := f.lookup(f.orgA, profile.Provider, profile.Subject)
+				if err != nil || got.ID != id || got.UserID != f.userA {
+					t.Fatalf("provider email changed the linked identity or user (lookup error %v)", err)
+				}
+			}
+		})
+	}
+}
 
 func TestProviderRoundTripWithRedisStateAndTLS(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)

@@ -938,6 +938,21 @@ validation finishes. [Remediation record](../MEMORY/records/2026-11-25-BL-11-dep
 
 ---
 
+### BL-15 — The console's role gate has no effect with real tokens
+
+**Found**: 2026-12-15 by `PF-49`. **Affects**: `RequireAuth`, navigation and every control that asks `hasRole`. Not a security hole: the API refuses every request independently, which the same test confirms.
+
+The service issues manager roles as `urn:authservice:manager_roles` and leaves the claim out when there are none. `rolesFrom` in `console/src/lib/auth/tokens.ts` reads `roles` or `manager_roles`, finds neither, and `hasRole` treats that as "ask the API" and answers yes. Every signed-in user therefore sees every destination, and a refused screen mounts and sends its requests before it shows the refusal. `docs/UI-UX/08` asks for such routes to be unreachable. Component tests missed it because they use a claim named `roles`.
+
+**Decide before fixing**:
+
+1. Whether a missing claim means "no roles". The service also omits it when the role lookup fails, so a strict reading hides the console from an administrator until the next token.
+2. What a `PROJECT_OWNER` may open. The API allows them roles and grants in their own project; the route table asks for an organization role, so reading the right claim would take those screens away.
+
+**Fix**: read the issued claim, use the real claim name in the test harness, and make the `PF-49` route test assert that a refused route sends no read.
+
+---
+
 ### BL-10 — Nothing catches a query that reads an RLS-protected table under instance scope
 
 **Closed 2026-12-03** by `tests/security/instance_scope_test.go`; its blind spots are in the [record](../MEMORY/records/2026-12-03-P1-13-parallel-batch.md). It found one live case, the webhook worker, now fixed.

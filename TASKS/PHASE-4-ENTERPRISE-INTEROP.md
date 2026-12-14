@@ -540,7 +540,7 @@ isolation. Configuration, recovery and live acceptance instructions are in
 
 | | |
 |---|---|
-| **Status** | **WIP** — delegation, SSRF and SAML fuzzing parts done ([record](../MEMORY/records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)) |
+| **Status** | **WIP** — delegation, SSRF, SAML fuzzing and [coverage map](./specs/P4-15-coverage.md) done ([record](../MEMORY/records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)) |
 | **Depends on** | all Phase 4 implementation tasks |
 | **Plan refs** | `docs/PLAN/11-TESTING.md`, `docs/SECURITY/02` §3, §7, `docs/SECURITY/05-VERIFICATION-AND-REDTEAM-PLAN.md` |
 | **Spec required** | No |

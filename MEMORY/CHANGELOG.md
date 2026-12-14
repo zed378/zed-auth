@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-15 - CI security scan repaired; PF-43, PF-49, PF-51 and P4-15 advanced
+
+- The security scan runs again on Go 1.27.5 and seven reachable dependency advisories are closed. The console keeps the chosen organization on Back and across links. New: browser tests for three console flows, screenshot comparison of the workbench, a layout check of the public site, and a Phase 4 coverage map. The console's role gate was found to have no effect (`BL-15`); the API still refuses ([record](./records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)).
+
 ### 2026-12-14 - P4-15 and PF-15: delegation races, webhook SSRF, progressive disclosure
 
 - Webhook destinations in NAT64, 6to4, Teredo and other special-purpose IPv6 ranges are now refused. Delegated role assignment is tested exhaustively and against concurrent revocation. CI fuzzes SAML parsing. Console disclosure rules gain regression tests ([record](./records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md)).

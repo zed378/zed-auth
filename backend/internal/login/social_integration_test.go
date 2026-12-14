@@ -90,6 +90,30 @@ func TestSocialHostedFlowWithPostgresAndRedis(t *testing.T) {
 	}
 }
 
+func TestUnlinkedGoogleSubjectPromptsForLocalSignIn(t *testing.T) {
+	s := setup(t)
+	id, cookie, state := s.socialStart(t, social.Google, false)
+	w := s.socialCallback(social.Google, cookie, state)
+	if s.login.Social.Providers[social.Google].(*socialProviderFake).calls != 1 {
+		t.Fatal("provider exchange did not run once")
+	}
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, MsgSocial) || !strings.Contains(body, `name="request" value="`+id+`"`) || !strings.Contains(body, `name="password"`) {
+		t.Errorf("expected the original sign-in form, got HTTP %d", w.Code)
+	}
+	for _, c := range w.Result().Cookies() {
+		if c.Name == session.CookieName && c.Value != "" {
+			t.Error("issued a session cookie")
+		}
+	}
+	var links, sessions int
+	s.factory.QueryRow(&links, `SELECT count(*) FROM user_identities`)
+	s.factory.QueryRow(&sessions, `SELECT count(*) FROM sessions`)
+	if links != 0 || sessions != 0 {
+		t.Errorf("got %d links and %d sessions", links, sessions)
+	}
+}
+
 func TestSocialHostedRefusalsDoNotCreateAccountsOrSessions(t *testing.T) {
 	for _, scenario := range []string{"unlinked", "changed-policy", "deactivated", "cross-tenant"} {
 		t.Run(scenario, func(t *testing.T) {

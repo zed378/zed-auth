@@ -1,0 +1,5 @@
+{
+  "title": { "message": "Catatan perubahan" },
+  "description": { "message": "Catatan rilis Zed Auth." },
+  "sidebar.title": { "message": "Rilis" }
+}
