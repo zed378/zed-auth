@@ -11,7 +11,9 @@ package authz
 
 import (
 	"context"
+	"net/http"
 	"testing"
+	"time"
 
 	"github.com/lib/pq"
 
@@ -69,6 +71,14 @@ func TestADelegatedRoleIsHonouredInTheGrantingOrganizationsProject(t *testing.T)
 	}
 }
 
+func (f *fixture) revokeProjectGrant(t *testing.T, grantID string) {
+	t.Helper()
+	path := "/v1/organizations/" + f.orgA + "/projects/" + f.projectA + "/grants/" + grantID
+	if w := f.request(t, http.MethodDelete, path, "", f.adminToken); w.Code != http.StatusNoContent {
+		t.Fatalf("revoking grant: %d %s", w.Code, w.Body)
+	}
+}
+
 // A-1: revocation is honoured on the next check, not when something expires.
 func TestRevokingTheGrantEndsDelegatedAccessImmediately(t *testing.T) {
 	f := setupCached(t)
@@ -78,13 +88,38 @@ func TestRevokingTheGrantEndsDelegatedAccessImmediately(t *testing.T) {
 		t.Fatalf("precondition: the delegated role was not honoured: %+v", got)
 	}
 
-	// Revoked exactly as the API revokes it, plus the invalidation the handler
-	// issues after the transaction commits.
-	f.factory.Exec(`UPDATE project_grants SET status = 'revoked', revoked_at = now() WHERE id = $1`, grantID)
-	f.cache.InvalidateGrant(context.Background(), grantID)
+	if _, via, hit := f.cache.RoleKeys(context.Background(), f.orgA, partner, f.projectA); !hit || via != grantID {
+		t.Fatal("delegated decision was not cached")
+	}
+	f.revokeProjectGrant(t, grantID)
 
 	if got := f.check(t, partner, "approve", "purchase_request"); got.Allowed {
 		t.Error("a revoked Project Grant still granted access")
+	}
+}
+
+func TestMissedGrantInvalidationEndsAtCacheTTL(t *testing.T) {
+	f := setupCached(t)
+	f.projectGrants.Cache = nil
+	grantID, partner := f.delegate(t, "approver", []string{"approver"}, []string{"approver"})
+	if !f.check(t, partner, "approve", "purchase_request").Allowed {
+		t.Fatal("expected delegated access")
+	}
+	f.revokeProjectGrant(t, grantID)
+	ctx := context.Background()
+	key := grantsKey(f.orgA, partner, f.projectA)
+	ttl, err := f.redis.PTTL(ctx, key).Result()
+	if err != nil || ttl <= 0 || ttl > 30*time.Second {
+		t.Fatalf("delegated entry TTL = %s, err = %v", ttl, err)
+	}
+	if !f.check(t, partner, "approve", "purchase_request").Allowed {
+		t.Fatal("missed invalidation did not leave a stale allow")
+	}
+	if ok, err := f.redis.PExpire(ctx, key, 0).Result(); err != nil || !ok {
+		t.Fatalf("expire grant: %v, %v", ok, err)
+	}
+	if f.check(t, partner, "approve", "purchase_request").Allowed {
+		t.Fatal("delegated access outlived the cached grant")
 	}
 }
 
