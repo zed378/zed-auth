@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-14 - Go toolchain upgraded to 1.27.5
+
+- `backend` and `demo` modules, both Dockerfiles, CI, runbook and self-hosting docs move from Go 1.26.11 to 1.27.5. Build, vet, unit and integration tests (race, real Postgres/Redis) and gosec pass; govulncheck not run locally (network). Script modules keep their low minimums on purpose ([record](./records/2026-12-14-go-1.27.5-upgrade.md)).
+
 ### 2026-12-08 - P4-12: real-receiver tests and staging acceptance script
 
 - `dce1918` adds Postgres/HTTPS integration tests for signed, redacted delivery and bounded failure, plus the staging acceptance script. Supplied verification passes; the earlier local dry run was 21 passed, 1 failed without a reachable receiver. Staging with the owner's real receiver remains open; WIP ([record](./records/2026-12-08-P4-12-real-receiver.md)).

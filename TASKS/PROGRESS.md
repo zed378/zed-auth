@@ -368,7 +368,7 @@ Things that are easy to get wrong once and expensive to fix later. Re-check each
 | Every new table needs an RLS policy | The migration adds them per table; a table added without one is silently unisolated | `P0-08` |
 | Events partition runway | Maintained by the service at startup and daily. If that goroutine stops, the failure appears at a month boundary, not immediately | `P0-12` |
 | `SECURITY DEFINER` functions | Two exist for partition maintenance. Their `search_path` is pinned; unpinning it would let a caller have the owner execute their code | `P0-12` |
-| Go toolchain patch level | `govulncheck` found six stdlib vulnerabilities at 1.26.5. The `toolchain` directive pins 1.26.6 — keep it current | `P0-12` |
+| Go toolchain patch level | `govulncheck` found six stdlib vulnerabilities at 1.26.5. The `go` directive in `backend/go.mod` and `demo/go.mod` (with CI and both Dockerfiles) pins 1.27.5 since 2026-12-14 — keep it current | `P0-12` |
 | Metric label cardinality | Route labels use the chi pattern, never the concrete path; unmatched paths collapse to one label. A new route that interpolates an id would be unbounded | `P0-11` |
 | Runtime state lives outside the code checkout | Secrets, backups and artifacts in `/home/infra/auth-state/`, so `git pull` and a full re-clone are non-destructive. An operation is only safe if the layout makes it safe — "do not delete that directory" is not a control | `P0-14` |
 | Scripts are executable in the INDEX, not just on disk | Windows git ignores the mode bit, so `chmod +x` never reaches the repository and a fresh clone gets files nothing can run. Checked with `git ls-files -s` | `P0-14` |

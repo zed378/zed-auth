@@ -1,6 +1,6 @@
 module github.com/zed378/zed-auth/backend
 
-go 1.26.11
+go 1.27.5
 
 require (
 	github.com/beevik/etree v1.6.0

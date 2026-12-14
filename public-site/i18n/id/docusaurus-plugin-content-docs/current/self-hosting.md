@@ -25,7 +25,7 @@ Admin listener terpisah milik service secara default menggunakan 127.0.0.1:9090 
 
 ## Persyaratan {#requirements}
 
-Anda memerlukan Docker Engine dengan plugin Docker Compose (termasuk dukungan --wait), GNU Make, shell POSIX, dan curl untuk menggunakan perintah di bawah. Target migrasi menjalankan Go dari modul backend, yang menetapkan Go 1.26.11. Docker perlu dapat mengambil image yang dipatok versinya dan modul Go pada penggunaan pertama. Repositori ini tidak menentukan memori minimum, penyimpanan minimum, atau sistem operasi host yang didukung.
+Anda memerlukan Docker Engine dengan plugin Docker Compose (termasuk dukungan --wait), GNU Make, shell POSIX, dan curl untuk menggunakan perintah di bawah. Target migrasi menjalankan Go dari modul backend, yang menetapkan Go 1.27.5. Docker perlu dapat mengambil image yang dipatok versinya dan modul Go pada penggunaan pertama. Repositori ini tidak menentukan memori minimum, penyimpanan minimum, atau sistem operasi host yang didukung.
 
 ## Menjalankan stack lokal {#start}
 

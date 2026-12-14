@@ -25,7 +25,7 @@ The service's separate admin listener defaults to 127.0.0.1:9090 and is not publ
 
 ## Requirements {#requirements}
 
-You need Docker Engine with the Docker Compose plugin (including --wait support), GNU Make, a POSIX shell, and curl to use the commands below. The migration target runs Go from the backend module, which declares Go 1.26.11. Docker must be able to fetch the pinned images and Go modules on the first run. The repository does not specify minimum host memory, storage, or supported host operating systems.
+You need Docker Engine with the Docker Compose plugin (including --wait support), GNU Make, a POSIX shell, and curl to use the commands below. The migration target runs Go from the backend module, which declares Go 1.27.5. Docker must be able to fetch the pinned images and Go modules on the first run. The repository does not specify minimum host memory, storage, or supported host operating systems.
 
 ## Start the local stack {#start}
 
