@@ -472,7 +472,7 @@ else
       fail "gosec"
     fi
   else
-    skip "gosec" "go install github.com/securego/gosec/v2/cmd/gosec@v2.29.0"
+    skip "gosec" "go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0"
   fi
 
   GOVULN="$(go env GOPATH 2>/dev/null)/bin/govulncheck"

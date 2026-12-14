@@ -608,7 +608,7 @@ jobs:
         # -severity medium is deliberately stricter than the gate, so a medium
         # finding is seen and triaged rather than accumulating silently.
         run: |
-          go install github.com/securego/gosec/v2/cmd/gosec@v2.29.0
+          go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
           gosec -severity medium -confidence medium -exclude-generated ./...
 
       - name: govulncheck (known CVEs)
