@@ -1236,6 +1236,9 @@ library's breadth is worth more than our own parser.
   history checked once, against a dependency nothing calls, is not a check — and the first
   draft of this ADR asserted the pinned version was clean on precisely that evidence.
 - `etree` v1.6.0 and `xml-roundtrip-validator` v0.1.0: nothing reported.
+- **2026-12-14:** now `goxmldsig` v1.6.1 and `etree` v1.7.1. `govulncheck` reported seven
+  reachable advisories across the tree; raising these two, `go-jose` and `x/net` cleared them.
+  The SAML suite and both fuzz targets pass on the new versions.
 - `govulncheck` over the whole tree reports two findings, both pre-existing and unreachable:
   `grpc` (via testcontainers) and `x/crypto/openpgp`, neither called by this code.
 
