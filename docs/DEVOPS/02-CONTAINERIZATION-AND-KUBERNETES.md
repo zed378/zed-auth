@@ -14,7 +14,7 @@ Images and orchestration. Environments are `01-ENVIRONMENTS-AND-CONFIGURATION.md
 
 ### The service image (`backend/Dockerfile`)
 
-- **Multi-stage.** A `golang:1.26.6-alpine` build stage compiles with `CGO_ENABLED=0`, `-trimpath` and `-ldflags="-s -w"`, producing a static binary; build-machine paths therefore never appear in the binary or in panic output.
+- **Multi-stage.** A `golang:1.27.5-alpine` build stage compiles with `CGO_ENABLED=0`, `-trimpath` and `-ldflags="-s -w"`, producing a static binary; build-machine paths therefore never appear in the binary or in panic output.
 - **Dependencies are downloaded and verified** in their own layer (`go mod download && go mod verify`), so most rebuilds are a compile rather than a re-download.
 - **Base images are pinned**, never `:latest` — the supply-chain rule from `docs/SECURITY/02-ATTACK-SURFACE-AND-SCENARIOS.md` §15.
 - **The runtime stage is minimal and runs as a non-root user**, which is §17's container-security requirement.
