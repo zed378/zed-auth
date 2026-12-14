@@ -18,6 +18,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -57,6 +58,7 @@ type fixture struct {
 	db      *postgres.DB
 	factory *testsupport.Factory
 	handler http.Handler
+	grants  *Handler
 
 	orgA, orgB, orgC     string
 	projectA, otherProjA string
@@ -122,6 +124,7 @@ func setup(t *testing.T) *fixture {
 		Audit:       &management.AuditGuard{Log: discard()},
 		BufferBody:  true,
 	}
+	f.grants = New(db, auditor, discard())
 	srv := httpserver.New(config.HTTPConfig{
 		Addr: "127.0.0.1:0", ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second,
 		ReadHeaderTimeout: 2 * time.Second, IdleTimeout: 5 * time.Second,
@@ -136,7 +139,7 @@ func setup(t *testing.T) *fixture {
 		UserAPI:         &user.Handler{Store: user.NewStore(), DB: db, Audit: auditor, Log: discard()},
 		SessionAPI:      &sessionapi.Handler{},
 		MfaAPI:          &mfaapi.Handler{},
-		ProjectGrantAPI: New(db, auditor, discard()),
+		ProjectGrantAPI: f.grants,
 		AccountAPI:      &account.Handler{},
 		AuditAPI:        &auditlog.Handler{DB: db, Log: discard()},
 	})
@@ -257,14 +260,26 @@ func TestGrantAuditPreservesDelegatedScope(t *testing.T) {
 	}
 }
 
+type grantChanges []string
+
+func (c *grantChanges) ProjectGrantChanged(action string) { *c = append(*c, action) }
+
 func TestRevocationIsAStatusChangeAuditedOnce(t *testing.T) {
 	f := setup(t)
+	var changes grantChanges
+	f.grants.Observer = &changes
 	g := decode(t, f.create(t, "admin-a", "cashier"))
 	path := f.grantsPath(f.orgA, f.projectA) + "/" + g.Id.String()
+	if !slices.Equal(changes, []string{"created"}) {
+		t.Errorf("grant metrics after creation: %v", changes)
+	}
 
 	for i := 0; i < 2; i++ {
 		if w := f.call(t, "admin-a", http.MethodDelete, path, ""); w.Code != http.StatusNoContent {
 			t.Fatalf("revoke %d = %d: %s", i+1, w.Code, w.Body.String())
+		}
+		if !slices.Equal(changes, []string{"created", "revoked"}) {
+			t.Errorf("grant metrics after revoke %d: %v", i+1, changes)
 		}
 	}
 	got := decode(t, f.call(t, "admin-a", http.MethodGet, path, ""))

@@ -15,7 +15,7 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-01 | Revocation keeps history and audits once | `projectgrant/projectgrant_integration_test.go:TestRevocationIsAStatusChangeAuditedOnce` | covered |
 | P4-01 | Delete a delegated role before and after revocation | `projectgrant/projectgrant_integration_test.go:TestADelegatedRoleCannotBeDeletedUntilTheGrantIsRevoked` | covered |
 | P4-01 | Creation and revocation record both organizations, project, grant and roles | `projectgrant/projectgrant_integration_test.go:TestGrantAuditPreservesDelegatedScope` | covered |
-| P4-01 | Revocation propagates to existing access | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | partly |
+| P4-01 | Revocation propagates to existing access | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | covered |
 | P4-02 | Assign outside the subset, including mixed requests | `projectgrant/subset_exhaustive_integration_test.go:TestDelegatedAssignmentExhaustiveSubsets` | covered |
 | P4-02 | Reject replacement and name the disallowed and available roles | `projectgrant/delegated_integration_test.go:TestARoleTheGrantDoesNotDelegateIsRefusedByName` | covered |
 | P4-02 | Assign through revoked grant | `projectgrant/delegated_integration_test.go:TestARevokedGrantRefusesEveryAssignmentAndAllowsCleanup` | covered |
@@ -33,11 +33,11 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-04 | Delegating org ID at reader and claim builder | `grant/claims_delegated_integration_test.go:TestADelegatedRoleIsClaimedWithTheDelegatingOrganization`, `oauth/token/claims_delegated_test.go:TestADelegatedRoleClaimNamesTheDelegatingOrganization` | covered |
 | P4-04 | Permission checks in Part C order | `authz/delegated_integration_test.go:TestADelegatedRoleIsHonouredInTheGrantingOrganizationsProject` | partly |
 | P4-04 | Org A role used in org B context | `authz/tampering_integration_test.go:TestAnEditedOrgClaimDoesNotMoveTheCaller` | partly |
-| P4-04 | Signature rejects an edited nested role org_id | — | missing |
-| P4-04 | Immediate denial at authz/check | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | partly |
-| P4-04 | No access beyond TTL if invalidation is missed | — | missing |
+| P4-04 | Signature rejects an edited nested role org_id | `oauth/token/roleclaims_integration_test.go:TestSignatureRejectsEditedDelegatedRoleOrg` | covered |
+| P4-04 | Immediate denial at authz/check | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | covered |
+| P4-04 | No access beyond TTL if invalidation is missed | `authz/delegated_integration_test.go:TestMissedGrantInvalidationEndsAtCacheTTL` | covered |
 | P4-04 | Published revocation window matches TTL | `docsdrift/phase4_docs_test.go:TestTheAuthorizationGuideStatesTheDelegatedRevocationWindow` | covered |
-| P4-04 | Grant creation and revocation metrics | — | missing |
+| P4-04 | Grant creation and revocation metrics | `projectgrant/projectgrant_integration_test.go:TestRevocationIsAStatusChangeAuditedOnce` asserts the observer calls; the Prometheus adapter is not tested | partly |
 | P4-04 | Delegated authorization latency target | — | missing |
 | P4-05 | Flow 2 create and revoke | `console/e2e/projectgrants.spec.ts:a grant created and revoked in the console is the grant the API holds` | covered |
 | P4-05 | Grant table and UI-UX/18 presentation | `console/src/pages/projectgrants.test.tsx:names the partner, the shared roles, and the roles NOT shared` | partly |
@@ -83,7 +83,7 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-10 | Provider in token amr | `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis` | partly |
 | P4-11 | Authenticated link, including revocation during redirect | `account/identities_integration_test.go:TestAccountIdentitiesAbuseCasesAndAuditAtomicity`, `login/link_integration_test.go:TestSocialLinkAbuseCasesWithPostgresAndRedis` | covered |
 | P4-11 | Preserve last login method even on concurrent unlink | `social/link_integration_test.go:TestStoreUnlinkTwoStatementGuardPreventsReadCommittedDoubleUnlink`, `social/link_integration_test.go:TestStoreUnlinkDoesNotCountPasskeyAsPrimaryMethod` | covered |
-| P4-11 | Email collision prompts authentication | `login/link_integration_test.go:TestSocialLinkAbuseCasesWithPostgresAndRedis` | partly |
+| P4-11 | Email collision prompts authentication | `social/provider_integration_test.go:TestVerifiedEmailCollisionLeavesGoogleSubjectUnlinked`, `login/social_integration_test.go:TestUnlinkedGoogleSubjectPromptsForLocalSignIn`; tested in two halves, because the adapter drops the email before the handler | partly |
 | P4-11 | Match stable provider subject | `social/store_integration_test.go:TestIdentityLookupUsesBothProviderAndSubject`, `social/provider_integration_test.go:TestProviderEmailChangeKeepsOriginalAccount` | covered |
 | P4-11 | Audit link | `login/link_integration_test.go:TestSocialLinkEndToEndAndIdempotentWithPostgresAndRedis` | covered |
 | P4-11 | Audit unlink | `account/identities_integration_test.go:TestAccountIdentitiesLifecycleAndAudit` | covered |
@@ -105,7 +105,7 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-15 | E2E Flow 3 | `console/e2e/grantedprojects.spec.ts:a delegated role assigned in the console is the grant the API holds` | covered |
 | P4-15 | E2E through a real SP fixture | — | missing |
 | P4-15 | Receiving organization cannot exceed subset | `projectgrant/subset_exhaustive_integration_test.go:TestDelegatedAssignmentExhaustiveSubsets` | covered |
-| P4-15 | Revocation immediately invalidates access | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | partly |
+| P4-15 | Revocation immediately invalidates access | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | covered |
 | P4-15 | Narrowing, revocation and concurrent assignment | `projectgrant/delegated_integration_test.go:TestNarrowingByRegrantRefusesTheDroppedRoleThroughEitherGrant`, `projectgrant/delegation_race_integration_test.go:TestDelegationRaceRevocation` | covered |
 | P4-15 | SAML parser fuzzing in CI | `saml/fuzz_test.go:FuzzReadDocument`, `saml/fuzz_test.go:FuzzVerify` | partly |
 | P4-15 | Dedicated webhook destination tests | `webhook/ssrf_test.go:TestNonPublicAddressesAreRefusedAtDelivery`, `webhook/webhook_test.go:TestTransportReResolvesAtDialTimeAndRejectsDNSRebinding` | covered |

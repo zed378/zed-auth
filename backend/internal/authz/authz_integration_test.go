@@ -297,9 +297,9 @@ type fixture struct {
 	redis *redis.Client
 	cache *Cache
 
-	// The two handlers that invalidate, so a cache test can wire them.
-	grants *grant.Handler
-	roles  *role.Handler
+	projectGrants *projectgrant.Handler
+	grants        *grant.Handler
+	roles         *role.Handler
 
 	adminToken string
 
@@ -453,6 +453,7 @@ func setup(t *testing.T) *fixture {
 
 	authzHandler := &Handler{DB: db, Log: discard()}
 	grantHandler := grant.New(db, auditor, discard())
+	projectGrants := projectgrant.New(db, auditor, discard())
 	roleHandler := role.New(db, auditor, discard())
 
 	// An administrator, for the tests that change a grant or a role through
@@ -478,10 +479,10 @@ func setup(t *testing.T) *fixture {
 		GrantAPI:        grantHandler,
 		AuthzAPI:        authzHandler,
 		UserAPI:         &user.Handler{Store: user.NewStore(), DB: db, Audit: auditor, Log: discard()},
-		SessionAPI:      &sessionapi.Handler{},   // not exercised here
-		MfaAPI:          &mfaapi.Handler{},       // not exercised here
-		ProjectGrantAPI: &projectgrant.Handler{}, // not exercised here
-		AccountAPI:      &account.Handler{},      // not exercised here
+		SessionAPI:      &sessionapi.Handler{}, // not exercised here
+		MfaAPI:          &mfaapi.Handler{},     // not exercised here
+		ProjectGrantAPI: projectGrants,
+		AccountAPI:      &account.Handler{}, // not exercised here
 		AuditAPI:        &auditlog.Handler{DB: db, Log: discard()},
 	})
 
@@ -520,7 +521,7 @@ func setup(t *testing.T) *fixture {
 	return &fixture{
 		db: db, dsn: stack.AppDSN, redis: rdb, factory: factory,
 		handler: srv.Handler(), authz: authzHandler,
-		grants: grantHandler, roles: roleHandler, adminToken: adminSigned,
+		projectGrants: projectGrants, grants: grantHandler, roles: roleHandler, adminToken: adminSigned,
 		signer: signer, clientID: clientID,
 		orgA: orgA, orgB: orgB,
 		projectA: projectA, otherProject: otherProject, projectB: projectB,

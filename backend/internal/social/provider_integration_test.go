@@ -18,6 +18,32 @@ import (
 	"github.com/go-jose/go-jose/v4"
 )
 
+func TestVerifiedEmailCollisionLeavesGoogleSubjectUnlinked(t *testing.T) {
+	f := identitySetup(t)
+	const email = "alice@example.test"
+	f.factory.User(f.orgA, email)
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := testProvider(t, Google)
+	a.keys = []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "kid", Algorithm: "RS256", Use: "sig"}}
+	a.keysExpire = a.now().Add(time.Minute)
+	claims := providerClaims(a)
+	claims["email"] = email
+	compact := signProviderToken(t, key, claims, jose.RS256, "kid")
+	profile, err := a.verifyIDToken(context.Background(), compact, claims["nonce"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile != (ProviderIdentity{Provider: Google, Subject: "stable-subject"}) {
+		t.Fatal("unexpected Google identity")
+	}
+	if _, err := f.lookup(f.orgA, profile.Provider, profile.Subject); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("verified email resolved to a local account: %v", err)
+	}
+}
+
 func TestProviderEmailChangeKeepsOriginalAccount(t *testing.T) {
 	f := identitySetup(t)
 	other := f.factory.User(f.orgA, "other@example.test")

@@ -3,14 +3,53 @@
 package token
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/lib/pq"
 
 	"github.com/zed378/zed-auth/backend/internal/signing"
 )
+
+func TestSignatureRejectsEditedDelegatedRoleOrg(t *testing.T) {
+	f := setup(t)
+	owner := "55555555-5555-4555-8555-555555555555"
+	claims, err := AccessTokenClaims(Subject{
+		Issuer: testIssuer, Audience: testIssuer, ClientID: f.appID, UserID: f.userID,
+		OrgID: f.orgID, ProjectID: f.projectID, RoleOrgID: owner, RoleKeys: []string{"cashier"},
+	}, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := claims.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed, err := signing.NewSigner(f.keys).SignWithType(payload, signing.TypeAccessToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified := f.claimsFromToken(t, signed)
+	role := verified[RoleClaimNamespace(f.projectID)].(map[string]any)["cashier"].(map[string]any)
+	if role["org_id"] != owner {
+		t.Fatal("missing delegated role owner")
+	}
+	role["org_id"] = f.orgID
+	edited, err := json.Marshal(verified)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(signed, ".")
+	parts[1] = base64.RawURLEncoding.EncodeToString(edited)
+	if _, err := signing.NewVerifier(f.keys).Verify(strings.Join(parts, "."), signing.TypeAccessToken); !errors.Is(err, signing.ErrInvalidSignature) {
+		t.Fatalf("edited role org_id: want invalid signature, got %v", err)
+	}
+}
 
 // A role assigned in Project A appears only in the Project A claim.
 //
