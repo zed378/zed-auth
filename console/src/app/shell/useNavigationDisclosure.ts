@@ -9,12 +9,12 @@ export function useNavigationDisclosure(): DisclosureContext {
   const current = organizations.data?.find((organization) => organization.id === orgId);
   const grantRule = ADVANCED_NAV_DISCLOSURE.find((rule) => rule.feature === "project-grants");
   const canManageGrants = current?.roles.some((role) => grantRule?.managerRoles.includes(role)) ?? false;
+  // listReceivedProjectGrants requires ORG_ADMIN or higher, just like /granted-projects.
+  // Every permitted reader already qualifies by role. Probing other orgs would return 403.
   const grants = useReceivedGrants(canManageGrants ? orgId : null);
 
   return useMemo(() => ({
-    // The receiver endpoint is the existence signal available to a tenant-wide
-    // list. Outgoing grants remain reachable through each project to its
-    // authorized managers; this sidebar item describes the received list.
+    // Keep cached active-org data through refetches. Token roles have no org scope.
     existingFeatures: new Set(grants.data && grants.data.length > 0 ? ["project-grants"] : []),
     managerRoles: new Set(current?.roles ?? []),
   }), [grants.data, current?.roles]);

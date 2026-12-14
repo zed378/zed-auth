@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { preProcessFile } from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   ADVANCED_NAV_DISCLOSURE,
@@ -11,6 +13,13 @@ const abac = ADVANCED_NAV_DISCLOSURE.find((rule) => rule.feature === "abac-polic
 const noAccess: DisclosureContext = { existingFeatures: new Set(), managerRoles: new Set() };
 
 describe("progressive navigation disclosure", () => {
+  it("keeps disclosure and permissions independent in both directions", () => {
+    const imports = (file: string) => preProcessFile(readFileSync(`src/app/${file}.ts`, "utf8"))
+      .importedFiles.map(({ fileName }) => fileName.split("/").pop()?.replace(/\.[jt]s$/, ""));
+    expect.soft(imports("shell/navigationDisclosure")).not.toContain("permissions");
+    expect.soft(imports("permissions")).not.toContain("navigationDisclosure");
+  });
+
   it("reveals advanced concepts once an instance exists, even without a manager role", () => {
     const context = { ...noAccess, existingFeatures: new Set(["project-grants", "abac-policies"]) };
     expect(isDisclosureVisible(grants, context)).toBe(true);
