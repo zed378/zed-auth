@@ -312,6 +312,25 @@ jobs:
         run: python3 scripts/openapi-shipped-paths.py
 
   # --- Console --------------------------------------------------------------
+  console-visual:
+    name: Console visual regression
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --shm-size=1g
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: npm ci
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: failure()
+        with:
+          name: workbench-visual-diffs
+          path: console/test-results/**/*.png
+
   console:
     name: Console
     # Pinned: this job installs a Playwright browser, and the locked Playwright
