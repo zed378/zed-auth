@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrgSwitcher } from "./OrgSwitcher";
@@ -67,8 +67,13 @@ function renderSwitcher(entries = ["/users"]) {
 function Probe() {
   const orgId = useOrgId();
   const location = useLocation();
+  const navigate = useNavigate();
   return (
     <>
+      <Link to="/projects">Plain link</Link>
+      <Link to={`/?org=${OTHER}`}>Beta result</Link>
+      <Link to={`/?org=${HOME}`}>Acme result</Link>
+      <button onClick={() => void navigate(-1)}>Back</button>
       <p data-testid="active-org">{orgId ?? "none"}</p>
       <p data-testid="url">{location.pathname + location.search}</p>
     </>
@@ -199,6 +204,54 @@ describe("when the caller administers more than one", () => {
     // A parameter that is always present is one nobody reads.
     expect(screen.getByTestId("url")).not.toHaveTextContent("org=");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  async function switchFrom(from: RegExp, to: RegExp) {
+    await userEvent.click(await screen.findByRole("button", { name: from }));
+    await userEvent.click(within(screen.getByRole("list")).getByRole("button", { name: to }));
+  }
+
+  it("does not return to the previous organization on Back", async () => {
+    renderSwitcher();
+    await userEvent.click(screen.getByRole("link", { name: "Plain link" }));
+    await switchFrom(/acme/i, /beta/i);
+
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByTestId("active-org")).toHaveTextContent(OTHER);
+    expect(screen.getByTestId("url")).toHaveTextContent(`/users?org=${OTHER}`);
+  });
+
+  it("does not leave the caller's own organization on Back", async () => {
+    renderSwitcher([`/users?org=${OTHER}`]);
+    await userEvent.click(screen.getByRole("link", { name: "Plain link" }));
+    await switchFrom(/beta/i, /acme/i);
+
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByTestId("active-org")).toHaveTextContent(HOME);
+    expect(screen.getByTestId("url")).toHaveTextContent(/^\/users$/);
+  });
+
+  it("keeps the context across a link that does not carry it", async () => {
+    renderSwitcher([`/users?org=${OTHER}`]);
+
+    await userEvent.click(screen.getByRole("link", { name: "Plain link" }));
+
+    expect(screen.getByTestId("active-org")).toHaveTextContent(OTHER);
+    expect(screen.getByTestId("url")).toHaveTextContent(`/projects?org=${OTHER}`);
+  });
+
+  it("follows a link that names another organization after a switch", async () => {
+    renderSwitcher();
+    await switchFrom(/acme/i, /beta/i);
+
+    // Global search offers organizations as links of this shape.
+    await userEvent.click(screen.getByRole("link", { name: "Acme result" }));
+    expect(screen.getByTestId("active-org")).toHaveTextContent(HOME);
+
+    await userEvent.click(screen.getByRole("link", { name: "Beta result" }));
+    expect(screen.getByTestId("active-org")).toHaveTextContent(OTHER);
   });
 
   it("filters the list, and says so when nothing matches", async () => {

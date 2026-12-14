@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,10 +15,8 @@ import { test as base } from "@playwright/test";
  * nothing. `P1-15` through `P1-19` shipped the endpoints they were waiting
  * for, so they are real now.
  *
- * **Everything is seeded through the Management API**, using the same
- * endpoints an administrator would. That is not a convenience: a fixture that
- * reached into the database would create objects the API might refuse, and a
- * suite built on those tests a system nobody can operate.
+ * Seed through the Management API except for manager roles, which have no
+ * write endpoint and need the same local bootstrap as scripts/e2e-up.sh.
  */
 
 const issuer = required("E2E_AUTH_ISSUER");
@@ -75,6 +74,7 @@ interface Fixtures {
   project: SeededProject;
   application: SeededApplication;
   user: SeededUser;
+  owner: SeededUser;
   admin: SeededUser;
 
   /**
@@ -222,6 +222,21 @@ function unique(prefix: string): string {
 }
 
 export const test = base.extend<Fixtures>({
+  owner: async ({ user }, use) => {
+    if (issuer !== "http://localhost:8080") throw new Error("Owner setup requires the local E2E stack");
+    const sql = (statement: string) => execFileSync("docker", [
+      "compose", "-f", "../deploy/docker-compose.yml", "exec", "-T", "postgres",
+      "psql", "-U", "auth_owner", "-d", "auth", "-v", "ON_ERROR_STOP=1", "-v", `uid=${user.id}`,
+    ], { input: statement });
+    sql(`INSERT INTO manager_roles (user_id, role, scope_id)
+         SELECT u.id, 'INSTANCE_OWNER', o.instance_id FROM users u JOIN organizations o ON o.id = u.org_id
+         WHERE u.id = :'uid' AND o.name = 'e2e';`);
+    try {
+      await use(user);
+    } finally {
+      sql("DELETE FROM manager_roles WHERE user_id = :'uid' AND role = 'INSTANCE_OWNER';");
+    }
+  },
   api: async ({}, use) => {
     await use(manage);
   },
