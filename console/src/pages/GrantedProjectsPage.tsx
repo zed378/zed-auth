@@ -162,7 +162,8 @@ function GrantedProjectsScope() {
           what="granted projects"
           loadingLabel="Loading granted projects"
           skeleton={<Table<Received> caption="Projects granted to this organization" columns={columns}
-            rows={[]} rowKey={(grant) => grant.id} status="loading" what="granted projects" />}
+            rows={[]} rowKey={(grant) => grant.id} status="loading" what="granted projects"
+            actions={mayManage ? () => null : undefined} />}
           emptyAction={<span className="max-w-prose text-body text-text-secondary">
             Only another organization can grant a project to yours. When one does, it appears
             here with the roles you may assign.

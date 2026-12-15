@@ -201,7 +201,8 @@ function RolesInProject({ orgId, projectId }: { orgId: string | null; projectId:
           what="roles"
           loadingLabel="Loading roles"
           skeleton={<Table<Role> caption="Roles in this project" columns={columns}
-            rows={[]} rowKey={(role) => role.id} status="loading" what="roles" />}
+            rows={[]} rowKey={(role) => role.id} status="loading" what="roles"
+            actions={mayManage ? () => null : undefined} />}
           filtered={search.trim() !== ""}
           onClearFilter={() => setSearch("")}
           emptyAction={mayManage ? (
