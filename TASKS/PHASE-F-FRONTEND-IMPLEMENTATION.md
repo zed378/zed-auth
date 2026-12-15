@@ -1438,7 +1438,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | **WIP** — component state tests added, 920 pass; remaining pages open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) · **Depends on** Track A · **Size** L · **Surface** console |
+| **Status** | **WIP** ([record](../MEMORY/records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)) · **Depends on** Track A · **Size** L · **Surface** console |
 | **Plan refs** | `docs/PLAN/11-TESTING.md`, `docs/PLAN/06-FRONTEND-ARCHITECTURE.md` § Testing |
 
 **Steps**
@@ -1483,7 +1483,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | TODO · **Depends on** Tracks D, E · **Size** L · **Surface** console, public-site |
+| **Status** | **WIP** ([record](../MEMORY/records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)) · **Depends on** Tracks D, E · **Size** L · **Surface** console, public-site |
 | **Plan refs** | `docs/UI-UX/13-ACCESSIBILITY.md` § Testing & Sign-off, `docs/UI-UX/17-UX-ACCEPTANCE-CRITERIA.md`, `docs/PLAN/17-ACCEPTANCE-CRITERIA.md` § Phase 5 |
 
 **Goal** — Pass the WCAG 2.1 AA audit that `docs/PLAN/17` makes a Phase 5 gate. This task is `P5-11`'s implementation.
@@ -1534,7 +1534,7 @@ These are served by the auth service itself, not the console SPA (`P1-12`) — t
 
 | | |
 |---|---|
-| **Status** | **WIP** — console bundle budget enforced in CI (step 1); steps 2-7 open · **Depends on** Tracks D, F · **Size** M · **Surface** console, public-site |
+| **Status** | **WIP** ([record](../MEMORY/records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)) · **Depends on** Tracks D, F · **Size** M · **Surface** console, public-site |
 | **Plan refs** | `docs/PLAN/16-IMPLEMENTATION-ROADMAP.md` § Phase 5, `docs/UI-UX/12-RESPONSIVE-BEHAVIOR.md`, `docs/UI-UX/14`, `docs/PLAN/20-PUBLIC-SITE-ARCHITECTURE.md` |
 
 **Goal** — `P5-12`'s implementation, with a budget enforced in CI rather than a one-time measurement that decays.

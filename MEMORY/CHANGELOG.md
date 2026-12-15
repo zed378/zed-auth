@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-15 - PF-48, PF-50, PF-52: page tests, browser accessibility checks, site budget
+
+- Every console screen is checked with axe in a real browser, the public site has a size budget, and console calls are checked against the API contract. Undo in the redirect URI editor waits for a save; four loading tables keep the loaded layout ([record](./records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)).
+
 ### 2026-12-15 - CI security scan repaired; PF-43, PF-49, PF-51 and P4-15 advanced
 
 - The security scan runs again on Go 1.27.5 and seven reachable dependency advisories are closed. The console keeps the chosen organization on Back and across links. New: browser tests for three console flows, screenshot comparison of the workbench, a layout check of the public site, and a Phase 4 coverage map. The console's role gate was found to have no effect (`BL-15`); the API still refuses ([record](./records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)).
