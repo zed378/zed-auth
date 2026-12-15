@@ -485,7 +485,7 @@ else
       (cd backend && "$GOVULN" ./... 2>&1 | head -20)
     fi
   else
-    skip "govulncheck" "go install golang.org/x/vuln/cmd/govulncheck@v1.1.4"
+    skip "govulncheck" "go install golang.org/x/vuln/cmd/govulncheck@v1.11.0"
   fi
 
   # The logger redacts by attribute key (P0-09), but a raw body passed
