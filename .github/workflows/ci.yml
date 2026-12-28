@@ -132,8 +132,10 @@ jobs:
         # so each run must also show that fuzzing started.
         run: |
           set -o pipefail
-          for target in FuzzReadDocument FuzzVerify; do
-            go test ./internal/saml/ -run='^$' -fuzz="^${target}\$" -fuzztime=30s | tee fuzz.log
+          for target in FuzzReadDocument FuzzVerify FuzzSignedAssertion; do
+            duration=30s
+            if [[ "$target" == FuzzSignedAssertion ]]; then duration=10s; fi
+            go test ./internal/saml/ -run='^$' -fuzz="^${target}\$" -fuzztime="$duration" | tee fuzz.log
             grep -q '^fuzz: elapsed' fuzz.log \
               || { echo "::error::${target} did not fuzz"; exit 1; }
           done

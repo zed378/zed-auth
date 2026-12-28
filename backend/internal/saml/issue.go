@@ -167,7 +167,10 @@ func Issue(
 		}
 	}
 
-	signed, err := dsig.NewDefaultSigningContext(key).SignEnveloped(el)
+	// The assertion is signed before it inherits the Response's samlp namespace.
+	ctx := dsig.NewDefaultSigningContext(key)
+	ctx.Canonicalizer = dsig.MakeC14N10ExclusiveCanonicalizerWithPrefixList("")
+	signed, err := ctx.SignEnveloped(el)
 	if err != nil {
 		return nil, fmt.Errorf("saml: signing the assertion: %w", err)
 	}

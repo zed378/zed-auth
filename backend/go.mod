@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	github.com/beevik/etree v1.7.1
+	github.com/crewjam/saml v0.5.1
 	github.com/fxamacker/cbor/v2 v2.9.3
 	github.com/go-chi/chi/v5 v5.3.2
 	github.com/go-jose/go-jose/v4 v4.1.6

@@ -1,8 +1,12 @@
 package saml
 
 import (
+	"crypto/x509"
 	"strings"
 	"testing"
+	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Fuzzing the document reader (P4-07, docs/PLAN/11 § Security Testing).
@@ -88,6 +92,44 @@ func FuzzVerify(f *testing.F) {
 		}
 		if v.Element() != nil {
 			t.Errorf("Verify(%q) returned an element with an error %v", in, err)
+		}
+	})
+}
+
+// Vary the subject before signing so the parser sees a valid signature on every round trip.
+func FuzzSignedAssertion(f *testing.F) {
+	key := samlKey(f)
+	cert, err := key.Certificate()
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Add("budi@example.test")
+	f.Add(`A&B <王> "O'Neil"`)
+	f.Fuzz(func(t *testing.T, name string) {
+		if name == "" || len(name) > 256 || !utf8.ValidString(name) {
+			return
+		}
+		for _, r := range name {
+			if !unicode.IsPrint(r) {
+				return
+			}
+		}
+		subject := testSubject()
+		subject.NameID = name
+		now := time.Now()
+		signed, err := Issue(key, testIssuer, testSP(), subject, "_request", now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := Verify(serialise(t, signed), "Assertion", []*x509.Certificate{cert})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if id := v.Element().FindElement("./Subject/NameID"); id == nil || id.Text() != name {
+			t.Error("signed NameID did not round-trip")
+		}
+		if err := CheckConditions(v, ourEntityID, now); err != nil {
+			t.Fatal(err)
 		}
 	})
 }

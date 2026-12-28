@@ -19,7 +19,7 @@ import (
 
 const testIssuer = "https://auth.example.test"
 
-func samlKey(t *testing.T) *SigningKey {
+func samlKey(t testing.TB) *SigningKey {
 	t.Helper()
 	pair, err := signing.Generate(signing.RS256)
 	if err != nil {
