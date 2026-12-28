@@ -12,7 +12,7 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ### 2026-12-28 - SAML assertions accepted by standard service providers; Phase 4 test gaps closed
 
-- Assertions are now signed with exclusive canonicalization; an independent service provider rejected the previous form. Phase 4 coverage rose to 99 of 104. ([record](./records/2026-12-28-P4-15-coverage-gaps.md))
+- Assertions are now signed with exclusive canonicalization; an independent service provider rejected the previous form. Phase 4 coverage rose to 101 of 104. ([record](./records/2026-12-28-P4-15-coverage-gaps.md))
 
 ### 2026-12-15 - PF-48, PF-50, PF-52: page tests, browser accessibility checks, site budget
 

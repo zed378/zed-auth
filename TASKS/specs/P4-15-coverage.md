@@ -107,13 +107,13 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-15 | Receiving organization cannot exceed subset | `projectgrant/subset_exhaustive_integration_test.go:TestDelegatedAssignmentExhaustiveSubsets` | covered |
 | P4-15 | Revocation immediately invalidates access | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | covered |
 | P4-15 | Narrowing, revocation and concurrent assignment | `projectgrant/delegated_integration_test.go:TestNarrowingByRegrantRefusesTheDroppedRoleThroughEitherGrant`, `projectgrant/delegation_race_integration_test.go:TestDelegationRaceRevocation` | covered |
-| P4-15 | SAML parser fuzzing in CI | `saml/fuzz_test.go:FuzzReadDocument`, `saml/fuzz_test.go:FuzzVerify` | partly |
+| P4-15 | SAML parser fuzzing in CI | `saml/fuzz_test.go:FuzzReadDocument`, `saml/fuzz_test.go:FuzzVerify`, `backend/internal/saml/fuzz_test.go:FuzzSignedAssertion`; CI run 52253061491 | covered |
 | P4-15 | Dedicated webhook destination tests | `webhook/ssrf_test.go:TestNonPublicAddressesAreRefusedAtDelivery`, `webhook/webhook_test.go:TestTransportReResolvesAtDialTimeAndRejectsDNSRebinding` | covered |
-| P4-15 | Green Phase 4 CI run | — | missing |
+| P4-15 | Green Phase 4 CI run | CI run 52253061491 on `dbcbbe8`, 2026-12-28 | covered |
 
 ## Limits of the evidence
 
-**Update 2026-12-28.** The rows marked covered today close most of the gaps listed below, which describe the state on 2026-12-14. Still open: live Google, Microsoft and GitHub accounts, fuzzing of signed assertions on a CI runner, the delegated authorization latency target, an end-to-end run through a real service provider and a green Phase 4 CI run. Grant metrics are tested at the adapter; the line that wires it in `cmd/authservice` is not. ([record](../../MEMORY/records/2026-12-28-P4-15-coverage-gaps.md))
+**Update 2026-12-28.** The rows marked covered today close most of the gaps listed below, which describe the state on 2026-12-14. Still open: live Google, Microsoft and GitHub accounts, the delegated authorization latency target and an end-to-end run through a real service provider. Grant metrics are tested at the adapter; the line that wires it in `cmd/authservice` is not. ([record](../../MEMORY/records/2026-12-28-P4-15-coverage-gaps.md))
 
 - P4-01 to P4-04. Grants narrow by revocation and replacement. The race test covers the old grant's revocation in both orders. The cached authorization test updates Postgres and calls `InvalidateGrant` itself. It proves the next check denies access after invalidation. The HTTP revocation hook and missed-invalidation TTL remain unverified. ADR-025 leaves cross-organization token issuance open. The edited organization test changes a top-level claim. It does not exercise the nested delegated claim or prove the order of all checks.
 - P4-05 and P4-06. The console tests check controls, API state and accessibility. The full visual specification and responsive layouts need separate verification.

@@ -2,7 +2,7 @@
 
 Date: 2026-12-28. P4-15 stays WIP. Not deployed.
 
-Four parallel agent sessions (two opencode, two agy) added tests for the rows marked partly in `TASKS/specs/P4-15-coverage.md`. Each new assertion was shown to fail by breaking the code and restoring it. The map is now 99 covered, 2 partly, 3 missing.
+Four parallel agent sessions (two opencode, two agy) added tests for the rows marked partly in `TASKS/specs/P4-15-coverage.md`. Each new assertion was shown to fail by breaking the code and restoring it. The map was 99 covered, 2 partly, 3 missing; CI run 52253061491 on `dbcbbe8` was green and ran `FuzzSignedAssertion`, so it is now 101 covered, 1 partly, 2 missing.
 
 ## Product bug found and fixed
 
@@ -12,4 +12,4 @@ Earlier SAML acceptance on staging did not catch this. Staging still runs the ol
 
 ## Still open
 
-Live social providers; `FuzzSignedAssertion` on a CI runner; delegated authorization latency; end to end through a real service provider; a green Phase 4 CI run; the observer wiring line in `cmd/authservice`.
+Live social providers; delegated authorization latency; end to end through a real service provider; the observer wiring line in `cmd/authservice`.
