@@ -21,11 +21,21 @@ import (
 
 func (s *stack) socialStart(t *testing.T, provider social.Provider, linked bool) (string, *http.Cookie, string) {
 	t.Helper()
-	s.factory.Exec(`UPDATE organizations SET settings = jsonb_set(settings, '{allowed_login_methods}', $2::jsonb) WHERE id=$1`, s.orgID, `["password","`+string(provider)+`"]`)
+	subject := ""
 	if linked {
-		s.factory.Exec(`INSERT INTO user_identities(user_id,provider,provider_subject) VALUES($1,$2,'stable-subject')`, s.userID, string(provider))
+		subject = "stable-subject"
 	}
-	s.login.Social = &SocialFlow{Issuer: "https://auth.example.test", Providers: map[social.Provider]SocialProvider{provider: &socialProviderFake{provider: provider}},
+	id, cookie, target := s.startProvider(t, provider, &socialProviderFake{provider: provider}, subject)
+	return id, cookie, target.Query().Get("state")
+}
+
+func (s *stack) startProvider(t *testing.T, provider social.Provider, adapter SocialProvider, subject string) (string, *http.Cookie, *url.URL) {
+	t.Helper()
+	s.factory.Exec(`UPDATE organizations SET settings = jsonb_set(settings, '{allowed_login_methods}', $2::jsonb) WHERE id=$1`, s.orgID, `["password","`+string(provider)+`"]`)
+	if subject != "" {
+		s.factory.Exec(`INSERT INTO user_identities(user_id,provider,provider_subject) VALUES($1,$2,$3)`, s.userID, string(provider), subject)
+	}
+	s.login.Social = &SocialFlow{Issuer: "https://auth.example.test", Providers: map[social.Provider]SocialProvider{provider: adapter},
 		States: social.NewStateStore(s.rdb), Identities: social.NewStore()}
 	id := s.begin(t)
 	w := httptest.NewRecorder()
@@ -39,11 +49,11 @@ func (s *stack) socialStart(t *testing.T, provider social.Provider, linked bool)
 	}
 	for _, cookie := range w.Result().Cookies() {
 		if cookie.Name == socialCookieName(provider) {
-			return id, cookie, target.Query().Get("state")
+			return id, cookie, target
 		}
 	}
 	t.Fatal("no binding cookie")
-	return "", nil, ""
+	return "", nil, nil
 }
 
 func (s *stack) socialCallback(provider social.Provider, cookie *http.Cookie, state string) *httptest.ResponseRecorder {
@@ -97,6 +107,11 @@ func TestUnlinkedGoogleSubjectPromptsForLocalSignIn(t *testing.T) {
 	if s.login.Social.Providers[social.Google].(*socialProviderFake).calls != 1 {
 		t.Fatal("provider exchange did not run once")
 	}
+	s.checkLocalSignInPrompt(t, id, w)
+}
+
+func (s *stack) checkLocalSignInPrompt(t *testing.T, id string, w *httptest.ResponseRecorder) {
+	t.Helper()
 	body := w.Body.String()
 	if w.Code != http.StatusOK || !strings.Contains(body, MsgSocial) || !strings.Contains(body, `name="request" value="`+id+`"`) || !strings.Contains(body, `name="password"`) {
 		t.Errorf("expected the original sign-in form, got HTTP %d", w.Code)

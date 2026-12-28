@@ -103,14 +103,25 @@ func TestProviderRoundTripWithRedisStateAndTLS(t *testing.T) {
 			claims := providerClaims(a)
 			claims["nonce"] = issued.Nonce
 			compact := signProviderToken(t, key, claims, jose.RS256, "current")
+			var second StateTransaction
+			if provider != GitHub {
+				second, err = store.Issue(ctx, binding)
+				if err != nil || second.Nonce == issued.Nonce || second.State == issued.State {
+					t.Fatal("expected a fresh OIDC transaction")
+				}
+			}
 			var calls atomic.Int32
 			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				calls.Add(1)
+				call := calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
 				endpoint := "https://" + r.Host + r.URL.RequestURI()
 				switch endpoint {
 				case a.token:
-					if err := r.ParseForm(); err != nil || r.Method != http.MethodPost || r.Form.Get("code") != "one-time-code" || r.Form.Get("code_verifier") != issued.PKCEVerifier || r.Form.Get("client_secret") != "provider-secret" || r.Form.Get("redirect_uri") != binding.RedirectURI {
+					code, verifier := "one-time-code", issued.PKCEVerifier
+					if call == 4 && provider != GitHub {
+						code, verifier = "second-code", second.PKCEVerifier
+					}
+					if err := r.ParseForm(); err != nil || r.Method != http.MethodPost || r.Form.Get("code") != code || r.Form.Get("code_verifier") != verifier || r.Form.Get("client_secret") != "provider-secret" || r.Form.Get("redirect_uri") != binding.RedirectURI {
 						t.Error("token exchange lost its credential or PKCE binding")
 						http.Error(w, "invalid request", http.StatusBadRequest)
 						return
@@ -162,6 +173,16 @@ func TestProviderRoundTripWithRedisStateAndTLS(t *testing.T) {
 			}
 			if calls.Load() != 3 {
 				t.Fatalf("unexpected provider request count: %d", calls.Load())
+			}
+			if provider != GitHub {
+				fresh, err := store.Consume(ctx, second.State, binding)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// The second code has its own verifier, but the server returns the exact first ID token.
+				if _, err := a.Exchange(ctx, "second-code", fresh.PKCEVerifier, fresh.Nonce); !errors.Is(err, ErrProviderResponse) || calls.Load() != 4 {
+					t.Fatal("expected the second exchange to reject the replayed ID token")
+				}
 			}
 		})
 	}

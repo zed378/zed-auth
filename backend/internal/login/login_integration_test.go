@@ -63,9 +63,12 @@ type stack struct {
 	login    *Handler
 	users    *user.Store
 	mailer   *capturingMailer
-	orgID    string
-	userID   string
-	appID    string
+
+	orgID     string
+	userID    string
+	appID     string
+	projectID string
+	appSecret client.Secret
 }
 
 // clientLookup adapts the client store to what authorize.Handler needs, the
@@ -77,6 +80,10 @@ type clientLookup struct {
 
 func (c clientLookup) ByClientID(ctx context.Context, clientID string) (client.Application, error) {
 	return c.store.ByClientID(ctx, c.db, clientID)
+}
+
+func (c clientLookup) CredentialsFor(ctx context.Context, app client.Application) (client.Credentials, error) {
+	return c.store.CredentialsFor(ctx, c.db, app)
 }
 
 func setup(t *testing.T) *stack {
@@ -119,9 +126,10 @@ func setup(t *testing.T) *stack {
 	clients := client.NewStore(auditor)
 
 	var app client.Record
+	var appSecret client.Secret
 	if err := db.WithTenant(context.Background(), orgID, func(tx *postgres.Tx) error {
 		var err error
-		app, _, err = clients.Create(context.Background(), tx, client.Application{
+		app, appSecret, err = clients.Create(context.Background(), tx, client.Application{
 			OrgID: orgID, ProjectID: projectID, Name: "Billing", Type: client.TypeWeb,
 			GrantTypes:   []string{client.GrantAuthorizationCode},
 			RedirectURIs: []string{"https://app.example.com/cb"},
@@ -175,7 +183,7 @@ func setup(t *testing.T) *stack {
 		db: db, rdb: rdb, factory: factory, codes: codes,
 		auth: authHandler, login: loginHandler, sessions: sessions,
 		users: userStore, mailer: mailer,
-		orgID: orgID, userID: userID, appID: app.ID,
+		orgID: orgID, userID: userID, appID: app.ID, projectID: projectID, appSecret: appSecret,
 	}
 }
 
