@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-28 - SAML assertions accepted by standard service providers; Phase 4 test gaps closed
+
+- Assertions are now signed with exclusive canonicalization; an independent service provider rejected the previous form. Phase 4 coverage rose to 99 of 104. ([record](./records/2026-12-28-P4-15-coverage-gaps.md))
+
 ### 2026-12-15 - PF-48, PF-50, PF-52: page tests, browser accessibility checks, site budget
 
 - Every console screen is checked with axe in a real browser, the public site has a size budget, and console calls are checked against the API contract. Undo in the redirect URI editor waits for a save; four loading tables keep the loaded layout ([record](./records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)).

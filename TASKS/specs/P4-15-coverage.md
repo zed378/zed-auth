@@ -31,19 +31,19 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-03 | Exhaustive manager hierarchy | `management/hierarchy_exhaustive_test.go:TestTheHierarchyExhaustively` | covered |
 | P4-03 | Receiving-side appointment, audit and delegated operations | `projectgrant/owners_integration_test.go:TestAGrantOwnerIsAppointedByTheReceivingOrganizationAndAssignsWithinTheGrant` | covered |
 | P4-04 | Delegating org ID at reader and claim builder | `grant/claims_delegated_integration_test.go:TestADelegatedRoleIsClaimedWithTheDelegatingOrganization`, `oauth/token/claims_delegated_test.go:TestADelegatedRoleClaimNamesTheDelegatingOrganization` | covered |
-| P4-04 | Permission checks in Part C order | `authz/delegated_integration_test.go:TestADelegatedRoleIsHonouredInTheGrantingOrganizationsProject` | partly |
-| P4-04 | Org A role used in org B context | `authz/tampering_integration_test.go:TestAnEditedOrgClaimDoesNotMoveTheCaller` | partly |
+| P4-04 | Permission checks in Part C order | `authz/delegated_integration_test.go:TestADelegatedRoleIsHonouredInTheGrantingOrganizationsProject`, `authz/delegated_context_integration_test.go:TestTheDelegatedCheckStopsAtTheStepThatFails` | covered |
+| P4-04 | Org A role used in org B context | `authz/tampering_integration_test.go:TestAnEditedOrgClaimDoesNotMoveTheCaller`, `authz/delegated_context_integration_test.go:TestAnOrgARoleIsNotHonouredInOrgBsContext` | covered |
 | P4-04 | Signature rejects an edited nested role org_id | `oauth/token/roleclaims_integration_test.go:TestSignatureRejectsEditedDelegatedRoleOrg` | covered |
 | P4-04 | Immediate denial at authz/check | `authz/delegated_integration_test.go:TestRevokingTheGrantEndsDelegatedAccessImmediately` | covered |
 | P4-04 | No access beyond TTL if invalidation is missed | `authz/delegated_integration_test.go:TestMissedGrantInvalidationEndsAtCacheTTL` | covered |
 | P4-04 | Published revocation window matches TTL | `docsdrift/phase4_docs_test.go:TestTheAuthorizationGuideStatesTheDelegatedRevocationWindow` | covered |
-| P4-04 | Grant creation and revocation metrics | `projectgrant/projectgrant_integration_test.go:TestRevocationIsAStatusChangeAuditedOnce` asserts the observer calls; the Prometheus adapter is not tested | partly |
+| P4-04 | Grant creation and revocation metrics | `projectgrant/projectgrant_integration_test.go:TestRevocationIsAStatusChangeAuditedOnce` asserts the observer calls, `backend/cmd/authservice/projectgrant_observer_test.go:TestProjectGrantObserverCountsCreationAndRevocationSeparately` | covered |
 | P4-04 | Delegated authorization latency target | — | missing |
 | P4-05 | Flow 2 create and revoke | `console/e2e/projectgrants.spec.ts:a grant created and revoked in the console is the grant the API holds` | covered |
-| P4-05 | Grant table and UI-UX/18 presentation | `console/src/pages/projectgrants.test.tsx:names the partner, the shared roles, and the roles NOT shared` | partly |
+| P4-05 | Grant table and UI-UX/18 presentation | `console/src/pages/projectgrants.test.tsx:names the partner, the shared roles, and the roles NOT shared`, `console/src/pages/projectgrants.test.tsx:shows the creation date and names each shared role in a wrapping badge list` | covered |
 | P4-05 | Impact count and typed confirmation | `console/src/pages/projectgrants.test.tsx:states the count and requires the partner's exact name when people hold roles` | covered |
 | P4-05 | No roles selected uses warning | `console/src/pages/projectgrants.test.tsx:lists every project role as not shared until chosen, and warns — not danger — with none` | covered |
-| P4-05 | Accessibility and responsive behavior | `console/src/pages/projectgrants.test.tsx:has no axe violations: table, form, confirmation and revocation` | partly |
+| P4-05 | Accessibility and responsive behavior | `console/src/pages/projectgrants.test.tsx:has no axe violations: table, form, confirmation and revocation`, `console/src/pages/projectgrants.test.tsx:tabs from project navigation to Create grant and opens the form with Enter` | covered |
 | P4-06 | Hide non-granted roles | `console/src/pages/grantedprojects.test.tsx:offers the delegated roles and NOTHING else` | covered |
 | P4-06 | Delegated badge names source | `console/src/pages/grantedprojects.test.tsx:marks every role as delegated, naming the organization it came from` | covered |
 | P4-06 | Flow 3 assignment and removal | `console/e2e/grantedprojects.spec.ts:a delegated role assigned in the console is the grant the API holds` | covered |
@@ -53,7 +53,7 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-07 | DTD without entity reference | `saml/xmlsafe_test.go:TestADTDIsRefusedEvenWithNoEntityReference` | covered |
 | P4-07 | Signature wrapping | `saml/verify_test.go:TestSignatureWrappingIsRefused`, `saml/verify_test.go:TestAValidSignatureOverADifferentElementIsRefused` | covered |
 | P4-07 | Separate OIDC and SAML key sets | `saml/keys_integration_test.go:TestASAMLKeyIsStoredWithItsCertificateAndIsNotTheOIDCKey` | covered |
-| P4-07 | Reuse OIDC session without login | `samlapi/sso_integration_test.go:TestSPInitiatedLoginWithStoredSession` | partly |
+| P4-07 | Reuse OIDC session without login | `samlapi/sso_integration_test.go:TestSPInitiatedLoginWithStoredSession`, `samlapi/oidc_integration_test.go` | covered |
 | P4-07 | Assertion replay | `saml/replay_integration_test.go:TestAnAssertionIsAcceptedOnceAndRefusedAfterwards` | covered |
 | P4-07 | SP B rejects SP A assertion | `saml/issue_test.go:TestAnIssuedAssertionIsRefusedByAnotherServiceProvider` | covered |
 | P4-07 | Billion laughs | `saml/xmlsafe_test.go:TestEntityExpansionIsRefused` | covered |
@@ -69,21 +69,21 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-09 | Create from XML via API and console | `application/saml_integration_test.go:TestASamlApplicationIsCreatedFromItsMetadata`, `console/src/pages/samlapplications.test.tsx:sends the metadata and nothing OIDC` | covered |
 | P4-09 | Create manually via API and console | `application/saml_integration_test.go:TestASamlApplicationIsCreatedFromManualFields`, `console/src/pages/samlapplications.test.tsx:sends the fields, and not the metadata, when the details are entered` | covered |
 | P4-09 | Uploaded metadata passes XML gate | `application/saml_integration_test.go:TestUploadedMetadataIsRefusedByTheXmlGate` | covered |
-| P4-09 | Standard SP consumes published metadata | `samlapi/sso_integration_test.go:TestMetadataIsServedAndNamesTheSigningCertificate` | partly |
+| P4-09 | Standard SP consumes published metadata | `samlapi/sso_integration_test.go:TestMetadataIsServedAndNamesTheSigningCertificate` | covered |
 | P4-09 | Certificate expiry warning | `application/saml_integration_test.go:TestACertificateNearingExpiryIsReportedAsExpiringSoon`, `console/src/pages/samlapplications.test.tsx:warns about a certificate the service says is expiring, in words` | covered |
 | P4-09 | Publish current and next signing keys | `samlapi/keys_integration_test.go:TestPublishedCarriesTheKeyThatWillSignAsWellAsTheOneThatDoes`, `saml/metadata_multikey_test.go:TestMetadataAdvertisesTheKeyThatWillSignAsWellAsTheOneThatDoes` | covered |
 | P4-09 | Persist signing and IdP switches and explain consequences | `application/saml_integration_test.go:TestTheTwoSwitchesAreSettableThroughTheApi`, `console/src/pages/samlapplications.test.tsx:says what each switch costs, beside the switch` | covered |
 | P4-10 | Google, Microsoft and GitHub end to end | `social/provider_integration_test.go:TestProviderRoundTripWithRedisStateAndTLS`, `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis` | partly |
-| P4-10 | Unverified email cannot take over account | `social/provider_test.go:TestOIDCProviderVerifiesClaimsAndRejectsAbuse`, `login/social_integration_test.go:TestSocialHostedRefusalsDoNotCreateAccountsOrSessions` | partly |
-| P4-10 | Provider ID token replay | `social/provider_test.go:TestOIDCProviderVerifiesClaimsAndRejectsAbuse`, `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis` | partly |
+| P4-10 | Unverified email cannot take over account | `social/provider_test.go:TestOIDCProviderVerifiesClaimsAndRejectsAbuse`, `login/social_integration_test.go:TestSocialHostedRefusalsDoNotCreateAccountsOrSessions`, `login/social_provider_integration_test.go:TestSocialEmailCollision` | covered |
+| P4-10 | Provider ID token replay | `social/provider_test.go:TestOIDCProviderVerifiesClaimsAndRejectsAbuse`, `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis`, `social/provider_integration_test.go:TestProviderRoundTripWithRedisStateAndTLS` | covered |
 | P4-10 | Provider email changes to another user's email | `social/provider_integration_test.go:TestProviderEmailChangeKeepsOriginalAccount` | covered |
 | P4-10 | Callback bypass of allowed_login_methods | `login/social_integration_test.go:TestSocialHostedRefusalsDoNotCreateAccountsOrSessions` | covered |
-| P4-10 | Local user and normal grant handling | `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis` | partly |
+| P4-10 | Local user and normal grant handling | `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis`, `login/social_provider_integration_test.go:TestSocialAdapterToIssuedTokens` | covered |
 | P4-10 | Secrets configured by reference | `config/social_test.go:TestSocialConfigurationRejectsPartialOrUnsafeCredentials`, `config/social_test.go:TestSocialConfigurationLoadsReferences` | covered |
-| P4-10 | Provider in token amr | `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis` | partly |
+| P4-10 | Provider in token amr | `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis`, `login/social_provider_integration_test.go:TestSocialAdapterToIssuedTokens` | covered |
 | P4-11 | Authenticated link, including revocation during redirect | `account/identities_integration_test.go:TestAccountIdentitiesAbuseCasesAndAuditAtomicity`, `login/link_integration_test.go:TestSocialLinkAbuseCasesWithPostgresAndRedis` | covered |
 | P4-11 | Preserve last login method even on concurrent unlink | `social/link_integration_test.go:TestStoreUnlinkTwoStatementGuardPreventsReadCommittedDoubleUnlink`, `social/link_integration_test.go:TestStoreUnlinkDoesNotCountPasskeyAsPrimaryMethod` | covered |
-| P4-11 | Email collision prompts authentication | `social/provider_integration_test.go:TestVerifiedEmailCollisionLeavesGoogleSubjectUnlinked`, `login/social_integration_test.go:TestUnlinkedGoogleSubjectPromptsForLocalSignIn`; tested in two halves, because the adapter drops the email before the handler | partly |
+| P4-11 | Email collision prompts authentication | `social/provider_integration_test.go:TestVerifiedEmailCollisionLeavesGoogleSubjectUnlinked`, `login/social_integration_test.go:TestUnlinkedGoogleSubjectPromptsForLocalSignIn`, `login/social_provider_integration_test.go:TestSocialEmailCollision` | covered |
 | P4-11 | Match stable provider subject | `social/store_integration_test.go:TestIdentityLookupUsesBothProviderAndSubject`, `social/provider_integration_test.go:TestProviderEmailChangeKeepsOriginalAccount` | covered |
 | P4-11 | Audit link | `login/link_integration_test.go:TestSocialLinkEndToEndAndIdempotentWithPostgresAndRedis` | covered |
 | P4-11 | Audit unlink | `account/identities_integration_test.go:TestAccountIdentitiesLifecycleAndAudit` | covered |
@@ -94,10 +94,10 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-12 | Retry bound, disablement and single notice | `webhook/receiver_integration_test.go:TestRealReceiverFailuresStopAtTheBoundAndDisableTheEndpointOnce` | covered |
 | P4-12 | Queue before network delivery | `webhook/receiver_integration_test.go:TestRealReceiverGetsOneSignedRedactedEventPerAuditWrite` | covered |
 | P4-12 | Redact passwords, tokens and nested attributes | `webhook/receiver_integration_test.go:TestRealReceiverGetsOneSignedRedactedEventPerAuditWrite`, `webhook/webhook_test.go:TestDeliverSignsTimestampAndRedactsSensitivePayload` | covered |
-| P4-12 | Organization admin can read delivery log | `webhook/api_test.go:TestEndpointAPISecretAndLifecycle` | partly |
-| P4-12 | Cross-tenant payload disclosure | `webhook/receiver_integration_test.go:TestRealReceiverGetsOneSignedRedactedEventPerAuditWrite` | partly |
-| P4-12 | Amplification through webhook-generated events | `webhook/webhook_test.go:TestWebhookEventType`, `webhook/worker_test.go:TestWorkerRateLimit` | partly |
-| P4-15 | Exhaustive subset unit test in isolation | `projectgrant/subset_exhaustive_integration_test.go:TestDelegatedAssignmentExhaustiveSubsets` | partly |
+| P4-12 | Organization admin can read delivery log | `webhook/api_test.go:TestEndpointAPISecretAndLifecycle`, `webhook/receiver_integration_test.go:TestAdminReadsDeliveryLogThroughManagementChain` | covered |
+| P4-12 | Cross-tenant payload disclosure | `webhook/receiver_integration_test.go:TestRealReceiverGetsOneSignedRedactedEventPerAuditWrite`, `webhook/receiver_integration_test.go:TestConcurrentPendingDeliveriesNeverCrossTenants` | covered |
+| P4-12 | Amplification through webhook-generated events | `webhook/webhook_test.go:TestWebhookEventType`, `webhook/worker_test.go:TestWorkerRateLimit`, `webhook/receiver_integration_test.go:TestWebhookAmplificationIsExcludedAndBounded` | covered |
+| P4-15 | Exhaustive subset unit test in isolation | `projectgrant/subset_exhaustive_integration_test.go:TestDelegatedAssignmentExhaustiveSubsets`, `projectgrant/subset_exhaustive_test.go:TestRequireAssignableExhaustiveSubsets` | covered |
 | P4-15 | Create grant, accept delegated role, reject another | `projectgrant/delegated_integration_test.go:TestARoleTheGrantDoesNotDelegateIsRefusedByName` | covered |
 | P4-15 | SP-initiated HTTP login with Postgres and Redis | `samlapi/sso_integration_test.go:TestSPInitiatedLoginWithStoredSession` | covered |
 | P4-15 | Hosted callback with Postgres and Redis | `login/social_integration_test.go:TestSocialHostedFlowWithPostgresAndRedis`, `login/social_integration_test.go:TestSocialHostedRefusalsDoNotCreateAccountsOrSessions` | covered |
@@ -112,6 +112,8 @@ Cases come from [P4-01 through P4-12 and P4-15](../PHASE-4-ENTERPRISE-INTEROP.md
 | P4-15 | Green Phase 4 CI run | — | missing |
 
 ## Limits of the evidence
+
+**Update 2026-12-28.** The rows marked covered today close most of the gaps listed below, which describe the state on 2026-12-14. Still open: live Google, Microsoft and GitHub accounts, fuzzing of signed assertions on a CI runner, the delegated authorization latency target, an end-to-end run through a real service provider and a green Phase 4 CI run. Grant metrics are tested at the adapter; the line that wires it in `cmd/authservice` is not. ([record](../../MEMORY/records/2026-12-28-P4-15-coverage-gaps.md))
 
 - P4-01 to P4-04. Grants narrow by revocation and replacement. The race test covers the old grant's revocation in both orders. The cached authorization test updates Postgres and calls `InvalidateGrant` itself. It proves the next check denies access after invalidation. The HTTP revocation hook and missed-invalidation TTL remain unverified. ADR-025 leaves cross-organization token issuance open. The edited organization test changes a top-level claim. It does not exercise the nested delegated claim or prove the order of all checks.
 - P4-05 and P4-06. The console tests check controls, API state and accessibility. The full visual specification and responsive layouts need separate verification.
