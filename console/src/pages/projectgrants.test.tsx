@@ -137,6 +137,27 @@ describe("the grants table", () => {
     expect(within(row).getByText("Nobody")).toBeInTheDocument();
   });
 
+  it("shows the creation date and names each shared role in a wrapping badge list", async () => {
+    stub([{ ...held, granted_role_keys: ["cashier", "owner"] }]);
+    renderScreen(<ProjectGrantsPage />, PATH, ROUTE);
+
+    const table = within(await screen.findByRole("table", { name: "Project Grants of Till" }));
+    expect(table.getAllByRole("columnheader").map((column) => column.textContent)).toEqual([
+      "Organization", "Shared roles", "Held by", "Status", "Created", "Actions",
+    ]);
+    const cells = within(table.getByRole("row", { name: /Bravo Client/ })).getAllByRole("cell");
+    expect(cells[4]).toHaveTextContent(new Date(held.created_at).toLocaleDateString());
+    expect(cells[2]).toHaveTextContent("3 users");
+    const shared = within(cells[1]);
+    expect(await shared.findByText("Not shared: manager")).toBeVisible();
+    const cashier = shared.getByText("cashier");
+    const owner = shared.getByText("owner");
+    expect(cashier).toHaveClass("border", "font-mono");
+    expect(owner).toHaveClass("border", "font-mono");
+    expect(cashier.parentElement).toHaveClass("flex", "flex-wrap");
+    expect(cashier.parentElement).toContainElement(owner);
+  });
+
   it("keeps a revoked grant listed, ended, with no revoke control", async () => {
     stub([revoked]);
 
@@ -352,6 +373,17 @@ describe("revoking a grant", () => {
 });
 
 describe("permission and accessibility", () => {
+  it("tabs from project navigation to Create grant and opens the form with Enter", async () => {
+    stub([active]);
+    renderScreen(<ProjectGrantsPage />, PATH, ROUTE);
+    await screen.findByText("Bravo Client");
+    screen.getByRole("link", { name: "Project Grants" }).focus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Create grant" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(within(screen.getByRole("dialog")).getByLabelText("Organization ID")).toBeVisible();
+  });
+
   it("hides the management controls from a caller whose token does not carry the role", async () => {
     clearToken();
     signIn(["MEMBER"]);

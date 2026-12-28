@@ -22,6 +22,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/pem"
+	"encoding/xml"
 	"errors"
 	"html"
 	"io"
@@ -36,6 +37,7 @@ import (
 	"time"
 
 	"github.com/beevik/etree"
+	crewjam "github.com/crewjam/saml"
 	"github.com/redis/go-redis/v9"
 	dsig "github.com/russellhaering/goxmldsig"
 
@@ -225,6 +227,15 @@ var reSAMLResponse = regexp.MustCompile(`name="SAMLResponse" value="([^"]*)"`)
 // assertionFrom pulls the assertion out of a delivered form and verifies it.
 func (f *ssoFixture) assertionFrom(t *testing.T, body string) saml.Verified {
 	t.Helper()
+	v, err := saml.Verify(responseXML(t, body), "Assertion", []*x509.Certificate{f.cert})
+	if err != nil {
+		t.Fatalf("the delivered assertion did not verify: %v", err)
+	}
+	return v
+}
+
+func responseXML(t *testing.T, body string) []byte {
+	t.Helper()
 	field := reSAMLResponse.FindStringSubmatch(body)
 	if field == nil {
 		t.Fatalf("no SAMLResponse in the delivered form: %s", truncate(body))
@@ -233,11 +244,7 @@ func (f *ssoFixture) assertionFrom(t *testing.T, body string) saml.Verified {
 	if err != nil {
 		t.Fatalf("the SAMLResponse is not base64: %v", err)
 	}
-	v, err := saml.Verify(raw, "Assertion", []*x509.Certificate{f.cert})
-	if err != nil {
-		t.Fatalf("the delivered assertion did not verify: %v", err)
-	}
-	return v
+	return raw
 }
 
 func truncate(s string) string {
@@ -592,6 +599,38 @@ func TestMetadataIsServedAndNamesTheSigningCertificate(t *testing.T) {
 	}
 	if strings.Contains(body, "SingleLogoutService") {
 		t.Error("the metadata advertises a logout endpoint that does not exist")
+	}
+
+	var metadata crewjam.EntityDescriptor
+	if err := xml.Unmarshal(w.Body.Bytes(), &metadata); err != nil {
+		t.Fatal(err)
+	}
+	acs, err := url.Parse(f.reg.ACSURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sp := crewjam.ServiceProvider{
+		EntityID: f.reg.EntityID, AcsURL: *acs, IDPMetadata: &metadata,
+		AuthnNameIDFormat: crewjam.PersistentNameIDFormat,
+	}
+	endpoint := sp.GetSSOBindingLocation(crewjam.HTTPRedirectBinding)
+	if endpoint != idpIssuer+"/saml/sso" || sp.GetSSOBindingLocation(crewjam.HTTPPostBinding) != idpIssuer+"/saml/sso" {
+		t.Fatal("SP could not discover both SSO bindings")
+	}
+	req, err := sp.MakeAuthenticationRequest(endpoint, crewjam.HTTPRedirectBinding, crewjam.HTTPPostBinding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirect, err := req.Redirect("", &sp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delivery := f.redirect(t, redirect.Query().Get("SAMLRequest"), "")
+	if _, err := sp.ParseXMLResponse(responseXML(t, delivery.Body.String()), []string{req.ID}, *acs); err != nil {
+		if invalid, ok := err.(*crewjam.InvalidResponseError); ok {
+			err = invalid.PrivateErr
+		}
+		t.Fatalf("SP rejected the response using published metadata: %v", err)
 	}
 }
 
