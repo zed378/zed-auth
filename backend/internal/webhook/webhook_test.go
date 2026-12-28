@@ -168,6 +168,7 @@ func TestWebhookEventType(t *testing.T) {
 		{"webhook.endpoint.created", "", false},
 		{"webhook.endpoint.updated", "", false},
 		{"webhook.endpoint.deleted", "", false},
+		{"webhook.endpoint.disabled", "", false},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.event), func(t *testing.T) {
