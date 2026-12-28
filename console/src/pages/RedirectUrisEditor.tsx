@@ -232,8 +232,8 @@ export function RedirectUrisEditor({ application, orgId, projectId, onClose }: {
           </Button>
         </div>
         {removed[kind] ? <p role="status" className="text-small text-text-secondary">
-          Removed {removed[kind]!.row.value}. <button type="button" onClick={() => undoRemoval(kind)}
-            className="font-medium underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">Undo removal</button>
+          Removed {removed[kind]!.row.value}. <button type="button" disabled={save.isPending} onClick={() => undoRemoval(kind)}
+            className="font-medium underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">Undo removal</button>
         </p> : null}
       </div>
     </fieldset>;

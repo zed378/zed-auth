@@ -176,7 +176,8 @@ function ProjectGrantsScope() {
           what="Project Grants"
           loadingLabel="Loading Project Grants"
           skeleton={<Table<Grant> caption="Project Grants" columns={columns} rows={[]}
-            rowKey={(grant) => grant.id} status="loading" what="Project Grants" />}
+            rowKey={(grant) => grant.id} status="loading" what="Project Grants"
+            actions={mayManage ? () => null : undefined} />}
           emptyAction={mayManage ? (
             <Button variant="primary" onClick={() => setCreating(true)}>Create the first grant</Button>
           ) : undefined}

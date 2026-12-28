@@ -329,11 +329,11 @@ Runs alongside Phases 0–5, not after them. **Foundation** tasks are phase-inde
 
 | ID | Task | Size | Status | Depends on |
 |---|---|---|---|---|
-| PF-48 | Component test suite | L | **WIP** — component state tests added, 920 tests pass; remaining pages open ([record](../MEMORY/records/2026-12-08-PF-batch2-hosted-screens.md)) | Track A |
+| PF-48 | Component test suite | L | **WIP** — pages without tests covered, console calls checked against the API contract; disabled button without a reason still only warns ([record](../MEMORY/records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)) | Track A |
 | PF-49 | E2E suite for console flows | L | **WIP** — invite, route refusal and organization switching covered; console role gate inert (`BL-15`) ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) | Track D |
-| PF-50 | Accessibility CI and manual audit | L | TODO | Tracks D, E |
+| PF-50 | Accessibility CI and manual audit | L | **WIP** — axe in a real browser on every screen and hosted page, keyboard checks on three dialogs; manual and screen-reader audit open ([record](../MEMORY/records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)) | Tracks D, E |
 | PF-51 | Visual regression testing | M | **WIP** — workbench compared at four widths and two accents; open dialogs not captured, first CI run pending ([record](../MEMORY/records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md)) | Track A |
-| PF-52 | Frontend performance budget | M | **WIP** — console entry and per-route gzip budgets enforced in CI; datasets, layout shift, public site and device measurement open | Tracks D, F |
+| PF-52 | Frontend performance budget | M | **WIP** — console and public-site budgets in CI, large lists tested; landing page over its target, layout shift and device measurement open ([record](../MEMORY/records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md)) | Tracks D, F |
 | PF-53 | Frontend acceptance validation | M | TODO | all above |
 | PF-54 | Bilingual public site and self-hoster landing page | L | **WIP** — both locales build and site checks passed before screenshots; browser/breakpoint/keyboard review not done; `make` and production profile not covered; merged to `main` 2026-12-08 (`d8a0281`), not deployed ([record](../MEMORY/records/2026-12-04-PF-54-bilingual-public-site.md)) | P0-18; P5-17 for bootstrap guide acceptance |
 

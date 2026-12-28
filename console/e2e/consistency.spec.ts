@@ -62,11 +62,17 @@ test.describe("the API and the console show the same thing", () => {
 
     // **The direction that matters.** A console writing to somewhere the API
     // cannot see would pass every assertion above it.
-    const listed = await api<{ projects: { id: string; name: string }[] }>(
-      "GET",
-      `/v1/organizations/${organization.id}/projects?page_size=100`,
-    );
-    const found = listed.projects.find((entry) => entry.name === name);
+    // Every page: this suite leaves projects behind, and the list is oldest first.
+    let found: { id: string; name: string } | undefined;
+    let token = "";
+    do {
+      const listed = await api<{ projects: { id: string; name: string }[]; page_info?: { next_page_token?: string } }>(
+        "GET",
+        `/v1/organizations/${organization.id}/projects?page_size=100${token ? `&page_token=${encodeURIComponent(token)}` : ""}`,
+      );
+      found = listed.projects.find((entry) => entry.name === name);
+      token = listed.page_info?.next_page_token ?? "";
+    } while (!found && token);
     expect(found, `the API does not list a project the console created: ${name}`).toBeDefined();
 
     // Not cleaned up here, deliberately. Deleting a project needs ORG_OWNER

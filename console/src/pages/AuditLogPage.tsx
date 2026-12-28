@@ -189,7 +189,8 @@ export function AuditLogPage() {
           onClearFilter={clearFilters}
           skeleton={
             <Table<Event> caption="Audit events, newest first" columns={columns}
-              rows={[]} rowKey={(event) => event.id} status="loading" what="events" />
+              rows={[]} rowKey={(event) => event.id} status="loading" what="events"
+              actions={() => null} />
           }
         >
           <Table<Event>

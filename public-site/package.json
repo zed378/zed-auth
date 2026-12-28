@@ -14,7 +14,7 @@
     "api:generate": "docusaurus clean-api-docs all && docusaurus gen-api-docs all",
     "api:clean": "docusaurus clean-api-docs all",
     "docs:version": "docusaurus docs:version",
-    "check": "npm run check:i18n && npm run check:tokens && npm run check:contrast && npm run check:boundary && npm run typecheck && npm run build && npm run check:layout && npm run check:phase4-docs && npm run check:console-docs && npm run check:claims && npm run check:leak",
+    "check": "npm run check:i18n && npm run check:tokens && npm run check:contrast && npm run check:boundary && npm run typecheck && npm run build && npm run check:layout && npm run check:phase4-docs && npm run check:console-docs && npm run check:claims && npm run check:leak && node --test scripts/check-page-budget.test.mjs && node scripts/check-page-budget.mjs",
     "check:layout": "node scripts/check-layout.mjs",
     "check:tokens": "node scripts/check-brand-tokens.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
