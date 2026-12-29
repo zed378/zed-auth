@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProjectGrantsPage } from "./ProjectGrantsPage";
 import { AuthError } from "../lib/auth/oidc";
-import { clearToken, storeToken } from "../lib/auth/tokens";
+import { clearToken } from "../lib/auth/tokens";
 import { expectNoAxeViolations } from "../test/axe";
 import { renderScreen, signIn, stubApi } from "../test/harness";
 
@@ -242,10 +242,7 @@ describe("creating a grant", () => {
   it("says so when the ID is this organization's own", async () => {
     const own = "11111111-2222-4333-8444-555555555555";
     clearToken();
-    const payload = btoa(
-      JSON.stringify({ sub: "admin-1", org_id: own, roles: ["ORG_ADMIN"], exp: 2_000_000_000 }),
-    ).replace(/=+$/, "");
-    storeToken(`header.${payload}.signature`, 3600);
+    signIn(["ORG_ADMIN"], [own]);
     stub([]);
     const form = await openCreate();
 
@@ -384,9 +381,9 @@ describe("permission and accessibility", () => {
     expect(within(screen.getByRole("dialog")).getByLabelText("Organization ID")).toBeVisible();
   });
 
-  it("hides the management controls from a caller whose token does not carry the role", async () => {
+  it("hides the management controls from a caller without a manager role", async () => {
     clearToken();
-    signIn(["MEMBER"]);
+    signIn([]);
     stub([active]);
 
     renderScreen(<ProjectGrantsPage />, PATH, ROUTE);

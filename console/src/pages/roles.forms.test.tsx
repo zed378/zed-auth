@@ -140,6 +140,7 @@ describe("shared role forms", () => {
   });
 
   it("isolates drafts and late mutation completion across organization and project navigation", async () => {
+    signIn(["ORG_ADMIN"], ["org-1", "org-2"]);
     let complete: ((response: Response) => void) | undefined;
     vi.stubGlobal("fetch", async (request: Request) => {
       if (request.method === "POST") return new Promise<Response>((resolve) => { complete = resolve; });

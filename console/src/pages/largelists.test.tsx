@@ -7,6 +7,7 @@ import { ProjectGrantsPage } from "./ProjectGrantsPage";
 import { ProjectsPage } from "./ProjectsPage";
 import { RolesPage } from "./RolesPage";
 import { UsersPage } from "./UsersPage";
+import { RequireAuth } from "../app/RequireAuth";
 import { clearToken } from "../lib/auth/tokens";
 import { renderScreen, signIn, stubApi } from "../test/harness";
 
@@ -52,7 +53,7 @@ describe.each(lists)("$resource", ({ resource, page, row }) => {
         page_info: first && paginate ? { next_page_token: "opaque+cursor" } : {},
       } };
     });
-    renderScreen(page, "/projects/p1/roles", "/projects/:projectId/roles");
+    renderScreen(<RequireAuth requiredRoles={["ORG_ADMIN"]}>{page}</RequireAuth>, "/projects/p1/roles", "/projects/:projectId/roles");
     return requests;
   }
 
@@ -88,6 +89,8 @@ describe.each(lists)("$resource", ({ resource, page, row }) => {
 });
 
 async function expectSkeletonToMatch(loaded: string) {
+  // In the console, the guard resolves the actions column before the first table render.
+  await screen.findByRole("table", { busy: true });
   const skeleton = document.querySelectorAll<HTMLTableRowElement>('table[aria-busy="true"] tbody tr');
   expect(skeleton.length).toBeGreaterThan(0);
   const widths = Array.from(skeleton, (tr) => tr.cells.length);
@@ -111,6 +114,6 @@ it.each([
     if (pathname.endsWith("/roles")) return { status: 200, body: { roles: [] } };
     return { status: 200, body: { grants: [grant] } };
   });
-  renderScreen(page, path, route);
+  renderScreen(<RequireAuth requiredRoles={["ORG_ADMIN"]}>{page}</RequireAuth>, path, route);
   await expectSkeletonToMatch("Partner");
 });

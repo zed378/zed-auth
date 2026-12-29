@@ -17,7 +17,7 @@ import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import type { components } from "../lib/api/schema.gen";
 import { useOrgId, useProjectGrants, useProjects, useRoles } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 type Grant = components["schemas"]["ProjectGrant"];
 type Role = { key: string; display_name: string };
@@ -56,7 +56,7 @@ function ProjectGrantsScope() {
   const projects = useProjects(orgId);
   const grants = useProjectGrants(orgId, projectId ?? null);
   const roles = useRoles(orgId, projectId ?? null);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<Grant | null>(null);

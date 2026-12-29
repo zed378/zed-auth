@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../lib/auth/AuthProvider";
+import { useManagerRoles } from "../useManagerRoles";
 import { api } from "../../lib/api/client";
 import { ApiFailure, asFailure, PAGE_SIZE } from "../../lib/api/queries";
 import { useOrgContext } from "../../lib/org/OrgProvider";
@@ -10,7 +10,6 @@ import { ErrorState } from "../../components/states";
 import {
   buildSearchResults,
   fetchBoundedPages,
-  hasOrgAdminRole,
   isResourceIdQuery,
   type GlobalSearchResult,
 } from "./searchResults";
@@ -20,8 +19,8 @@ const LOADING_DELAY_MS = 200;
 
 /** Keyboard-reachable, permission-scoped console directory lookup (PF-14). */
 export function GlobalSearch() {
-  const { claims, hasRole, status } = useAuth();
-  const { orgId, switched } = useOrgContext();
+  const { organizations, hasRole } = useManagerRoles();
+  const { orgId } = useOrgContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -32,19 +31,16 @@ export function GlobalSearch() {
   const [active, setActive] = useState(0);
   const [slowQuery, setSlowQuery] = useState<string | null>(null);
 
-  const activeSubject = claims?.subject ?? null;
-  const canSearch = status === "authenticated" && hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER");
+  const canSearch = hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER");
 
   // Track the latest inputs so out-of-order responses or org switches cannot
   // commit stale data even when a transport ignores AbortSignal.
   const activeQueryRef = useRef(query);
   const activeOrgRef = useRef(orgId);
-  const activeSubjectRef = useRef(activeSubject);
   useEffect(() => {
     activeQueryRef.current = query;
     activeOrgRef.current = orgId;
-    activeSubjectRef.current = activeSubject;
-  }, [query, orgId, activeSubject]);
+  }, [query, orgId]);
 
   useEffect(() => {
     const trimmed = rawQuery.trim();
@@ -79,37 +75,9 @@ export function GlobalSearch() {
     if (open) input.current?.focus();
   }, [open]);
 
-  // Scope comes from the server (`GET /v1/me/organizations` requires only a
-  // valid token and returns the caller's administered organizations and roles).
-  const organizations = useQuery({
-    queryKey: ["global-search", "organizations", activeSubject],
-    enabled: open && canSearch && activeSubject !== null,
-    staleTime: 15_000,
-    queryFn: async ({ signal }) => {
-      const requestSubject = activeSubject;
-      return fetchBoundedPages(
-        async (token) => {
-          const { data, error, response } = await api.GET("/v1/me/organizations", {
-            params: { query: { page_size: PAGE_SIZE, ...(token === undefined ? {} : { page_token: token }) } },
-            signal,
-          });
-          if (error !== undefined) throw asFailure(error, response.status);
-          return { items: data.organizations, next: data.page_info?.next_page_token };
-        },
-        signal,
-        () => activeSubjectRef.current === requestSubject,
-      );
-    },
-  });
-
   const orgItems = useMemo(() => organizations.data?.items ?? [], [organizations.data]);
   const orgsComplete = organizations.data?.complete ?? true;
-  const activeOrg = useMemo(() => orgItems.find((organization) => organization.id === orgId), [orgItems, orgId]);
-  const canReadActiveOrg = canSearch && orgId !== null && (
-    !switched
-    || (claims?.roles?.includes("INSTANCE_OWNER") ?? false)
-    || (organizations.isSuccess && hasOrgAdminRole(activeOrg?.roles ?? []))
-  );
+  const canReadActiveOrg = canSearch && orgId !== null;
 
   const projects = useQuery({
     // Project lists have no server-side search parameter. Fetch only the

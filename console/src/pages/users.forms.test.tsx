@@ -105,7 +105,7 @@ describe("Users invitation form adoption", () => {
       return json({ users: [] });
     });
     await screen.findByRole("table", { name: "Users in this organization" });
-    await userEvent.click(screen.getByRole("button", { name: "Invite user" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Invite user" }));
     const email = screen.getByLabelText("Email address");
     await userEvent.type(email, "first@example.test");
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -150,7 +150,7 @@ describe("Users invitation form adoption", () => {
       return json({ users: [] });
     });
     await screen.findByRole("table", { name: "Users in this organization" });
-    await userEvent.click(screen.getByRole("button", { name: "Invite user" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Invite user" }));
     const email = screen.getByLabelText("Email address");
     await userEvent.type(email, "existing@example.test");
     await userEvent.click(screen.getByRole("button", { name: "Next" }));

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { ROUTE_PERMISSIONS } from "../src/app/permissions";
 import { expect as baseExpect, test, type SeededProject, type SeededUser } from "./fixtures";
+import { expectRefusedRoute } from "./refusedRoute";
 
 test.describe.configure({ timeout: 120_000 });
 const expect = baseExpect.configure({ timeout: 15_000 });
@@ -92,16 +93,15 @@ async function checkRoutes(page: Page, user: SeededUser, project: SeededProject,
     for (const [path, [heading, read]] of Object.entries(cases)) {
       await test.step(path, async () => {
         const url = path.replace(":projectId", project.id).replace(":userId", user.id);
-        await page.goto(url);
         const title = page.getByRole("heading", { name: heading, exact: true, level: 1 });
         if (actor === "user") {
-          await expect(page.getByRole("heading", { name: "You do not have access to this" })).toBeVisible();
+          await expectRefusedRoute(page, url);
           await expect(page.getByRole("table")).toHaveCount(0);
           await expect(page.getByRole("main")).not.toContainText(project.name);
           await expect(page.getByRole("main")).not.toContainText(user.email);
-          // This heading comes from the API's refusal, not from RequireAuth:
-          // the console does not read the role claim the service issues.
+          await expect(title).toHaveCount(0);
         } else {
+          await page.goto(url);
           await expect(title).toBeVisible();
           await expect(page.getByRole("heading", { name: "You do not have access to this" })).toHaveCount(0);
           if (path === "/projects") await expect(page.getByRole("link", { name: project.name })).toBeVisible();

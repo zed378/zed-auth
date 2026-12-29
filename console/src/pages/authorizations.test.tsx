@@ -391,9 +391,9 @@ describe("the user detail Grants tab", () => {
 });
 
 describe("permission and accessibility", () => {
-  it("hides the granting controls from a caller whose token does not carry the role", async () => {
+  it("hides the granting controls from a caller without a manager role", async () => {
     clearToken();
-    signIn(["MEMBER"]);
+    signIn([]);
     stubAll({ grants: [{ user_id: "u1", project_id: "p1", role_keys: ["cashier"] }] });
 
     renderScreen(<AuthorizationsPage />, PATH, ROUTE);

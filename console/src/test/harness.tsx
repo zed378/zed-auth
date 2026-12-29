@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 
+import { api } from "../lib/api/client";
 import { AuthProvider } from "../lib/auth/AuthProvider";
 import { storeToken } from "../lib/auth/tokens";
 
@@ -27,9 +28,29 @@ const encode = (payload: Record<string, unknown>) =>
     .replace(/=+$/, "")}.signature`;
 
 /** Puts a token in storage so `AuthProvider` treats the session as established. */
-export function signIn(roles = ["ORG_ADMIN"]): void {
-  storeToken(encode({ sub: "admin-1", org_id: "org-1", roles, exp: 2_000_000_000 }), 3600);
+export function storeSession(roles: string[] = [], orgId = "org-1"): void {
+  storeToken(encode({ sub: "admin-1", org_id: orgId, exp: 2_000_000_000,
+    ...(roles.length > 0 && { "urn:authservice:manager_roles": roles }),
+  }), 3600);
 }
+
+// Page suites stub fetch for the page's own reads and writes. Answer the
+// separate directory request before those handlers count or consume it.
+let directory: Parameters<typeof api.use>[0];
+export function signIn(roles = ["ORG_ADMIN"], orgIds = ["org-1"]): void {
+  storeSession(roles, orgIds[0]);
+  const managers = roles.filter(role => ["ORG_OWNER", "ORG_ADMIN", "INSTANCE_OWNER"].includes(role));
+  const organizations = managers.length ? orgIds.map(id => ({ id, name: id, roles: managers })) : [];
+  if (directory) api.eject(directory);
+  directory = {
+    onRequest({ schemaPath }) {
+      if (schemaPath === "/v1/me/organizations") return Response.json({ organizations });
+    },
+  };
+  api.use(directory);
+}
+
+afterEach(() => { if (directory) api.eject(directory); });
 
 /**
  * Answers every API call with one canned body, or a failure.

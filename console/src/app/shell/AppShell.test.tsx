@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectNoAxeViolations } from "../../test/axe";
+import { signIn, stubApi } from "../../test/harness";
 import { AppShell } from "./AppShell";
 import { AppRoutes } from "../routes";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
@@ -139,11 +140,23 @@ describe("skip link", () => {
 });
 
 describe("navigation", () => {
+  function signInOwner() {
+    signIn(["ORG_OWNER"]);
+    stubApi(() => ({ status: 200, body: { grants: [] } }));
+  }
+
+  afterEach(() => {
+    clearToken();
+    vi.unstubAllGlobals();
+  });
+
   // docs/PLAN/06 § Information Architecture. The tree mirrors docs/PLAN/04's data model
   // on purpose, so this list changing is a signal that one of them moved.
-  it("renders the organization destinations from docs/PLAN/06", () => {
+  it("renders the organization destinations from docs/PLAN/06", async () => {
+    signInOwner();
     renderShell();
     const nav = screen.getByRole("navigation");
+    await within(nav).findByRole("link", { name: "Projects" });
 
     // Asserted on hrefs rather than accessible names. Names are the wrong key
     // here for two reasons: a link's name includes its phase badge, and
@@ -158,13 +171,15 @@ describe("navigation", () => {
       "/",
       "/projects",
       "/users",
+      "/granted-projects",
       "/policies",
       "/audit-log",
       "/settings",
     ]);
   });
 
-  it("gives every destination a visible label", () => {
+  it("gives every destination a visible label", async () => {
+    signInOwner();
     renderShell();
     const nav = screen.getByRole("navigation");
 
@@ -172,19 +187,22 @@ describe("navigation", () => {
       "Overview",
       "Projects",
       "Users",
+      "Granted Projects",
       "Policies",
       "Audit Log",
       "Settings",
     ]) {
-      expect(within(nav).getByText(label)).toBeVisible();
+      expect(await within(nav).findByText(label)).toBeVisible();
     }
   });
 
   // P3-13: a "P1" badge sat on Projects, Users, Policies and the Audit Log
   // long after all four shipped, each with the tooltip "Arrives in phase P1".
-  it("badges only the destinations that are not built", () => {
+  it("badges only the destinations that are not built", async () => {
+    signInOwner();
     renderShell();
     const nav = screen.getByRole("navigation");
+    await within(nav).findByRole("link", { name: "Projects" });
 
     const badged = within(nav)
       .getAllByRole("link")
@@ -195,17 +213,15 @@ describe("navigation", () => {
     expect(badged).toEqual([]);
   });
 
-  it("does not show the instance-owner section yet", () => {
-    // docs/PLAN/06 puts Instance administration behind INSTANCE_OWNER. The console
-    // cannot read a role claim until P1-03, and showing it to everyone
-    // meanwhile would teach the wrong thing about what the console is.
+  it("hides gated destinations from anonymous visitors", () => {
     const nav = renderShell().container.querySelector("nav")!;
-
+    expect(within(nav).getAllByRole("link")).toEqual([within(nav).getByRole("link", { name: "Overview" })]);
+    expect(within(nav).queryByRole("link", { name: "Granted Projects" })).not.toBeInTheDocument();
     expect(within(nav).queryByText(/instance/i)).toBeNull();
   });
 
   it("lets an org admin reach the first grant from the project tabs", async () => {
-    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", roles: ["ORG_ADMIN"] }))
+    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", "urn:authservice:manager_roles": ["ORG_ADMIN"] }))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     storeToken(`header.${payload}.signature`, 3600);
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -232,29 +248,28 @@ describe("navigation", () => {
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Policies" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Organizations" })).not.toBeInTheDocument();
-    clearToken();
-    vi.unstubAllGlobals();
   });
 
   it("offers the instance section to an instance owner", async () => {
-    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", roles: ["INSTANCE_OWNER"] }))
+    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1" }))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     storeToken(`header.${payload}.signature`, 3600);
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ organizations: [] })));
+    vi.stubGlobal("fetch", vi.fn(async (request: Request) => request.url.includes("/me/organizations")
+      ? Response.json({ organizations: [{ id: "org-2", name: "Other", roles: ["INSTANCE_OWNER"] }] })
+      : Response.json({ grants: [] })));
 
     renderShell();
     expect(await screen.findByRole("link", { name: "Organizations" })).toBeInTheDocument();
-    clearToken();
-    vi.unstubAllGlobals();
   });
 
-  it("derives the active link from the router and labels the collapsed tablet rail", () => {
+  it("derives the active link from the router and labels the collapsed tablet rail", async () => {
+    signInOwner();
     renderShell(<h1>Projects</h1>, ["/projects"]);
     const nav = screen.getByRole("navigation");
 
-    expect(within(nav).getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+    expect(await within(nav).findByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current", "page");
-    expect(within(nav).queryByRole("link", { name: "Granted Projects" })).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Granted Projects" })).not.toHaveAttribute("aria-current", "page");
   });
 
   it("lets tablet users expand and collapse the icon rail", async () => {
@@ -273,11 +288,13 @@ describe("navigation", () => {
   });
 
   it("reaches every navigation link by keyboard", async () => {
+    signInOwner();
     // docs/UI-UX/13: every interactive element is reachable and operable by
     // keyboard alone. Tabbing from the skip link should walk the whole nav.
     const user = userEvent.setup();
     renderShell();
 
+    await screen.findByRole("link", { name: "Projects" });
     const links = within(screen.getByRole("navigation")).getAllByRole("link");
 
     await user.tab(); // skip link
@@ -348,17 +365,19 @@ describe("the session bar", () => {
   });
 
   it("names the signed-in user and offers a way out", async () => {
-    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1", roles: ["ORG_ADMIN"] }))
+    const payload = btoa(JSON.stringify({ sub: "user-1", org_id: "org-1" }))
       .replace(/\+/g, "-")
       .replace(/\//g, "_")
       .replace(/=+$/, "");
     storeToken(`header.${payload}.signature`, 3600);
 
+    vi.stubGlobal("fetch", async () => Response.json({ organizations: [] }));
     renderShell();
 
     expect(await screen.findByText("user-1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /sign out/i })).toBeInTheDocument();
 
     clearToken();
+    vi.unstubAllGlobals();
   });
 });

@@ -19,7 +19,7 @@ import {
   useReceivedGrants,
   useUsers,
 } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 type Received = components["schemas"]["ReceivedGrant"];
 type Delegated = components["schemas"]["Grant"];
@@ -57,7 +57,7 @@ export function GrantedProjectsPage() {
 function GrantedProjectsScope() {
   const orgId = useOrgId();
   const grants = useReceivedGrants(orgId);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const [managing, setManaging] = useState<Received | null>(null);
 

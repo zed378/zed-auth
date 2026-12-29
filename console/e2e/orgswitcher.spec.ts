@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { expectRefusedRoute } from "./refusedRoute";
 import type { Page } from "@playwright/test";
 
 /**
@@ -63,26 +64,23 @@ test.describe("the organization switcher", () => {
     }
   });
 
-  test("an organization forced into the URL is refused by the service", async ({
+  test("an unlisted organization is refused before reading its projects", async ({
     page,
     admin,
     organization,
   }) => {
+    const issuer = process.env.E2E_AUTH_ISSUER;
+    const login = page.waitForResponse(r => r.url() === `${issuer}/oauth/token` && r.request().method() === "POST");
     await signIn(page, admin);
-
-    // An organization this caller holds nothing over. A well-formed id that
-    // the switcher would never offer, which is exactly the point: the refusal
-    // has to come from the service, not from the absence of a menu entry.
+    const { access_token } = await (await login).json();
     const forged = "00000000-0000-4000-8000-000000000000";
     expect(forged).not.toBe(organization.id);
 
-    await page.goto(`/projects?org=${forged}`);
-
-    // The console asked, and the API refused. Either rendering is correct —
-    // what must NOT happen is a list of projects.
-    await expect(
-      page.getByText(/do not have access|something went wrong/i).first(),
-    ).toBeVisible();
+    await expectRefusedRoute(page, `/projects?org=${forged}`);
+    const response = await page.request.get(`${issuer}/v1/organizations/${forged}/projects`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+    expect([403, 404]).toContain(response.status());
 
     // And the chrome says why, rather than leaving somebody to read an error
     // state and wonder what broke. This is the switcher reporting server-side
@@ -95,12 +93,7 @@ test.describe("the organization switcher", () => {
     // Nothing from the caller's own organization leaked into a context they
     // are not in. A console that quietly fell back to the token's organization
     // on a refusal would look like it worked.
-    //
-    // The create button is NOT asserted hidden: it is gated on the token's
-    // manager-role claim, which is a property of the caller rather than of the
-    // context, and the API refuses the POST regardless — a hidden button was
-    // never the control (`docs/UI-UX/08` § Cross-Screen Requirements). What
-    // matters is that no project of theirs is listed here.
+    await expect(page.getByRole("button", { name: /(?:new|create).*project/i })).toHaveCount(0);
     await expect(page.getByRole("table")).toBeHidden();
   });
 
@@ -111,8 +104,9 @@ test.describe("the organization switcher", () => {
     await signIn(page, admin);
 
     const forged = "00000000-0000-4000-8000-000000000000";
-    await page.goto(`/projects?org=${forged}`);
+    await expectRefusedRoute(page, `/projects?org=${forged}`);
     await page.reload();
+    await expect(page.getByRole("heading", { name: "You do not have access to this" })).toBeVisible();
 
     // Step 5 in its least comfortable form: the URL is the context, so a
     // refresh lands in the same place — including a place the service refuses.

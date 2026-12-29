@@ -77,7 +77,7 @@ describe("loading, empty, error, and permission-denied states", () => {
 
   it("shows an explicit empty state when no active organization is selected", () => {
     clearToken();
-    const payload = btoa(JSON.stringify({ sub: "owner-1", roles: ["ORG_OWNER"], exp: 2_000_000_000 }))
+    const payload = btoa(JSON.stringify({ sub: "owner-1", exp: 2_000_000_000 }))
       .replace(/\+/g, "-")
       .replace(/\//g, "_")
       .replace(/=+$/, "");
@@ -131,13 +131,13 @@ describe("loading, empty, error, and permission-denied states", () => {
     expect(calls).toBe(2);
   });
 
-  it("denies access without retry when the caller lacks ORG_OWNER or INSTANCE_OWNER", () => {
+  it("denies access without retry when the caller lacks ORG_OWNER or INSTANCE_OWNER", async () => {
     signIn(["ORG_ADMIN"]);
     stubApi(() => ({ status: 200, body: baseOrg }));
 
     renderScreen(<OrganizationSettingsPage />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/do not have access/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/do not have access/i);
     expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Organization name")).not.toBeInTheDocument();
   });

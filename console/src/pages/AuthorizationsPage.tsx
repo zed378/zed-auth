@@ -11,7 +11,7 @@ import { CollectionStateBoundary, PermissionDeniedState, Skeleton } from "../com
 import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { useOrgId, useProjects, useRoles, useUserGrants, useUsers } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 import { useDebounced } from "../lib/useDebounced";
 
 type User = { id: string; email: string; status: string; display_name?: string | null };
@@ -42,7 +42,7 @@ export function AuthorizationsPage() {
 function ScopedAuthorizationsPage({ orgId, projectId }: { orgId: string | null; projectId: string | null }) {
   const projects = useProjects(orgId);
   const roles = useRoles(orgId, projectId ?? null);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const [typed, setTyped] = useState("");
   const [selected, setSelected] = useState<User | null>(null);

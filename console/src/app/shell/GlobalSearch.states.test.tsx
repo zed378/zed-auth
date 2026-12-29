@@ -7,9 +7,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GlobalSearch } from "./GlobalSearch";
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { clearToken } from "../../lib/auth/tokens";
-import { signIn } from "../../test/harness";
+import { storeSession } from "../../test/harness";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
+const organizations = [{ id: "org-1", name: "Acme", roles: ["ORG_ADMIN"] }];
 const failure = (status = 500) => json({ error: { code: "SERVER_ERROR", message: "Private service detail" } }, status);
 
 function mount() {
@@ -21,6 +22,7 @@ function mount() {
 }
 
 async function search() {
+  await screen.findByRole("button", { name: "Search" });
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   const input = await screen.findByRole("combobox");
   fireEvent.change(input, { target: { value: "billing" } });
@@ -32,14 +34,14 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubEnv("VITE_AUTH_CLIENT_ID", "console-test-client");
   vi.stubEnv("VITE_AUTH_ISSUER", "https://auth.example.test");
-  signIn();
+  storeSession();
 });
 
 describe("Global Search shared failure recovery", () => {
   it("announces a definitive error even while another directory is still loading", async () => {
     let finishUsers!: (response: Response) => void;
     vi.stubGlobal("fetch", async (request: Request) => {
-      if (request.url.includes("/me/organizations")) return json({ organizations: [] });
+      if (request.url.includes("/me/organizations")) return json({ organizations });
       if (request.url.includes("/projects")) return failure();
       return new Promise<Response>((resolve) => { finishUsers = resolve; });
     });
@@ -57,7 +59,7 @@ describe("Global Search shared failure recovery", () => {
     const requests: string[] = [];
     vi.stubGlobal("fetch", async (request: Request) => {
       requests.push(new URL(request.url).pathname);
-      if (request.url.includes("/me/organizations")) return json({ organizations: [] });
+      if (request.url.includes("/me/organizations")) return json({ organizations });
       if (request.url.includes("/projects")) return fail ? failure() : json({ projects: [{ id: "p1", name: "Billing" }] });
       return json({ users: [] });
     });
@@ -77,7 +79,7 @@ describe("Global Search shared failure recovery", () => {
   it("replaces stale matches with permission guidance without exposing server detail or retry", async () => {
     let deny = false;
     vi.stubGlobal("fetch", async (request: Request) => {
-      if (request.url.includes("/me/organizations")) return json({ organizations: [] });
+      if (request.url.includes("/me/organizations")) return json({ organizations });
       if (request.url.includes("/projects")) return deny ? failure(403) : json({ projects: [{ id: "p1", name: "Billing private project" }] });
       return json({ users: [] });
     });
@@ -94,7 +96,7 @@ describe("Global Search shared failure recovery", () => {
 
   it("offers connection recovery after a network failure", async () => {
     vi.stubGlobal("fetch", async (request: Request) => {
-      if (request.url.includes("/me/organizations")) return json({ organizations: [] });
+      if (request.url.includes("/me/organizations")) return json({ organizations });
       if (request.url.includes("/projects")) throw new TypeError("Failed to fetch");
       return json({ users: [] });
     });

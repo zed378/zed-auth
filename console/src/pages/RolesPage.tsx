@@ -21,7 +21,7 @@ import {
   isValidRoleKey,
 } from "../lib/api/patterns.gen";
 import { useOrgId, useProjects, useRoles } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 type Role = {
   id: string;
@@ -62,7 +62,7 @@ export function RolesPage() {
 function RolesInProject({ orgId, projectId }: { orgId: string | null; projectId: string | null }) {
   const projects = useProjects(orgId);
   const roles = useRoles(orgId, projectId ?? null);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Role | null>(null);

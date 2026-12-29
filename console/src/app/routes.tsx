@@ -34,7 +34,7 @@ function RouteLoading() {
  * Routes, matching docs/PLAN/06-FRONTEND-ARCHITECTURE.md § Information Architecture.
  *
  * Every application route is wrapped in RequireAuth, so a route the user's
- * claims do not permit is genuinely unreachable by typing its URL rather than
+ * roles do not permit is genuinely unreachable by typing its URL rather than
  * merely absent from the navigation (docs/UI-UX/08 § Cross-Screen
  * Requirements). That is a user-experience property: the API enforces every
  * permission independently regardless (docs/PLAN/08, docs/SECURITY/02 §2-§3),

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,13 +11,13 @@ import { GlobalSearch } from "./GlobalSearch";
 import { SEARCH_MAX_PAGES } from "./searchResults";
 
 const token = (roles: string[] | null = ["ORG_ADMIN"]) => `header.${btoa(JSON.stringify({
-  sub: "user-1", org_id: "org-1", ...(roles === null ? {} : { roles }), exp: 2_000_000_000,
+  sub: "user-1", org_id: "org-1", ...(roles === null ? {} : { "urn:authservice:manager_roles": roles }), exp: 2_000_000_000,
 })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.signature`;
 
 function renderSearch(roles: string[] | null = ["ORG_ADMIN"], initialEntries = ["/users"]) {
   storeToken(token(roles), 3600);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>
+  const view = render(<QueryClientProvider client={client}>
     <MemoryRouter initialEntries={initialEntries}>
       <AuthProvider>
         <OrgProvider>
@@ -27,6 +27,7 @@ function renderSearch(roles: string[] | null = ["ORG_ADMIN"], initialEntries = [
       </AuthProvider>
     </MemoryRouter>
   </QueryClientProvider>);
+  return { ...view, client };
 }
 
 function LocationProbe() {
@@ -85,6 +86,7 @@ describe("global search", () => {
   it("opens from Ctrl+K, groups matches, supports arrow and Enter selection", async () => {
     const user = userEvent.setup();
     renderSearch();
+    await screen.findByRole("button", { name: "Search" });
     await user.keyboard("{Control>}k{/Control}");
 
     const input = await screen.findByRole("combobox", { name: "Search organizations, projects, and users" });
@@ -102,6 +104,7 @@ describe("global search", () => {
   it("ignores Enter while the shown results belong to an earlier query", async () => {
     const user = userEvent.setup();
     renderSearch();
+    await screen.findByRole("button", { name: "Search" });
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = await screen.findByRole("combobox");
     await user.type(input, "billing");
@@ -114,15 +117,16 @@ describe("global search", () => {
   });
 
   it("keeps ordinary signed-in users out of directory search", async () => {
-    renderSearch(["PROJECT_OWNER"]);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ organizations: [] })));
+    const { client } = renderSearch(["PROJECT_OWNER"]);
+    await waitFor(() => expect(client.isFetching()).toBe(0));
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
+    expect(requestedPaths()).toEqual(["/v1/me/organizations"]);
   });
 
   it("derives directory endpoint scope from the server and never calls org endpoints the caller does not administer", async () => {
-    const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
       if (url.pathname === "/v1/me/organizations") {
@@ -132,12 +136,12 @@ describe("global search", () => {
     }));
 
     // Caller switched to org-2 in the URL, but server says they only administer org-1.
-    renderSearch(["ORG_ADMIN"], ["/users?org=org-2"]);
-    await user.click(screen.getByRole("button", { name: "Search" }));
-    await user.type(await screen.findByRole("combobox"), "billing");
-
-    expect(await screen.findByText("No matching resources.")).toBeInTheDocument();
-    expect(within(screen.getByRole("dialog")).queryByText(/forbidden|not found|permission denied|org-2/i)).not.toBeInTheDocument();
+    const { client } = renderSearch(["ORG_ADMIN"], ["/users?org=org-2"]);
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(/forbidden|not found|permission denied/i)).toBeNull();
     const paths = requestedPaths();
     expect(paths).toContain("/v1/me/organizations");
     expect(paths).not.toContain("/v1/organizations");
@@ -147,6 +151,7 @@ describe("global search", () => {
   it("scopes identifier lookups to the active org and does not distinguish forbidden from absent", async () => {
     const user = userEvent.setup();
     renderSearch();
+    await screen.findByRole("button", { name: "Search" });
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     await user.type(await screen.findByRole("combobox"), "123e4567-e89b-42d3-a456-426614174000");
 
@@ -192,7 +197,7 @@ describe("global search", () => {
     }));
 
     renderSearch();
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.click(await screen.findByRole("button", { name: "Search" }));
     const input = await screen.findByRole("combobox");
     await user.type(input, "billing");
 
@@ -232,8 +237,9 @@ describe("global search", () => {
       return Response.json({ error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 });
     }));
 
-    vi.useFakeTimers();
     renderSearch();
+    await screen.findByRole("button", { name: "Search" });
+    vi.useFakeTimers();
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = screen.getByRole("combobox");
 
@@ -302,8 +308,9 @@ describe("global search", () => {
       return Response.json({ error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 });
     }));
 
-    vi.useFakeTimers();
     renderSearch();
+    await screen.findByRole("button", { name: "Search" });
+    vi.useFakeTimers();
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = screen.getByRole("combobox");
 
@@ -355,7 +362,7 @@ describe("global search", () => {
     }));
 
     renderSearch();
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.click(await screen.findByRole("button", { name: "Search" }));
     const input = await screen.findByRole("combobox");
     await user.type(input, "billing");
 
@@ -370,7 +377,7 @@ describe("global search", () => {
   it("dismisses with Escape and returns focus to the opener", async () => {
     const user = userEvent.setup();
     renderSearch();
-    const opener = screen.getByRole("button", { name: "Search" });
+    const opener = await screen.findByRole("button", { name: "Search" });
     await user.click(opener);
     expect(screen.getByRole("combobox")).toHaveFocus();
     await user.keyboard("{Escape}");
@@ -381,7 +388,7 @@ describe("global search", () => {
   it("reports the results popup as expanded while the search dialog is open", async () => {
     const user = userEvent.setup();
     renderSearch();
-    const opener = screen.getByRole("button", { name: "Search" });
+    const opener = await screen.findByRole("button", { name: "Search" });
     await user.click(opener);
 
     const input = screen.getByRole("combobox");
@@ -394,6 +401,7 @@ describe("global search", () => {
   it("passes automated WCAG 2.1 AA checks across closed, empty, and result states", async () => {
     const user = userEvent.setup();
     const { container } = renderSearch();
+    await screen.findByRole("button", { name: "Search" });
     await expectNoAxeViolations(container);
 
     await user.click(screen.getByRole("button", { name: "Search" }));

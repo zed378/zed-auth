@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api, queryKeys } from "./client";
 import { queryStaleTime } from "./queryPolicy";
+import { useAuth } from "../auth/AuthProvider";
 import { useOrgContext } from "../org/OrgProvider";
 
 /**
@@ -79,21 +80,22 @@ export function useOrgId(): string | null {
  * context they are in, and re-fetching it on every switch would make the
  * switcher empty itself the moment it is used.
  */
-export function useAdministeredOrganizations(enabled: boolean) {
+export function useAdministeredOrganizations() {
+  const { claims } = useAuth();
   return useQuery({
-    queryKey: [...queryKeys.administered],
+    queryKey: [...queryKeys.administered, claims?.subject],
     staleTime: queryStaleTime.directory,
-    enabled,
-    queryFn: async () => {
-      const all = await collectPages(async (token) => {
-        const { data, error, response } = await api.GET("/v1/me/organizations", {
-          params: { query: { page_size: PAGE_SIZE, ...tokenParam(token) } },
-        });
-        if (error !== undefined) throw asFailure(error, response.status);
-        return { items: data.organizations, next: data.page_info?.next_page_token };
+    // Drop the directory when the last observer leaves the signed-in session.
+    gcTime: 0,
+    enabled: claims !== null,
+    queryFn: ({ signal }) => collectPages(async (token) => {
+      const { data, error, response } = await api.GET("/v1/me/organizations", {
+        params: { query: { page_size: PAGE_SIZE, ...tokenParam(token) } },
+        signal,
       });
-      return all.items;
-    },
+      if (error !== undefined) throw asFailure(error, response.status);
+      return { items: data.organizations, next: data.page_info?.next_page_token };
+    }),
   });
 }
 
