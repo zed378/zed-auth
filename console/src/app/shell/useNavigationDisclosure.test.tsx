@@ -8,13 +8,14 @@ import { useNavigationDisclosure } from "./useNavigationDisclosure";
 
 const org = vi.hoisted(() => ({ orgId: "a" }));
 vi.mock("../../lib/org/OrgProvider", () => ({ useOrgContext: () => org }));
+vi.mock("../../lib/auth/AuthProvider", () => ({ useAuth: () => ({ claims: { subject: "caller" } }) }));
 
 afterEach(() => vi.unstubAllGlobals());
 
 function renderDisclosure() {
   org.orgId = "a";
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(queryKeys.administered, [{ id: "a", roles: ["ORG_ADMIN"] }]);
+  client.setQueryData([...queryKeys.administered, "caller"], { items: [{ id: "a", roles: ["ORG_ADMIN"] }], complete: true });
   const hook = renderHook(useNavigationDisclosure, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>

@@ -13,7 +13,7 @@ import { CollectionStateBoundary } from "../components/states";
 import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { useOrgId, useProjects } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 type Project = { id: string; name: string; created_at: string };
 
@@ -35,7 +35,7 @@ function ProjectsInOrganization({ orgId }: { orgId: string | null }) {
   const [deleting, setDeleting] = useState<Project | null>(null);
   const [search, setSearch] = useState("");
   const [creatingOrg, setCreatingOrg] = useState<string | null>(null);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const all = (projects.data ?? []) as Project[];
   const rows = all.filter((project) => project.name.toLowerCase().includes(search.toLowerCase()));

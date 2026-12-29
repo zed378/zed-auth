@@ -317,9 +317,9 @@ describe("deleting a role", () => {
 });
 
 describe("permission and accessibility", () => {
-  it("hides the management controls from a caller whose token does not carry the role", async () => {
+  it("hides the management controls from a caller without a manager role", async () => {
     clearToken();
-    signIn(["MEMBER"]);
+    signIn([]);
     stubRoles([cashier]);
 
     renderScreen(<RolesPage />, PATH, ROUTE);

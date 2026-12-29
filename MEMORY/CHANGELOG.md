@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-29 - PF-49: the console role gate works with real tokens
+
+- The console reads manager roles from the API per organization; refused screens no longer load or send requests ([record](./records/2026-12-29-PF-49-BL-15-console-role-gate.md)).
+
 ### 2026-12-29 - P0-14: staging synced with `bfcb2b4`
 
 - Backend, console and public site updated, including the SAML signing fix; no migration ([record](./records/2026-12-29-P0-14-staging-sync-bfcb2b4.md)).

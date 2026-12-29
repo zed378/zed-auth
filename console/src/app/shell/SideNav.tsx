@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
-import { useAuth } from "../../lib/auth/AuthProvider";
 import { routePermission, type ProtectedRoute } from "../permissions";
 import { discloseAdvancedItems } from "./navigationDisclosure";
 import { useNavigationDisclosure } from "./useNavigationDisclosure";
@@ -17,8 +16,6 @@ interface NavItem {
 }
 
 interface NavSection {
-  /** Not advertised to a visitor without a session. */
-  signedInOnly?: boolean;
   label?: string;
   items: NavItem[];
 }
@@ -43,7 +40,6 @@ const SECTIONS: NavSection[] = [
   },
   {
     label: "Instance",
-    signedInOnly: true,
     items: [{ label: "Organizations", to: "/instance/organizations", icon: "M4 6h16v12H4z M8 10h8 M8 14h5" }],
   },
 ];
@@ -55,16 +51,12 @@ const SECTIONS: NavSection[] = [
  */
 export function SideNav() {
   const [expandedAtTablet, setExpandedAtTablet] = useState(false);
-  const { claims, hasRole } = useAuth();
   const disclosure = useNavigationDisclosure();
   const sections = SECTIONS.map((section) => ({
     ...section,
     items: discloseAdvancedItems(section.items, disclosure).filter((item) => {
       const requiredRoles = routePermission(item.to as ProtectedRoute).requiredRoles;
-      // Without a session there are no roles to filter by; the route guard
-      // answers every link with the sign-in screen.
-      if (claims === null) return !section.signedInOnly;
-      return requiredRoles.length === 0 || hasRole(...requiredRoles);
+      return requiredRoles.length === 0 || requiredRoles.some(role => disclosure.managerRoles.has(role));
     }),
   })).filter((section) => section.items.length > 0);
 

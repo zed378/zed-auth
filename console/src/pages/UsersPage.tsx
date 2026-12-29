@@ -13,7 +13,7 @@ import { CollectionStateBoundary } from "../components/states";
 import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { useOrgId, useProjects, useUsers } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 type User = {
   id: string;
@@ -37,7 +37,7 @@ export function UsersPage() {
   const [search, setSearch] = useState("");
   const users = useUsers(orgId, search);
   const [invitingOrg, setInvitingOrg] = useState<string | null>(null);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const all = (users.data?.items ?? []) as User[];
   const complete = users.data?.complete ?? true;

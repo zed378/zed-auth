@@ -1,20 +1,27 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "../lib/auth/AuthProvider";
 import { beginLogin, completeLogin, type Config } from "../lib/auth/oidc";
 import { clearToken, storeToken } from "../lib/auth/tokens";
+import { OrgProvider } from "../lib/org/OrgProvider";
 import { CallbackPage } from "../pages/CallbackPage";
 import { RequireAuth } from "./RequireAuth";
 
 const config: Config = { issuer: location.origin, clientId: "console", redirectUri: location.origin + "/auth/callback", silentRedirectUri: location.origin + "/auth/silent", scope: "openid" };
 const destination = "/projects/p-1/roles?org=other&filter=admin#assignments";
-const token = "header." + btoa(JSON.stringify({ sub: "user", org_id: "home", roles: ["ORG_OWNER"] })) + ".signature";
+const token = "header." + btoa(JSON.stringify({ sub: "user", org_id: "home" })) + ".signature";
 beforeEach(() => {
   clearToken();
   sessionStorage.clear();
   vi.stubEnv("VITE_AUTH_CLIENT_ID", "console");
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ access_token: token, expires_in: 300 }), { status: 200 })));
+  vi.stubGlobal("fetch", vi.fn(async (request: Request) => {
+    if (request instanceof Request && new URL(request.url).pathname === "/v1/me/organizations") {
+      return Response.json({ organizations: [{ id: "other", name: "Other", roles: ["ORG_OWNER"] }] });
+    }
+    return Response.json({ access_token: token, expires_in: 300 });
+  }));
 });
 afterEach(() => {
   clearToken();
@@ -37,10 +44,10 @@ function Destination() {
   return <><p>{here.pathname + here.search + here.hash}</p><button onClick={() => void renew()}>Renew</button></>;
 }
 function App({ entry = destination }: { entry?: string }) {
-  return <MemoryRouter initialEntries={[entry]}><AuthProvider><Routes>
+  return <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[entry]}><AuthProvider><OrgProvider><Routes>
     <Route path="/auth/callback" element={<CallbackPage />} />
     <Route path="*" element={<RequireAuth requiredRoles={["ORG_OWNER"]}><Destination /></RequireAuth>} />
-  </Routes></AuthProvider></MemoryRouter>;
+  </Routes></OrgProvider></AuthProvider></MemoryRouter></QueryClientProvider>;
 }
 it("keeps the full deep link across startup renewal, mid-session renewal and refresh", async () => {
   window.history.replaceState(null, "", destination);
@@ -60,6 +67,7 @@ it("keeps the full deep link across startup renewal, mid-session renewal and ref
 it("restores the destination after failed renewal and an interactive callback page load", async () => {
   storeToken(token, 300);
   const view = render(<App />);
+  await screen.findByText(destination);
   await act(async () => { screen.getByRole("button", { name: "Renew" }).click(); });
   await answerRenewal("login_required");
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();

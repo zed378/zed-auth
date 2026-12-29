@@ -938,7 +938,19 @@ validation finishes. [Remediation record](../MEMORY/records/2026-11-25-BL-11-dep
 
 ---
 
+### BL-16 — Project-scoped owners have no console screens
+
+**Found**: 2026-12-29 while deciding `BL-15`. **Affects**: `PROJECT_OWNER`, `PROJECT_GRANT_OWNER`.
+
+The API lets a project owner manage roles and grants in their project, and a grant owner manage user grants. The console asks for an organization role on those screens, `GET /v1/me/organizations` does not list project-scoped roles, and no API assigns `PROJECT_OWNER` (`PG-31`).
+
+**Fix**: after there is a way to assign the role, give these owners a way to find their project and open only the screens the API allows.
+
+---
+
 ### BL-15 — The console's role gate has no effect with real tokens
+
+**Fixed 2026-12-29** (not deployed): roles come from `GET /v1/me/organizations`; project-scoped owners are `BL-16` ([record](../MEMORY/records/2026-12-29-PF-49-BL-15-console-role-gate.md)).
 
 **Found**: 2026-12-15 by `PF-49`. **Affects**: `RequireAuth`, navigation and every control that asks `hasRole`. Not a security hole: the API refuses every request independently, which the same test confirms.
 

@@ -15,6 +15,7 @@ import { ApiFailure, asFailure, useMyMfa, useUserMfa } from "../lib/api/queries"
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import type { components } from "../lib/api/schema.gen";
 import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 import { authConfig } from "../lib/auth/config";
 import { signedInWithin } from "../lib/auth/oidc";
 
@@ -45,7 +46,7 @@ export function MfaTab({ orgId, userId }: { orgId: string | null; userId: string
 // --- somebody else's ------------------------------------------------------------------------
 
 function MemberFactors({ orgId, userId }: { orgId: string | null; userId: string }) {
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
   const queryClient = useQueryClient();
   const factors = useUserMfa(orgId, userId, true);
   const [resetting, setResetting] = useState(false);

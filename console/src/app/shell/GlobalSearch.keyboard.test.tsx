@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../../lib/auth/AuthProvider";
 import { clearToken } from "../../lib/auth/tokens";
-import { signIn } from "../../test/harness";
+import { storeSession } from "../../test/harness";
 import { GlobalSearch } from "./GlobalSearch";
 
 function LocationProbe() {
@@ -18,6 +18,7 @@ async function search() {
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/users"]}><AuthProvider>
     <GlobalSearch /><LocationProbe />
   </AuthProvider></MemoryRouter></QueryClientProvider>);
+  await screen.findByRole("button", { name: "Search" });
   fireEvent.keyDown(window, { key: "k", ctrlKey: true });
   const input = await screen.findByRole("combobox");
   fireEvent.change(input, { target: { value: "billing" } });
@@ -28,11 +29,11 @@ async function search() {
 beforeEach(() => {
   sessionStorage.clear();
   clearToken();
-  signIn();
+  storeSession();
   vi.stubEnv("VITE_AUTH_CLIENT_ID", "console-test-client");
   vi.stubEnv("VITE_AUTH_ISSUER", "https://auth.example.test");
   vi.stubGlobal("fetch", async (request: Request) => {
-    if (request.url.includes("/me/organizations")) return Response.json({ organizations: [] });
+    if (request.url.includes("/me/organizations")) return Response.json({ organizations: [{ id: "org-1", name: "Acme", roles: ["ORG_ADMIN"] }] });
     if (request.url.includes("/projects")) return Response.json({ projects: [{ id: "p1", name: "Billing project" }] });
     return Response.json({ users: [{ id: "u1", display_name: "Billing person", email: "billing@example.test" }] });
   });

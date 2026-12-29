@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 
+import { ErrorState } from "../components/states";
 import { useAuth } from "../lib/auth/AuthProvider";
 import { SignInPage } from "../pages/SignInPage";
 import type { ManagerRole } from "./permissions";
+import { useManagerRoles } from "./useManagerRoles";
 
 /**
  * A route that needs a session, and optionally a role (P1-21).
  *
  * **This is a user-experience feature, not a control.** `docs/UI-UX/08`
- * § Cross-Screen Requirements asks that a route the user's claims do not
+ * § Cross-Screen Requirements asks that a route the user's roles do not
  * permit be genuinely unreachable rather than merely hidden — which this
  * does — and `docs/PLAN/08` is equally clear that the API enforces every
  * permission independently. Somebody who edits their token, or the guard, or
@@ -23,7 +25,7 @@ export function RequireAuth({
   /** Any one of these API manager roles is enough. */
   requiredRoles?: readonly ManagerRole[];
 }) {
-  const { status, error, hasRole } = useAuth();
+  const { status, error, claims } = useAuth();
 
   if (status === "restoring") {
     // The token lives only in memory (ADR-019), so a reload always passes
@@ -49,19 +51,39 @@ export function RequireAuth({
     );
   }
 
-  if (status === "anonymous") {
+  if (status === "anonymous" || claims === null) {
     return <SignInPage />;
   }
 
-  if (requiredRoles !== undefined && requiredRoles.length > 0 && !hasRole(...requiredRoles)) {
-    // Not a redirect and not a 404. The user is signed in and this page exists;
-    // saying so plainly is more useful than pretending it does not, and the
-    // API would refuse the data anyway.
+  if (!requiredRoles?.length) return <>{children}</>;
+  return <RequireRole requiredRoles={requiredRoles}>{children}</RequireRole>;
+}
+
+function RequireRole({ children, requiredRoles }: { children: ReactNode; requiredRoles: readonly ManagerRole[] }) {
+  const { organizations, hasRole } = useManagerRoles();
+  if (organizations.isPending) {
     return (
-      <main className="card">
+      <div className="card" role="status" aria-busy="true">
+        <h1>Loading</h1>
+        <p>Checking your permissions.</p>
+      </div>
+    );
+  }
+  if (organizations.isLoadingError) {
+    return (
+      <ErrorState
+        kind={organizations.error instanceof TypeError ? "network" : "server"}
+        detail="We couldn't check your permissions."
+        onRetry={() => void organizations.refetch()}
+      />
+    );
+  }
+  if (!hasRole(...requiredRoles)) {
+    return (
+      <div className="card">
         <h1>You do not have access to this</h1>
-        <p>Your account does not carry the manager permission this screen needs.</p>
-      </main>
+        <p>Your role does not allow access to this screen.</p>
+      </div>
     );
   }
 

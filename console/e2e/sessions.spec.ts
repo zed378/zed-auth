@@ -17,7 +17,7 @@ test.describe("revoking a lost device's session", () => {
 
     const here = await (await browser.newContext()).newPage();
     await signIn(here, user);
-    await here.goto(`/users/${user.id}?tab=sessions`);
+    await here.goto("/account");
 
     const rows = here.getByRole("table", { name: "Where you are signed in" }).getByRole("row");
     const current = rows.filter({ hasText: "This device" });
@@ -40,19 +40,15 @@ test.describe("revoking a lost device's session", () => {
     await expect(here.getByRole("button", { name: /sign out/i })).toBeVisible();
   });
 
-  // At the NARROWEST width the console serves. Below 768px the console shows
-  // "this screen is too narrow" by design (docs/UI-UX/12): it is a desktop
-  // tool, and the one screen that must work on a phone is P3-12's personal
-  // settings, which reuses this tab. The phone-width check belongs there, and
-  // P3-12's card carries it — asserting it here would test a screen that
-  // deliberately does not render.
+  // At tablet width, on the account screen: a member with no manager role
+  // manages their sessions there, not on the organization's user routes.
   test("the revoke target is a usable tap target at the narrowest supported width", async ({ browser, user }) => {
     const other = await (await browser.newContext()).newPage();
     await signIn(other, user);
 
     const tablet = await (await browser.newContext({ viewport: { width: 768, height: 1024 } })).newPage();
     await signIn(tablet, user);
-    await tablet.goto(`/users/${user.id}?tab=sessions`);
+    await tablet.goto("/account");
 
     const button = tablet.getByRole("button", { name: /^Revoke session on / }).first();
     await expect(button).toBeVisible();

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { matchPath, useLocation } from "react-router-dom";
 
 import { Skeleton } from "../../components/states";
 import { InlineErrorBanner } from "../../components/Supporting";
-import { useAdministeredOrganizations, useOrganization } from "../../lib/api/queries";
+import { useOrganization } from "../../lib/api/queries";
+import { useManagerRoles } from "../useManagerRoles";
 import { useOrgContext } from "../../lib/org/OrgProvider";
-
-type Administered = { id: string; name: string; roles: string[] };
 
 /**
  * The organization switcher (P2-13, `docs/UI-UX/08` § Organization switcher).
@@ -31,8 +31,11 @@ export function OrgSwitcher() {
   const { orgId, homeOrgId, switched, switchTo } = useOrgContext();
 
   // Only asked for once signed in. Before that there is no caller to describe.
-  const administered = useAdministeredOrganizations(homeOrgId !== null);
-  const current = useOrganization(orgId);
+  const { organizations: administered, hasRole } = useManagerRoles();
+  // Never request the gated screen's own data as a fallback for its header.
+  const { pathname } = useLocation();
+  const detailScreen = matchPath("/settings", pathname) || matchPath("/policies", pathname);
+  const current = useOrganization(administered.isLoadingError && !detailScreen ? orgId : null);
 
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
@@ -43,7 +46,7 @@ export function OrgSwitcher() {
 
   // Memoised because `?? []` is a fresh array every render, which would make
   // the filter below recompute whether or not anything changed.
-  const options = useMemo(() => (administered.data ?? []) as Administered[], [administered.data]);
+  const options = useMemo(() => administered.data?.items ?? [], [administered.data]);
   const switchable = options.length > 1;
   if (open && !switchable) setOpen(false);
 
@@ -53,12 +56,11 @@ export function OrgSwitcher() {
     return options.filter((option) => option.name.toLowerCase().includes(needle));
   }, [options, filter]);
 
-  // The name from the switcher's own list where it has one, so the label does
-  // not sit blank while `GET /v1/organizations/{org_id}` is in flight — and so
-  // it still reads correctly for a caller whose organization read is refused.
-  const activeName =
-    options.find((option) => option.id === orgId)?.name ??
-    (current.data?.name as string | undefined);
+  // Keep the last label if a refresh removes the active organization.
+  const name = options.find((option) => option.id === orgId)?.name ?? current.data?.name;
+  const [label, setLabel] = useState({ orgId, name });
+  if (label.orgId !== orgId || (name !== undefined && name !== label.name)) setLabel({ orgId, name });
+  const activeName = name ?? label.name;
 
   useEffect(() => {
     if (!open && restoreFocus.current && trigger.current !== null) {
@@ -102,6 +104,7 @@ export function OrgSwitcher() {
   const unauthorized =
     orgId !== null &&
     administered.isSuccess &&
+    !hasRole("INSTANCE_OWNER") &&
     !options.some((option) => option.id === orgId);
 
   if (homeOrgId === null) return null;

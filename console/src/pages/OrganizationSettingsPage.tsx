@@ -11,7 +11,7 @@ import { ErrorState, LoadingRegion, Skeleton } from "../components/states";
 import { api, queryKeys } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { useOrganization, useOrgId } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 interface Draft {
   name: string;
@@ -43,7 +43,7 @@ export function OrganizationSettingsPage() {
 }
 
 function OrganizationSettingsScope({ orgId }: { orgId: string | null }) {
-  const { hasRole } = useAuth();
+  const { hasRole, organizations } = useManagerRoles();
   const mayEdit = hasRole("ORG_OWNER", "INSTANCE_OWNER");
   const organization = useOrganization(mayEdit ? orgId : null);
   const queryClient = useQueryClient();
@@ -107,7 +107,7 @@ function OrganizationSettingsScope({ orgId }: { orgId: string | null }) {
     focusField.current = null;
   }, [problems, save.isPending]);
 
-  if (!mayEdit) {
+  if (orgId !== null && !organizations.isPending && !mayEdit) {
     return (
       <>
         <h1 className="text-heading-1 font-medium text-text-primary">Organization settings</h1>

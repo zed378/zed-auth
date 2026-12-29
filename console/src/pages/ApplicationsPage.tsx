@@ -28,7 +28,7 @@ import { CollectionStateBoundary, ErrorState } from "../components/states";
 import { api } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { useApplications, useOrgId, useProjects } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 
 type Application = {
   id: string;
@@ -62,7 +62,7 @@ function ApplicationsScope({ orgId, projectId }: { orgId: string | null; project
   const [editingSaml, setEditingSaml] = useState<Application | null>(null);
   const [rotating, setRotating] = useState<Application | null>(null);
   const [editingRedirects, setEditingRedirects] = useState<Application | null>(null);
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
 
   const project = (projects.data ?? []).find((candidate) => candidate.id === projectId);
   const rows = (applications.data ?? []) as Application[];

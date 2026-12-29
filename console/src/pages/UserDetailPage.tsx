@@ -14,7 +14,7 @@ import type { Column } from "../components/Table";
 import { api, queryKeys } from "../lib/api/client";
 import { invalidateQueries, mutationInvalidations } from "../lib/api/queryPolicy";
 import { asFailure, useOrgId, useProjects, useUserGrants } from "../lib/api/queries";
-import { useAuth } from "../lib/auth/AuthProvider";
+import { useManagerRoles } from "../app/useManagerRoles";
 import { MfaTab } from "./MfaTab";
 import { SessionsTab } from "./SessionsTab";
 
@@ -186,7 +186,7 @@ function ProfileTab({
   const wasEditing = useRef(false);
   const accessDenied = user.isError && kindOf(user.error) === "permission";
   const queryClient = useQueryClient();
-  const { hasRole } = useAuth();
+  const { hasRole } = useManagerRoles();
   const mayEdit = hasRole("ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER");
 
   useEffect(() => {

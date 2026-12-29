@@ -11,7 +11,7 @@ import { clearToken } from "../../lib/auth/tokens";
 import { OrgProvider } from "../../lib/org/OrgProvider";
 import { useOrgId } from "../../lib/api/queries";
 import { queryKeys } from "../../lib/api/client";
-import { signIn, stubApi } from "../../test/harness";
+import { storeSession, stubApi } from "../../test/harness";
 
 vi.mock("../../lib/auth/oidc", async () => {
   const actual = await vi.importActual<typeof import("../../lib/auth/oidc")>("../../lib/auth/oidc");
@@ -58,7 +58,7 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubEnv("VITE_AUTH_CLIENT_ID", "console-test-client");
   vi.stubEnv("VITE_AUTH_ISSUER", "https://auth.example.test");
-  signIn();
+  storeSession();
 });
 
 describe("organization switcher recovery and focus", () => {

@@ -96,15 +96,16 @@ describe("reading claims", () => {
   const encode = (payload: Record<string, unknown>) =>
     `header.${btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.signature`;
 
-  it("reads the subject, organization and roles", () => {
+  it("reads the subject, organization and expiry without exposing token roles", () => {
     const claims = claimsFrom(
-      encode({ sub: "user-1", org_id: "org-1", roles: ["ORG_ADMIN"], exp: 1_800_000_000 }),
+      encode({ sub: "user-1", org_id: "org-1", "urn:authservice:manager_roles": ["ORG_ADMIN"], exp: 1_800_000_000 }),
     );
 
     expect(claims).not.toBeNull();
     expect(claims?.subject).toBe("user-1");
     expect(claims?.orgId).toBe("org-1");
-    expect(claims?.roles).toEqual(["ORG_ADMIN"]);
+    expect(claims?.expiresAt).toBe(1_800_000_000_000);
+    expect(claims).not.toHaveProperty("roles");
   });
 
   it("returns null for anything unreadable", () => {
@@ -113,34 +114,21 @@ describe("reading claims", () => {
     }
   });
 
-  it("reports roles as unknown rather than guessing when the claim is the wrong shape", () => {
-    // Strict about type: `P2-04` nests role claims under an organization key,
-    // and this must not start reporting a role because a future claim happens
-    // to be an object. Anything that is not an array of strings is "the token
-    // did not tell us" — `null` — which `hasRole` treats as deferring to the
-    // API rather than as "no roles".
-    //
-    // The distinction matters because every token issued today is in that
-    // state: the role claim does not exist yet. Reading it as an empty array
-    // made the console refuse every role-gated screen to everybody, including
-    // an organization owner, from `P1-22` until `P1-27` ran it in a browser.
-    for (const roles of [{ org: ["ORG_OWNER"] }, "ORG_OWNER", 42, null, undefined]) {
-      expect(claimsFrom(encode({ sub: "u", roles }))?.roles).toBeNull();
+  it("ignores absent, malformed and well-formed manager claims alike", () => {
+    for (const roles of [{ org: ["ORG_OWNER"] }, "ORG_OWNER", 42, null, undefined, [], ["ORG_ADMIN"]]) {
+      expect(claimsFrom(encode({ sub: "u", "urn:authservice:manager_roles": roles })))
+        .toEqual({ subject: "u", orgId: null, expiresAt: 0 });
     }
-
-    // And an actual array is taken at face value, empty or not.
-    expect(claimsFrom(encode({ sub: "u", roles: [] }))?.roles).toEqual([]);
-    expect(claimsFrom(encode({ sub: "u", roles: ["ORG_ADMIN"] }))?.roles).toEqual(["ORG_ADMIN"]);
   });
 
-  it("drops non-string entries from a role array", () => {
-    const claims = claimsFrom(encode({ sub: "u", roles: ["ORG_ADMIN", 7, null, "ORG_OWNER"] }));
-    expect(claims?.roles).toEqual(["ORG_ADMIN", "ORG_OWNER"]);
+  it("does not extract even the string entries of a mixed manager claim", () => {
+    const claims = claimsFrom(encode({ sub: "u", "urn:authservice:manager_roles": ["ORG_ADMIN", 7, null, "ORG_OWNER"] }));
+    expect(claims).toEqual({ subject: "u", orgId: null, expiresAt: 0 });
   });
 
   it("refuses a token with no subject", () => {
     // A token that names nobody cannot drive a UI affordance, and treating it
     // as a session would show a signed-in shell to somebody who is not.
-    expect(claimsFrom(encode({ org_id: "org-1", roles: ["ORG_ADMIN"] }))).toBeNull();
+    expect(claimsFrom(encode({ org_id: "org-1", "urn:authservice:manager_roles": ["ORG_ADMIN"] }))).toBeNull();
   });
 });

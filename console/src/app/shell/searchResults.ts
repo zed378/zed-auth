@@ -11,12 +11,6 @@ type User = components["schemas"]["User"];
  */
 export const SEARCH_MAX_PAGES = 2;
 
-const ORG_ADMIN_ROLES = new Set(["ORG_ADMIN", "ORG_OWNER", "INSTANCE_OWNER"]);
-
-export function hasOrgAdminRole(roles: readonly string[]): boolean {
-  return roles.some((role) => ORG_ADMIN_ROLES.has(role));
-}
-
 export async function fetchBoundedPages<T>(
   fetchPage: (pageToken: string | undefined) => Promise<{
     items: T[];

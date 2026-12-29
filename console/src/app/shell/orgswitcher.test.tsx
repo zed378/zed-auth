@@ -11,7 +11,7 @@ import { clearToken } from "../../lib/auth/tokens";
 import { OrgProvider } from "../../lib/org/OrgProvider";
 import { useOrgId } from "../../lib/api/queries";
 import { expectNoAxeViolations } from "../../test/axe";
-import { signIn, stubApi } from "../../test/harness";
+import { storeSession, stubApi } from "../../test/harness";
 
 /**
  * The organization switcher (P2-13).
@@ -85,7 +85,7 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.stubEnv("VITE_AUTH_CLIENT_ID", "console-test-client");
   vi.stubEnv("VITE_AUTH_ISSUER", "https://auth.example.test");
-  signIn();
+  storeSession();
 });
 
 describe("when the caller administers one organization", () => {

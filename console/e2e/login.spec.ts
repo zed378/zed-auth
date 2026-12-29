@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { expectRefusedRoute } from "./refusedRoute";
 import type { Page } from "@playwright/test";
 
 /**
@@ -70,7 +71,7 @@ test.describe("the console logs in like any other client", () => {
 
   test("keeps the page it is on while it renews", async ({ page, user }) => {
     await signIn(page, user);
-    await page.goto("/settings");
+    await expectRefusedRoute(page, "/settings");
 
     const heading = await page.getByRole("heading").first().textContent();
 
@@ -80,7 +81,7 @@ test.describe("the console logs in like any other client", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: /sign out/i })).toBeVisible();
 
-    expect(await page.getByRole("heading").first().textContent()).toBe(heading);
+    await expect(page.getByRole("heading").first()).toHaveText(heading!);
     await expect(page).toHaveURL(/\/settings$/);
   });
 
@@ -111,31 +112,13 @@ test.describe("the console logs in like any other client", () => {
 });
 
 test.describe("a screen the caller is not permitted", () => {
-  test("refuses because the API refuses, not because the UI guessed", async ({ page, user }) => {
+  test("refuses Users without reading users and still permits Account", async ({ page, user }) => {
     await signIn(page, user);
 
-    // The seeded user holds no manager role: `P1-19` creates users with none,
-    // and granting them is `P2`'s.
-    //
-    // **This asserts the refusal comes from the service.** It used to assert
-    // that the console blocked the route from its own token claims — which it
-    // did, for everybody, because the service issues no role claim yet and the
-    // console read "absent" as "none". `P1-27` found that the first time the
-    // console ran in a browser, and `hasRole` now defers when the token says
-    // nothing.
-    //
-    // Deferring is also the right default: `CLAUDE.md` puts enforcement
-    // server-side and permits the console to hide controls only "for UX
-    // purposes". Showing a screen the API refuses costs one clear message.
-    // Hiding a screen the API would have allowed removes a capability from
-    // someone entitled to it, silently.
-    await page.goto("/users");
-
-    await expect(page.getByText(/do not have access/i)).toBeVisible();
-
-    // And the reason is a real 403, not a client-side guess: the same user
-    // reaches a screen that needs no privilege.
+    await expectRefusedRoute(page, "/users");
+    await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
     await page.goto("/account");
+    await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
     await expect(page.getByText(/do not have access/i)).not.toBeVisible();
   });
 });
