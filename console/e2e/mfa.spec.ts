@@ -20,7 +20,7 @@ import type { Page } from "@playwright/test";
 test.describe("adding a second factor from the console", () => {
   test("an authenticator app: scan, confirm, save codes, then sign in with it", async ({ page, user }) => {
     await signIn(page, user);
-    await page.goto(`/users/${user.id}?tab=mfa`);
+    await page.goto("/account");
 
     await page.getByRole("button", { name: "Add authenticator app" }).click();
     const dialog = page.getByRole("dialog", { name: "Add an authenticator app" });
@@ -82,7 +82,7 @@ test.describe("adding a second factor from the console", () => {
     });
 
     await signIn(page, user);
-    await page.goto(`/users/${user.id}?tab=mfa`);
+    await page.goto("/account");
     await page.getByRole("button", { name: "Add passkey" }).click();
 
     // The service's origin, not the console's: that is where the relying
@@ -196,7 +196,7 @@ async function enrolAuthenticatorApp(
   user: { id: string; email: string; password: string },
 ): Promise<{ key: string; codes: string[] }> {
   await signIn(page, user);
-  await page.goto(`/users/${user.id}?tab=mfa`);
+  await page.goto("/account");
 
   await page.getByRole("button", { name: "Add authenticator app" }).click();
   const dialog = page.getByRole("dialog", { name: "Add an authenticator app" });
