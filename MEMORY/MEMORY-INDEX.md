@@ -10,6 +10,7 @@ Add a line here as part of writing the record — an unindexed record is a recor
 
 | Date | Task | Record | Hook |
 |---|---|---|---|
+| 2026-12-29 | P0-14 | [Staging sync bfcb2b4](./records/2026-12-29-P0-14-staging-sync-bfcb2b4.md) | SAML signing fix deployed; no migration; acceptance 71/71 |
 | 2026-12-15 | PF-48, PF-50, PF-52 | [Page tests, browser accessibility, site budget](./records/2026-12-15-PF-48-PF-50-PF-52-tests-and-budgets.md) | No axe violation; Undo and skeleton faults fixed; landing page misses its size target; all WIP |
 | 2026-12-15 | P0-13, P4-15, PF-43, PF-49, PF-51 | [CI scan, console flows, visual checks, site layout](./records/2026-12-15-PF-43-PF-49-PF-51-P4-15-P0-13-batch.md) | Seven advisories closed; organization switching fixed; console role gate found inert (BL-15); all cards WIP |
 | 2026-12-14 | P4-15, PF-15 | [Delegation races, webhook SSRF, disclosure](./records/2026-12-14-P4-15-PF-15-delegation-ssrf-disclosure.md) | Subset and revocation races tested; IPv6 SSRF gap closed; SAML fuzzed in CI; P4-15 WIP, PF-15 REVIEW |

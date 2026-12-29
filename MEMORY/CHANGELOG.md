@@ -10,6 +10,10 @@ Format follows Keep a Changelog conventions, grouped by release once releases ex
 
 ## Unreleased
 
+### 2026-12-29 - P0-14: staging synced with `bfcb2b4`
+
+- Backend, console and public site updated, including the SAML signing fix; no migration ([record](./records/2026-12-29-P0-14-staging-sync-bfcb2b4.md)).
+
 ### 2026-12-28 - SAML assertions accepted by standard service providers; Phase 4 test gaps closed
 
 - Assertions are now signed with exclusive canonicalization; an independent service provider rejected the previous form. Phase 4 coverage rose to 101 of 104. ([record](./records/2026-12-28-P4-15-coverage-gaps.md))
